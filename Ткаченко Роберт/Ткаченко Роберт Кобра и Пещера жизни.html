@@ -10,7 +10,7 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: black;
+    background: #000;
     font-family: Arial, sans-serif;
 }
 
@@ -24,12 +24,11 @@ canvas {
     top: 50%;
     transform: translate(-50%, -50%);
     padding: 20px 42px;
-    border: none;
+    border: 0;
     border-radius: 16px;
-    font-size: 28px;
+    font-size: 27px;
     font-weight: bold;
     cursor: pointer;
-    background: white;
     z-index: 10;
 }
 </style>
@@ -46,6 +45,9 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const startButton = document.getElementById("start");
 
+let startTime = 0;
+let playing = false;
+
 function resize() {
     canvas.width = innerWidth;
     canvas.height = innerHeight;
@@ -53,9 +55,6 @@ function resize() {
 
 resize();
 addEventListener("resize", resize);
-
-let startTime = 0;
-let playing = false;
 
 startButton.onclick = () => {
     startButton.style.display = "none";
@@ -68,8 +67,8 @@ function getTime() {
     return (performance.now() - startTime) / 1000;
 }
 
-function clamp(v, min, max) {
-    return Math.max(min, Math.min(max, v));
+function clamp(v, a, b) {
+    return Math.max(a, Math.min(b, v));
 }
 
 function lerp(a, b, t) {
@@ -82,11 +81,90 @@ function progress(t, a, b) {
 
 
 /* =========================================================
+   ТЕКСТ
+========================================================= */
+
+function title(text) {
+    ctx.fillStyle = "rgba(0,0,0,.52)";
+    ctx.fillRect(0, 0, canvas.width, 76);
+
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.font = "bold 30px Arial";
+
+    ctx.fillText(
+        text,
+        canvas.width / 2,
+        48
+    );
+}
+
+function subtitle(text, speaker = "") {
+    const h = 126;
+
+    ctx.fillStyle = "rgba(0,0,0,.74)";
+    ctx.fillRect(
+        0,
+        canvas.height - h,
+        canvas.width,
+        h
+    );
+
+    ctx.textAlign = "left";
+
+    if (speaker) {
+        ctx.fillStyle = "#ffd75d";
+        ctx.font = "bold 23px Arial";
+
+        ctx.fillText(
+            speaker,
+            30,
+            canvas.height - 83
+        );
+    }
+
+    ctx.fillStyle = "white";
+    ctx.font = "25px Arial";
+
+    wrapText(
+        text,
+        30,
+        canvas.height - 47,
+        canvas.width - 60,
+        30
+    );
+}
+
+function wrapText(text, x, y, width, lineHeight) {
+    const words = text.split(" ");
+
+    let line = "";
+
+    for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+
+        if (
+            ctx.measureText(test).width > width &&
+            i > 0
+        ) {
+            ctx.fillText(line, x, y);
+
+            line = words[i] + " ";
+            y += lineHeight;
+        } else {
+            line = test;
+        }
+    }
+
+    ctx.fillText(line, x, y);
+}
+
+
+/* =========================================================
    НОЧНОЙ ЛЕС
 ========================================================= */
 
 function drawNightForest() {
-
     const sky = ctx.createLinearGradient(
         0,
         0,
@@ -94,9 +172,9 @@ function drawNightForest() {
         canvas.height
     );
 
-    sky.addColorStop(0, "#07101d");
-    sky.addColorStop(0.55, "#152b3b");
-    sky.addColorStop(1, "#293e45");
+    sky.addColorStop(0, "#07101c");
+    sky.addColorStop(.55, "#173040");
+    sky.addColorStop(1, "#385048");
 
     ctx.fillStyle = sky;
     ctx.fillRect(
@@ -106,12 +184,9 @@ function drawNightForest() {
         canvas.height
     );
 
-
-    // Луна
-
-    ctx.shadowBlur = 30;
-    ctx.shadowColor = "#fff8c5";
-    ctx.fillStyle = "#fff4c7";
+    ctx.fillStyle = "#fff4c3";
+    ctx.shadowBlur = 35;
+    ctx.shadowColor = "#fff3bd";
 
     ctx.beginPath();
 
@@ -127,126 +202,69 @@ function drawNightForest() {
 
     ctx.shadowBlur = 0;
 
-
-    // Горы
-
-    ctx.fillStyle = "#111b24";
+    ctx.fillStyle = "#15222b";
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        0,
-        canvas.height * 0.65
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.18,
-        canvas.height * 0.40
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.32,
-        canvas.height * 0.61
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.52,
-        canvas.height * 0.34
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.68,
-        canvas.height * 0.62
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.84,
-        canvas.height * 0.43
-    );
-
-    ctx.lineTo(
-        canvas.width,
-        canvas.height * 0.64
-    );
-
-    ctx.lineTo(
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.lineTo(
-        0,
-        canvas.height
-    );
+    ctx.moveTo(0, canvas.height * .66);
+    ctx.lineTo(canvas.width * .18, canvas.height * .41);
+    ctx.lineTo(canvas.width * .33, canvas.height * .62);
+    ctx.lineTo(canvas.width * .50, canvas.height * .35);
+    ctx.lineTo(canvas.width * .66, canvas.height * .62);
+    ctx.lineTo(canvas.width * .84, canvas.height * .43);
+    ctx.lineTo(canvas.width, canvas.height * .65);
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.lineTo(0, canvas.height);
 
     ctx.closePath();
     ctx.fill();
 
-
-    // Деревья
-
-    for (let i = 0; i < 15; i++) {
-
-        tree(
-            i * canvas.width / 14,
-            canvas.height * 0.78,
-            130 + i % 4 * 30
+    for (let i = 0; i < 16; i++) {
+        drawTree(
+            i * canvas.width / 15,
+            canvas.height * .78,
+            120 + i % 4 * 28
         );
     }
 
-
-    ctx.fillStyle = "#20362e";
+    ctx.fillStyle = "#213b30";
 
     ctx.fillRect(
         0,
-        canvas.height * 0.78,
+        canvas.height * .78,
         canvas.width,
-        canvas.height * 0.22
+        canvas.height * .22
     );
 }
 
-
-function tree(x, ground, height) {
-
-    ctx.fillStyle = "#07110d";
+function drawTree(x, ground, h) {
+    ctx.fillStyle = "#07110c";
 
     ctx.fillRect(
         x - 4,
-        ground - height,
+        ground - h,
         8,
-        height
+        h
     );
 
     for (let i = 0; i < 4; i++) {
-
         const y =
             ground -
-            height +
-            25 +
-            i * height * 0.21;
+            h +
+            24 +
+            i * h * .2;
 
-        const width =
-            25 + i * 13;
+        const w =
+            25 +
+            i * 12;
 
         ctx.beginPath();
 
-        ctx.moveTo(
-            x,
-            y - 50
-        );
-
-        ctx.lineTo(
-            x - width,
-            y + 35
-        );
-
-        ctx.lineTo(
-            x + width,
-            y + 35
-        );
+        ctx.moveTo(x, y - 45);
+        ctx.lineTo(x - w, y + 35);
+        ctx.lineTo(x + w, y + 35);
 
         ctx.closePath();
-
         ctx.fill();
     }
 }
@@ -261,275 +279,175 @@ function drawWolf(
     y,
     scale,
     phase,
-    color = "#60666b"
+    color = "#63686d"
 ) {
-
     ctx.save();
 
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    const dark = "#282d31";
-
-    const legSwing =
-        Math.sin(phase) * 16;
+    const dark = "#292d30";
+    const swing = Math.sin(phase) * 15;
 
     ctx.translate(
         0,
-        -Math.abs(
-            Math.sin(phase * 2)
-        ) * 2
+        -Math.abs(Math.sin(phase * 2)) * 2
     );
 
-
-    wolfLeg(
-        -45,
-        12,
-        -legSwing,
-        color,
-        0.65
-    );
-
-    wolfLeg(
-        45,
-        10,
-        legSwing,
-        color,
-        0.65
-    );
-
-
-    // хвост
+    wolfLeg(-45, 11, -swing, color, .65);
+    wolfLeg(43, 10, swing, color, .65);
 
     ctx.fillStyle = color;
     ctx.strokeStyle = dark;
     ctx.lineWidth = 2;
 
+    // хвост
     ctx.beginPath();
 
-    ctx.moveTo(
-        -76,
-        -20
+    ctx.moveTo(-76, -20);
+
+    ctx.bezierCurveTo(
+        -107, -37,
+        -143, -27,
+        -157, -7
     );
 
     ctx.bezierCurveTo(
-        -105, -35,
-        -142, -27,
-        -156, -5
-    );
-
-    ctx.bezierCurveTo(
-        -143, 10,
-        -113, 15,
+        -143, 9,
+        -112, 15,
         -83, 5
     );
 
     ctx.closePath();
-
     ctx.fill();
     ctx.stroke();
 
-
-    // тело
-
+    // корпус
     ctx.beginPath();
 
-    ctx.moveTo(
-        -80,
-        -18
+    ctx.moveTo(-81, -19);
+
+    ctx.bezierCurveTo(
+        -61, -43,
+        -34, -50,
+        -3, -48
     );
 
     ctx.bezierCurveTo(
-        -63, -40,
-        -35, -50,
-        -5, -48
+        28, -49,
+        55, -41,
+        70, -24
     );
 
     ctx.bezierCurveTo(
-        26, -48,
-        54, -42,
-        70, -25
+        82, -9,
+        77, 12,
+        61, 22
     );
 
     ctx.bezierCurveTo(
-        84, -10,
-        78, 13,
-        62, 22
+        38, 31,
+        12, 22,
+        -10, 28
     );
 
     ctx.bezierCurveTo(
-        42, 31,
-        15, 22,
-        -10, 27
+        -39, 34,
+        -68, 26,
+        -82, 10
     );
 
     ctx.bezierCurveTo(
-        -37, 34,
-        -67, 26,
-        -81, 10
-    );
-
-    ctx.bezierCurveTo(
-        -91, -2,
-        -90, -10,
-        -80, -18
+        -91, -3,
+        -91, -11,
+        -81, -19
     );
 
     ctx.closePath();
 
     ctx.fill();
     ctx.stroke();
-
-
-    // грудь
-
-    ctx.fillStyle =
-        "rgba(220,220,220,.15)";
-
-    ctx.beginPath();
-
-    ctx.moveTo(45, -20);
-    ctx.lineTo(65, -5);
-    ctx.lineTo(51, 6);
-    ctx.lineTo(63, 13);
-    ctx.lineTo(43, 21);
-    ctx.lineTo(30, 11);
-
-    ctx.closePath();
-
-    ctx.fill();
-
 
     // шея
-
-    ctx.fillStyle = color;
-
     ctx.beginPath();
 
-    ctx.moveTo(
-        50,
-        -20
-    );
+    ctx.moveTo(49, -21);
 
     ctx.bezierCurveTo(
-        57, -43,
-        66, -60,
-        79, -68
+        57, -45,
+        68, -62,
+        80, -69
     );
 
-    ctx.lineTo(
-        99,
-        -52
-    );
+    ctx.lineTo(99, -52);
 
     ctx.bezierCurveTo(
-        91, -33,
-        80, -17,
-        66, -4
+        91, -34,
+        79, -17,
+        64, -4
     );
 
     ctx.closePath();
 
     ctx.fill();
     ctx.stroke();
-
 
     // голова
-
     ctx.beginPath();
 
-    ctx.moveTo(
-        74,
-        -68
+    ctx.moveTo(74, -68);
+
+    ctx.bezierCurveTo(
+        82, -84,
+        101, -90,
+        119, -80
     );
 
     ctx.bezierCurveTo(
-        83, -83,
-        101, -89,
-        118, -80
+        131, -71,
+        131, -57,
+        123, -47
     );
 
     ctx.bezierCurveTo(
-        130, -72,
-        132, -57,
-        124, -47
-    );
-
-    ctx.bezierCurveTo(
-        111, -36,
-        89, -42,
-        78, -51
+        110, -37,
+        90, -42,
+        78, -52
     );
 
     ctx.closePath();
 
     ctx.fill();
     ctx.stroke();
-
 
     // уши
-
     ctx.beginPath();
-
-    ctx.moveTo(
-        87,
-        -80
-    );
-
-    ctx.lineTo(
-        91,
-        -107
-    );
-
-    ctx.lineTo(
-        103,
-        -83
-    );
-
+    ctx.moveTo(87, -81);
+    ctx.lineTo(92, -108);
+    ctx.lineTo(103, -83);
     ctx.closePath();
-
     ctx.fill();
     ctx.stroke();
 
-
     ctx.beginPath();
-
-    ctx.moveTo(
-        102,
-        -84
-    );
-
-    ctx.lineTo(
-        112,
-        -108
-    );
-
-    ctx.lineTo(
-        119,
-        -78
-    );
-
+    ctx.moveTo(102, -84);
+    ctx.lineTo(112, -108);
+    ctx.lineTo(119, -77);
     ctx.closePath();
-
     ctx.fill();
     ctx.stroke();
-
 
     // морда
-
-    ctx.fillStyle = "#929697";
+    ctx.fillStyle = "#96999a";
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        111,
-        -69
-    );
+    ctx.moveTo(111, -69);
 
     ctx.bezierCurveTo(
         133, -69,
-        153, -63,
-        168, -56
+        154, -63,
+        169, -56
     );
 
     ctx.bezierCurveTo(
@@ -543,162 +461,59 @@ function drawWolf(
     ctx.fill();
     ctx.stroke();
 
-
-    // нос
-
-    ctx.fillStyle = "#101112";
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        168,
-        -55,
-        6,
-        5,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-
-    // глаз
-
-    ctx.fillStyle = "#e2b45d";
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        113,
-        -70,
-        3.5,
-        2,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
     ctx.fillStyle = "#111";
 
     ctx.beginPath();
-
-    ctx.arc(
-        113,
-        -70,
-        1.2,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(169, -55, 5, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.fillStyle = "#dbaa4d";
 
-    wolfLeg(
-        -56,
-        15,
-        legSwing,
-        color,
-        1
-    );
+    ctx.beginPath();
+    ctx.arc(113, -70, 2.5, 0, Math.PI * 2);
+    ctx.fill();
 
-    wolfLeg(
-        38,
-        13,
-        -legSwing,
-        color,
-        1
-    );
+    wolfLeg(-56, 14, swing, color, 1);
+    wolfLeg(38, 12, -swing, color, 1);
 
     ctx.restore();
 }
 
-
-function wolfLeg(
-    x,
-    y,
-    swing,
-    color,
-    alpha
-) {
-
+function wolfLeg(x, y, swing, color, alpha) {
     ctx.save();
 
     ctx.globalAlpha = alpha;
-
     ctx.translate(x, y);
 
     ctx.strokeStyle = color;
     ctx.lineCap = "round";
 
-
     ctx.lineWidth = 11;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        0,
-        0
-    );
-
-    ctx.lineTo(
-        swing * 0.2,
-        27
-    );
-
+    ctx.moveTo(0, 0);
+    ctx.lineTo(swing * .2, 27);
     ctx.stroke();
-
 
     ctx.lineWidth = 7;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        swing * 0.2,
-        27
-    );
-
-    ctx.lineTo(
-        swing * 0.65,
-        53
-    );
-
+    ctx.moveTo(swing * .2, 27);
+    ctx.lineTo(swing * .65, 53);
     ctx.stroke();
-
 
     ctx.lineWidth = 4;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        swing * 0.65,
-        53
-    );
-
-    ctx.lineTo(
-        swing * 0.8,
-        70
-    );
-
+    ctx.moveTo(swing * .65, 53);
+    ctx.lineTo(swing * .8, 70);
     ctx.stroke();
 
-
-    ctx.strokeStyle = "#292d30";
+    ctx.strokeStyle = "#272b2e";
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        swing * 0.8 - 2,
-        70
-    );
-
-    ctx.lineTo(
-        swing * 0.8 + 13,
-        70
-    );
-
+    ctx.moveTo(swing * .8 - 2, 70);
+    ctx.lineTo(swing * .8 + 13, 70);
     ctx.stroke();
 
     ctx.restore();
@@ -716,104 +531,54 @@ function drawCobra(
     angry = false,
     revolver = false
 ) {
-
     ctx.save();
 
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    const body = "#708f2f";
-    const dark = "#324513";
-    const belly = "#d3ca79";
+    const body = "#6f9230";
+    const dark = "#304715";
+    const belly = "#d5ce79";
 
-
-    // тень
-
-    ctx.fillStyle =
-        "rgba(0,0,0,0.25)";
+    ctx.fillStyle = "rgba(0,0,0,.22)";
 
     ctx.beginPath();
-
-    ctx.ellipse(
-        -15,
-        38,
-        125,
-        19,
-        0,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.ellipse(-15, 38, 125, 19, 0, 0, Math.PI * 2);
     ctx.fill();
-
-
-    // кольца тела
 
     ctx.fillStyle = body;
     ctx.strokeStyle = dark;
     ctx.lineWidth = 3;
 
-    ctx.beginPath();
+    // кольца
+    for (const c of [
+        [-68, 28, 50, 16],
+        [-18, 34, 62, 18],
+        [38, 28, 52, 16]
+    ]) {
+        ctx.beginPath();
 
-    ctx.ellipse(
-        -68,
-        28,
-        50,
-        16,
-        0,
-        0,
-        Math.PI * 2
-    );
+        ctx.ellipse(
+            c[0],
+            c[1],
+            c[2],
+            c[3],
+            0,
+            0,
+            Math.PI * 2
+        );
 
-    ctx.fill();
-    ctx.stroke();
-
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        -18,
-        34,
-        62,
-        18,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-    ctx.stroke();
-
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        38,
-        28,
-        52,
-        16,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-    ctx.stroke();
-
+        ctx.fill();
+        ctx.stroke();
+    }
 
     // хвост
-
     ctx.strokeStyle = body;
     ctx.lineCap = "round";
-
     ctx.lineWidth = 10;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        -108,
-        27
-    );
+    ctx.moveTo(-108, 27);
 
     ctx.bezierCurveTo(
         -137, 20,
@@ -823,17 +588,11 @@ function drawCobra(
 
     ctx.stroke();
 
-
-    // поднятая часть тела
-
+    // вертикальная часть
     ctx.lineWidth = 23;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        -28,
-        20
-    );
+    ctx.moveTo(-28, 20);
 
     ctx.bezierCurveTo(
         -2, 10,
@@ -843,46 +602,34 @@ function drawCobra(
 
     ctx.bezierCurveTo(
         31, -48,
-        29, -75,
+        29, -76,
         30, -102
     );
 
     ctx.stroke();
 
-
-    // живот
-
     ctx.strokeStyle = belly;
     ctx.lineWidth = 7;
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        27,
-        4
-    );
+    ctx.moveTo(27, 4);
 
     ctx.bezierCurveTo(
-        32, -26,
-        34, -60,
+        32, -27,
+        34, -61,
         34, -103
     );
 
     ctx.stroke();
 
-
     // капюшон
-
     ctx.fillStyle = body;
     ctx.strokeStyle = dark;
     ctx.lineWidth = 3;
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        32,
-        -164
-    );
+    ctx.moveTo(32, -164);
 
     ctx.bezierCurveTo(
         -11, -160,
@@ -891,7 +638,7 @@ function drawCobra(
     );
 
     ctx.bezierCurveTo(
-        -11, -79,
+        -11, -78,
         4, -67,
         28, -70
     );
@@ -913,70 +660,30 @@ function drawCobra(
     ctx.fill();
     ctx.stroke();
 
-
-    // рисунок капюшона
-
-    ctx.strokeStyle =
-        "rgba(43,63,15,0.8)";
-
+    // рисунок
+    ctx.strokeStyle = "#405b1b";
     ctx.lineWidth = 4;
 
     ctx.beginPath();
-
-    ctx.ellipse(
-        15,
-        -121,
-        13,
-        19,
-        -0.13,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.ellipse(15, -121, 13, 19, -.13, 0, Math.PI * 2);
     ctx.stroke();
-
 
     ctx.beginPath();
-
-    ctx.ellipse(
-        50,
-        -121,
-        13,
-        19,
-        0.13,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.ellipse(50, -121, 13, 19, .13, 0, Math.PI * 2);
     ctx.stroke();
-
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        26,
-        -120
-    );
-
-    ctx.lineTo(
-        39,
-        -120
-    );
-
+    ctx.moveTo(26, -120);
+    ctx.lineTo(39, -120);
     ctx.stroke();
-
 
     // голова
-
-    ctx.fillStyle = "#759d36";
+    ctx.fillStyle = "#789e38";
     ctx.strokeStyle = dark;
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        17,
-        -183
-    );
+    ctx.moveTo(17, -183);
 
     ctx.bezierCurveTo(
         22, -196,
@@ -1007,541 +714,237 @@ function drawCobra(
     ctx.fill();
     ctx.stroke();
 
-
-    // морда
-
-    ctx.fillStyle = "#8bb04d";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        19,
-        -165
-    );
-
-    ctx.bezierCurveTo(
-        27, -172,
-        42, -171,
-        49, -163
-    );
-
-    ctx.bezierCurveTo(
-        45, -151,
-        25, -151,
-        19, -165
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
     // глаза
-
-    ctx.fillStyle =
-        angry
-        ? "#ffcf39"
-        : "#e8e36d";
+    ctx.fillStyle = angry ? "#ffca34" : "#eee778";
 
     ctx.beginPath();
-
-    ctx.ellipse(
-        21,
-        -176,
-        5,
-        4,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.ellipse(
-        46,
-        -176,
-        5,
-        4,
-        0,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.ellipse(21, -176, 5, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(46, -176, 5, 4, 0, 0, Math.PI * 2);
     ctx.fill();
-
-
-    // змеиные зрачки
 
     ctx.fillStyle = "#111";
 
-    ctx.fillRect(
-        20,
-        -180,
-        2,
-        8
-    );
-
-    ctx.fillRect(
-        45,
-        -180,
-        2,
-        8
-    );
-
-
-    // ноздри
-
-    ctx.beginPath();
-
-    ctx.arc(
-        28,
-        -162,
-        1.8,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.arc(
-        40,
-        -162,
-        1.8,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
+    ctx.fillRect(20, -180, 2, 8);
+    ctx.fillRect(45, -180, 2, 8);
 
     // рот
-
-    ctx.strokeStyle = "#17210e";
+    ctx.strokeStyle = "#15210d";
     ctx.lineWidth = 2;
 
     ctx.beginPath();
+    ctx.moveTo(23, -154);
 
-    if (angry) {
-
-        ctx.moveTo(
-            23,
-            -154
-        );
-
-        ctx.quadraticCurveTo(
-            34,
-            -160,
-            45,
-            -154
-        );
-
-    } else {
-
-        ctx.moveTo(
-            23,
-            -154
-        );
-
-        ctx.quadraticCurveTo(
-            34,
-            -150,
-            45,
-            -154
-        );
-    }
+    ctx.quadraticCurveTo(
+        34,
+        angry ? -160 : -150,
+        45,
+        -154
+    );
 
     ctx.stroke();
-
 
     // язык
-
-    ctx.strokeStyle = "#d83959";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#db3d5d";
 
     ctx.beginPath();
+    ctx.moveTo(34, -151);
+    ctx.lineTo(34, -139);
+    ctx.lineTo(29, -133);
 
-    ctx.moveTo(
-        34,
-        -151
-    );
-
-    ctx.lineTo(
-        34,
-        -139
-    );
-
-    ctx.lineTo(
-        29,
-        -133
-    );
-
-    ctx.moveTo(
-        34,
-        -139
-    );
-
-    ctx.lineTo(
-        39,
-        -133
-    );
+    ctx.moveTo(34, -139);
+    ctx.lineTo(39, -133);
 
     ctx.stroke();
 
-
     if (revolver) {
-
-        drawRevolver(
-            87,
-            -110
-        );
+        drawRevolver(87, -110);
     }
 
     ctx.restore();
 }
 
-
-/* =========================================================
-   РЕВОЛЬВЕР
-========================================================= */
-
 function drawRevolver(x, y) {
-
     ctx.save();
 
     ctx.translate(x, y);
 
-    ctx.fillStyle = "#3b3e41";
+    ctx.fillStyle = "#393d40";
     ctx.strokeStyle = "#111";
     ctx.lineWidth = 2;
 
-    ctx.fillRect(
-        0,
-        0,
-        46,
-        12
-    );
-
-    ctx.strokeRect(
-        0,
-        0,
-        46,
-        12
-    );
+    ctx.fillRect(0, 0, 45, 11);
+    ctx.strokeRect(0, 0, 45, 11);
 
     ctx.beginPath();
-
-    ctx.arc(
-        12,
-        15,
-        10,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(12, 14, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#5d3b20";
+    ctx.fillStyle = "#674321";
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        9,
-        18
-    );
-
-    ctx.lineTo(
-        25,
-        18
-    );
-
-    ctx.lineTo(
-        20,
-        42
-    );
-
-    ctx.lineTo(
-        7,
-        37
-    );
-
+    ctx.moveTo(10, 18);
+    ctx.lineTo(25, 18);
+    ctx.lineTo(20, 42);
+    ctx.lineTo(7, 37);
     ctx.closePath();
-
     ctx.fill();
-    ctx.stroke();
 
     ctx.restore();
 }
 
 
 /* =========================================================
-   ПЕЩЕРА
+   ПЕЩЕРА И КРИСТАЛЛЫ
 ========================================================= */
 
 function drawCave() {
-
-    ctx.fillStyle = "#171a19";
+    ctx.fillStyle = "#191b19";
 
     ctx.beginPath();
 
     ctx.moveTo(
-        canvas.width * 0.55,
-        canvas.height * 0.79
+        canvas.width * .55,
+        canvas.height * .79
     );
 
     ctx.bezierCurveTo(
-        canvas.width * 0.56,
-        canvas.height * 0.45,
-        canvas.width * 0.73,
-        canvas.height * 0.38,
-        canvas.width * 0.86,
-        canvas.height * 0.79
+        canvas.width * .56,
+        canvas.height * .45,
+        canvas.width * .73,
+        canvas.height * .38,
+        canvas.width * .86,
+        canvas.height * .79
     );
 
     ctx.closePath();
-
     ctx.fill();
 
-
-    ctx.fillStyle = "#030504";
+    ctx.fillStyle = "#030403";
 
     ctx.beginPath();
 
     ctx.ellipse(
-        canvas.width * 0.71,
-        canvas.height * 0.67,
-        canvas.width * 0.09,
-        canvas.height * 0.18,
+        canvas.width * .71,
+        canvas.height * .67,
+        canvas.width * .09,
+        canvas.height * .18,
         0,
         Math.PI,
         Math.PI * 2
     );
 
-    ctx.lineTo(
-        canvas.width * 0.80,
-        canvas.height * 0.79
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.62,
-        canvas.height * 0.79
-    );
+    ctx.lineTo(canvas.width * .80, canvas.height * .79);
+    ctx.lineTo(canvas.width * .62, canvas.height * .79);
 
     ctx.closePath();
-
     ctx.fill();
 }
 
-
-/* =========================================================
-   ВНУТРИ ПЕЩЕРЫ
-========================================================= */
-
 function drawCaveInterior() {
-
-    const g =
-        ctx.createRadialGradient(
-            canvas.width / 2,
-            canvas.height / 2,
-            50,
-            canvas.width / 2,
-            canvas.height / 2,
-            canvas.width
-        );
-
-    g.addColorStop(
-        0,
-        "#24272d"
+    const g = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        40,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width
     );
 
-    g.addColorStop(
-        1,
-        "#050607"
-    );
+    g.addColorStop(0, "#292c30");
+    g.addColorStop(1, "#050607");
 
     ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    ctx.fillStyle = "#111318";
+    ctx.fillStyle = "#111317";
 
     for (let i = 0; i < 12; i++) {
-
-        const x =
-            i *
-            canvas.width /
-            11;
+        const x = i * canvas.width / 11;
 
         ctx.beginPath();
-
-        ctx.moveTo(
-            x - 35,
-            0
-        );
-
-        ctx.lineTo(
-            x,
-            70 +
-            i % 4 * 25
-        );
-
-        ctx.lineTo(
-            x + 35,
-            0
-        );
-
+        ctx.moveTo(x - 35, 0);
+        ctx.lineTo(x, 70 + i % 4 * 25);
+        ctx.lineTo(x + 35, 0);
         ctx.closePath();
-
         ctx.fill();
     }
 }
 
-
-/* =========================================================
-   КРИСТАЛЛ
-========================================================= */
-
-function drawCrystal(
-    x,
-    y,
-    size,
-    color,
-    label = ""
-) {
-
+function drawCrystal(x, y, size, color, label = "") {
     ctx.save();
 
     ctx.translate(x, y);
 
-    ctx.shadowBlur = 30;
+    ctx.shadowBlur = 28;
     ctx.shadowColor = color;
 
     ctx.fillStyle = color;
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = .86;
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        0,
-        -size
-    );
-
-    ctx.lineTo(
-        size * 0.6,
-        -size * 0.35
-    );
-
-    ctx.lineTo(
-        size * 0.48,
-        size * 0.75
-    );
-
-    ctx.lineTo(
-        0,
-        size
-    );
-
-    ctx.lineTo(
-        -size * 0.48,
-        size * 0.75
-    );
-
-    ctx.lineTo(
-        -size * 0.6,
-        -size * 0.35
-    );
+    ctx.moveTo(0, -size);
+    ctx.lineTo(size * .6, -size * .35);
+    ctx.lineTo(size * .48, size * .75);
+    ctx.lineTo(0, size);
+    ctx.lineTo(-size * .48, size * .75);
+    ctx.lineTo(-size * .6, -size * .35);
 
     ctx.closePath();
-
     ctx.fill();
 
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
 
-
-    // дверца
-
-    ctx.fillStyle =
-        "rgba(0,0,0,.65)";
+    ctx.fillStyle = "rgba(0,0,0,.65)";
 
     ctx.fillRect(
-        -size * 0.18,
-        size * 0.25,
-        size * 0.36,
-        size * 0.48
+        -size * .18,
+        size * .25,
+        size * .36,
+        size * .48
     );
 
-
     if (label) {
-
         ctx.fillStyle = "white";
-
-        ctx.font =
-            "bold 17px Arial";
-
-        ctx.textAlign =
-            "center";
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
 
         ctx.fillText(
             label,
             0,
-            size + 27
+            size + 26
         );
     }
 
     ctx.restore();
 }
 
-
 function drawFiveCrystals() {
+    const y = canvas.height * .57;
+    const g = canvas.width / 6;
 
-    const y =
-        canvas.height * 0.57;
+    drawCrystal(g, y, 64, "#e23636", "КРАСНЫЙ");
+    drawCrystal(g * 2, y, 64, "#2b8dff", "СИНИЙ");
+    drawCrystal(g * 3, y, 64, "#ffe02f", "ЖЁЛТЫЙ");
+    drawCrystal(g * 4, y, 64, "#39d960", "ЗЕЛЁНЫЙ");
+    drawCrystal(g * 5, y, 64, "#a33ede", "ФИОЛЕТОВЫЙ");
+}
 
-    const gap =
-        canvas.width / 6;
+function drawCrystalMeadow() {
+    drawCaveInterior();
 
-    drawCrystal(
-        gap,
-        y,
-        65,
-        "#e33131",
-        "КРАСНЫЙ"
+    ctx.fillStyle = "rgba(20,50,38,.38)";
+
+    ctx.fillRect(
+        0,
+        canvas.height * .70,
+        canvas.width,
+        canvas.height * .30
     );
 
-    drawCrystal(
-        gap * 2,
-        y,
-        65,
-        "#258cff",
-        "СИНИЙ"
-    );
-
-    drawCrystal(
-        gap * 3,
-        y,
-        65,
-        "#ffe22c",
-        "ЖЁЛТЫЙ"
-    );
-
-    drawCrystal(
-        gap * 4,
-        y,
-        65,
-        "#39d65b",
-        "ЗЕЛЁНЫЙ"
-    );
-
-    drawCrystal(
-        gap * 5,
-        y,
-        65,
-        "#a43bdf",
-        "ФИОЛЕТОВЫЙ"
-    );
+    drawFiveCrystals();
 }
 
 
@@ -1549,91 +952,41 @@ function drawFiveCrystals() {
    ЖЁЛТАЯ ЯМА
 ========================================================= */
 
-function drawYellowPit(fallingY) {
-
-    const g =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            canvas.height
-        );
-
-    g.addColorStop(
+function drawYellowPit(y) {
+    const g = ctx.createLinearGradient(
         0,
-        "#ffe85f"
+        0,
+        0,
+        canvas.height
     );
 
-    g.addColorStop(
-        0.3,
-        "#9d812a"
-    );
-
-    g.addColorStop(
-        1,
-        "#050505"
-    );
+    g.addColorStop(0, "#ffe864");
+    g.addColorStop(.3, "#a1882c");
+    g.addColorStop(1, "#050505");
 
     ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    ctx.fillStyle = "#55491f";
+    ctx.fillStyle = "#574a1f";
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        0,
-        0
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.34,
-        canvas.height
-    );
-
-    ctx.lineTo(
-        0,
-        canvas.height
-    );
-
+    ctx.moveTo(0, 0);
+    ctx.lineTo(canvas.width * .34, canvas.height);
+    ctx.lineTo(0, canvas.height);
     ctx.closePath();
-
     ctx.fill();
-
 
     ctx.beginPath();
-
-    ctx.moveTo(
-        canvas.width,
-        0
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.66,
-        canvas.height
-    );
-
-    ctx.lineTo(
-        canvas.width,
-        canvas.height
-    );
-
+    ctx.moveTo(canvas.width, 0);
+    ctx.lineTo(canvas.width * .66, canvas.height);
+    ctx.lineTo(canvas.width, canvas.height);
     ctx.closePath();
-
     ctx.fill();
-
 
     drawCobra(
         canvas.width / 2,
-        fallingY,
-        0.75
+        y,
+        .75
     );
 }
 
@@ -1643,48 +996,27 @@ function drawYellowPit(fallingY) {
 ========================================================= */
 
 function drawCobraHome() {
-
-    const g =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            canvas.height
-        );
-
-    g.addColorStop(
-        0,
-        "#261c18"
-    );
-
-    g.addColorStop(
-        1,
-        "#080605"
-    );
-
-    ctx.fillStyle = g;
-
-    ctx.fillRect(
+    const g = ctx.createLinearGradient(
         0,
         0,
-        canvas.width,
+        0,
         canvas.height
     );
 
+    g.addColorStop(0, "#271d19");
+    g.addColorStop(1, "#090605");
 
-    // стены
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#392d29";
+    ctx.fillStyle = "#3b302a";
 
     for (let i = 0; i < 10; i++) {
-
         ctx.beginPath();
 
         ctx.ellipse(
-            i *
-            canvas.width /
-            9,
-            canvas.height * 0.82,
+            i * canvas.width / 9,
+            canvas.height * .83,
             90,
             45,
             0,
@@ -1695,47 +1027,113 @@ function drawCobraHome() {
         ctx.fill();
     }
 
-
-    // вход из логова
-
     ctx.fillStyle = "#050403";
 
     ctx.beginPath();
 
     ctx.ellipse(
-        canvas.width * 0.16,
-        canvas.height * 0.64,
-        85,
-        130,
+        canvas.width * .15,
+        canvas.height * .64,
+        80,
+        125,
         0,
         Math.PI,
         Math.PI * 2
     );
 
-    ctx.lineTo(
-        canvas.width * 0.245,
-        canvas.height * 0.79
-    );
-
-    ctx.lineTo(
-        canvas.width * 0.075,
-        canvas.height * 0.79
-    );
+    ctx.lineTo(canvas.width * .23, canvas.height * .79);
+    ctx.lineTo(canvas.width * .07, canvas.height * .79);
 
     ctx.closePath();
-
     ctx.fill();
 }
 
-
 function drawHomeGreenCrystal() {
-
     drawCrystal(
-        canvas.width * 0.73,
-        canvas.height * 0.60,
+        canvas.width * .73,
+        canvas.height * .60,
         75,
         "#39ff65"
     );
+}
+
+function drawEggs(x, y) {
+    const eggs = [
+        [-38, 5],
+        [-12, -8],
+        [16, 2],
+        [43, -5],
+        [-17, 20],
+        [20, 21]
+    ];
+
+    for (const e of eggs) {
+        ctx.fillStyle = "#eee7cd";
+        ctx.strokeStyle = "#aca68e";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            x + e[0],
+            y + e[1],
+            17,
+            24,
+            .1,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+        ctx.stroke();
+    }
+}
+
+function drawSleepingCobra(x, y, scale) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.strokeStyle = "#6f9230";
+    ctx.lineWidth = 25;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 95, 42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 65, 28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#789e38";
+    ctx.strokeStyle = "#304715";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        76,
+        -26,
+        27,
+        19,
+        -.1,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#17210e";
+
+    ctx.beginPath();
+    ctx.moveTo(68, -29);
+    ctx.quadraticCurveTo(74, -25, 80, -29);
+    ctx.stroke();
+
+    ctx.restore();
 }
 
 
@@ -1743,97 +1141,15 @@ function drawHomeGreenCrystal() {
    ГРИБНИЦА
 ========================================================= */
 
-function drawMushroomCave() {
-
-    const g =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            canvas.height
-        );
-
-    g.addColorStop(
-        0,
-        "#08141d"
-    );
-
-    g.addColorStop(
-        0.6,
-        "#101d24"
-    );
-
-    g.addColorStop(
-        1,
-        "#07100e"
-    );
-
-    ctx.fillStyle = g;
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    ctx.fillStyle = "#10201c";
-
-    ctx.fillRect(
-        0,
-        canvas.height * 0.77,
-        canvas.width,
-        canvas.height * 0.23
-    );
-
-
-    for (let i = 0; i < 18; i++) {
-
-        const x =
-            40 +
-            i *
-            (canvas.width - 80) /
-            17;
-
-        const y =
-            canvas.height * 0.77 +
-            Math.sin(i * 2.3) * 14;
-
-        const size =
-            18 +
-            (i % 4) * 5;
-
-        drawBlueMushroom(
-            x,
-            y,
-            size
-        );
-    }
-
-
-    drawHugeMushroom(
-        canvas.width * 0.72,
-        canvas.height * 0.68,
-        1.25
-    );
-}
-
-
-function drawBlueMushroom(
-    x,
-    y,
-    size
-) {
-
+function drawBlueMushroom(x, y, size) {
     ctx.save();
 
     ctx.translate(x, y);
 
-    ctx.shadowBlur = 22;
-    ctx.shadowColor = "#42cfff";
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#43d1ff";
 
-    ctx.fillStyle = "#62d9ff";
+    ctx.fillStyle = "#5dd8ff";
 
     ctx.beginPath();
 
@@ -1841,50 +1157,39 @@ function drawBlueMushroom(
         0,
         -size,
         size,
-        size * 0.45,
+        size * .45,
         0,
         Math.PI,
         Math.PI * 2
     );
 
-    ctx.closePath();
-
     ctx.fill();
 
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = "#a8eaff";
+    ctx.fillStyle = "#b8edff";
 
     ctx.fillRect(
-        -size * 0.14,
+        -size * .13,
         -size,
-        size * 0.28,
+        size * .26,
         size
     );
 
     ctx.restore();
 }
 
-
-function drawHugeMushroom(
-    x,
-    y,
-    scale
-) {
-
+function drawHugeMushroom(x, y, scale) {
     ctx.save();
 
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    ctx.fillStyle = "#a9d8df";
+    ctx.fillStyle = "#abdbe2";
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        -22,
-        70
-    );
+    ctx.moveTo(-22, 70);
 
     ctx.bezierCurveTo(
         -18, 20,
@@ -1892,10 +1197,7 @@ function drawHugeMushroom(
         -10, -75
     );
 
-    ctx.lineTo(
-        20,
-        -75
-    );
+    ctx.lineTo(20, -75);
 
     ctx.bezierCurveTo(
         18, -25,
@@ -1904,21 +1206,16 @@ function drawHugeMushroom(
     );
 
     ctx.closePath();
-
     ctx.fill();
 
+    ctx.shadowBlur = 42;
+    ctx.shadowColor = "#32bdff";
 
-    ctx.shadowBlur = 45;
-    ctx.shadowColor = "#34bfff";
-
-    ctx.fillStyle = "#279dcf";
+    ctx.fillStyle = "#289ccd";
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        -110,
-        -65
-    );
+    ctx.moveTo(-110, -65);
 
     ctx.bezierCurveTo(
         -90, -135,
@@ -1947,9 +1244,48 @@ function drawHugeMushroom(
     ctx.restore();
 }
 
+function drawMushroomCave() {
+    const g = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
+    );
+
+    g.addColorStop(0, "#07131d");
+    g.addColorStop(.6, "#102029");
+    g.addColorStop(1, "#07110f");
+
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#10211c";
+
+    ctx.fillRect(
+        0,
+        canvas.height * .77,
+        canvas.width,
+        canvas.height * .23
+    );
+
+    for (let i = 0; i < 18; i++) {
+        drawBlueMushroom(
+            40 + i * (canvas.width - 80) / 17,
+            canvas.height * .77 + Math.sin(i * 2.3) * 14,
+            18 + i % 4 * 5
+        );
+    }
+
+    drawHugeMushroom(
+        canvas.width * .72,
+        canvas.height * .68,
+        1.25
+    );
+}
+
 
 /* =========================================================
-   СТЕРВЯТНИК КВАД — УЛУЧШЕННЫЙ
+   КВАД — СТЕРВЯТНИК
 ========================================================= */
 
 function drawVulture(
@@ -1958,38 +1294,69 @@ function drawVulture(
     scale = 1,
     wingMove = 0
 ) {
-
     ctx.save();
 
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-
-    // хвостовые перья
-
-    ctx.fillStyle = "#222326";
+    // хвост
+    ctx.fillStyle = "#202225";
 
     for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
 
+        ctx.moveTo(i * 8, 30);
+        ctx.lineTo(i * 11 - 10, 80);
+        ctx.lineTo(i * 11 + 10, 80);
+
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // корпус
+    ctx.fillStyle = "#2c3032";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        0,
+        0,
+        48,
+        62,
+        -.08,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // крылья
+    for (const side of [-1, 1]) {
         ctx.save();
 
-        ctx.rotate(i * 0.08);
+        ctx.translate(side * 25, -10);
+
+        ctx.rotate(
+            side *
+            (.18 + wingMove)
+        );
+
+        ctx.fillStyle = "#202326";
 
         ctx.beginPath();
 
-        ctx.moveTo(
-            i * 8,
-            32
+        ctx.moveTo(0, 0);
+
+        ctx.bezierCurveTo(
+            side * 48, -2,
+            side * 88, 22,
+            side * 112, 68
         );
 
-        ctx.lineTo(
-            i * 11 - 10,
-            80
-        );
-
-        ctx.lineTo(
-            i * 11 + 10,
-            80
+        ctx.bezierCurveTo(
+            side * 78, 66,
+            side * 42, 50,
+            side * -4, 22
         );
 
         ctx.closePath();
@@ -1999,159 +1366,23 @@ function drawVulture(
         ctx.restore();
     }
 
-
-    // большое сутулое тело
-
-    ctx.fillStyle = "#2d3032";
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        0,
-        0,
-        48,
-        62,
-        -0.08,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-
-    // левое огромное крыло
-
-    ctx.save();
-
-    ctx.translate(-25, -12);
-    ctx.rotate(-0.18 - wingMove);
-
-    ctx.fillStyle = "#202225";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        0,
-        0
-    );
-
-    ctx.bezierCurveTo(
-        -48, -2,
-        -88, 22,
-        -112, 68
-    );
-
-    ctx.bezierCurveTo(
-        -78, 66,
-        -42, 50,
-        4, 22
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
-    // отдельные маховые перья
-
-    ctx.strokeStyle = "#121315";
-    ctx.lineWidth = 4;
-
-    for (let i = 0; i < 5; i++) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            -45 - i * 9,
-            28 + i * 6
-        );
-
-        ctx.lineTo(
-            -86 - i * 5,
-            62 + i * 3
-        );
-
-        ctx.stroke();
-    }
-
-    ctx.restore();
-
-
-    // правое крыло
-
-    ctx.save();
-
-    ctx.translate(25, -10);
-    ctx.rotate(0.18 + wingMove);
-
-    ctx.fillStyle = "#202225";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        0,
-        0
-    );
-
-    ctx.bezierCurveTo(
-        48, -2,
-        88, 22,
-        112, 68
-    );
-
-    ctx.bezierCurveTo(
-        78, 66,
-        42, 50,
-        -4, 22
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
-    ctx.strokeStyle = "#121315";
-    ctx.lineWidth = 4;
-
-    for (let i = 0; i < 5; i++) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            45 + i * 9,
-            28 + i * 6
-        );
-
-        ctx.lineTo(
-            86 + i * 5,
-            62 + i * 3
-        );
-
-        ctx.stroke();
-    }
-
-    ctx.restore();
-
-
     // белый воротник
-
-    ctx.fillStyle = "#dad9d1";
+    ctx.fillStyle = "#dddcd4";
 
     for (let i = 0; i < 10; i++) {
-
-        const angle =
+        const a =
             Math.PI +
             i * Math.PI / 9;
 
         ctx.beginPath();
 
         ctx.ellipse(
-            Math.cos(angle) * 31,
+            Math.cos(a) * 31,
             -36 +
-            Math.sin(angle) * 9,
+            Math.sin(a) * 9,
             12,
             8,
-            angle,
+            a,
             0,
             Math.PI * 2
         );
@@ -2159,223 +1390,1183 @@ function drawVulture(
         ctx.fill();
     }
 
-
-    // длинная голая шея
-
-    ctx.fillStyle = "#a94945";
+    // голая шея
+    ctx.fillStyle = "#a94a46";
 
     ctx.beginPath();
 
+    ctx.moveTo(-15, -42);
+
     ctx.bezierCurveTo(
-        -17, -42,
-        -13, -78,
-        -8, -98
+        -13, -75,
+        -10, -99,
+        -3, -110
     );
 
     ctx.bezierCurveTo(
-        0, -112,
-        17, -104,
-        17, -85
+        11, -117,
+        20, -102,
+        17, -82
     );
 
-    ctx.lineTo(
-        13,
-        -49
-    );
+    ctx.lineTo(13, -49);
 
     ctx.closePath();
 
     ctx.fill();
 
-
     // лысая голова
-
-    ctx.fillStyle = "#b34f49";
+    ctx.fillStyle = "#b6504b";
 
     ctx.beginPath();
 
     ctx.ellipse(
         5,
-        -105,
+        -108,
         22,
         19,
-        -0.15,
+        -.15,
         0,
         Math.PI * 2
     );
 
     ctx.fill();
-
-
-    // надглазная складка
-
-    ctx.strokeStyle = "#662927";
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        3,
-        -112
-    );
-
-    ctx.lineTo(
-        16,
-        -113
-    );
-
-    ctx.stroke();
-
 
     // глаз
-
-    ctx.fillStyle = "#e2c13e";
+    ctx.fillStyle = "#e0bd3d";
 
     ctx.beginPath();
-
-    ctx.arc(
-        11,
-        -107,
-        4.5,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(11, -109, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#080808";
+    ctx.fillStyle = "#111";
 
     ctx.beginPath();
-
-    ctx.arc(
-        12,
-        -107,
-        1.8,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(12, -109, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-
-    // мощный крючковатый клюв
-
-    ctx.fillStyle = "#d6b151";
+    // крючковатый клюв
+    ctx.fillStyle = "#d7b354";
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        21,
-        -105
+    ctx.moveTo(21, -106);
+
+    ctx.bezierCurveTo(
+        40, -108,
+        56, -102,
+        66, -94
     );
 
     ctx.bezierCurveTo(
-        39, -107,
-        55, -101,
-        65, -93
+        59, -86,
+        51, -81,
+        43, -82
     );
 
     ctx.bezierCurveTo(
-        57, -87,
-        50, -82,
-        42, -82
-    );
-
-    ctx.bezierCurveTo(
-        46, -75,
+        45, -74,
         41, -69,
         34, -69
     );
 
     ctx.bezierCurveTo(
-        32, -81,
-        24, -89,
-        17, -92
+        32, -82,
+        24, -90,
+        17, -93
     );
 
     ctx.closePath();
 
     ctx.fill();
-
-
-    // тёмный кончик клюва
-
-    ctx.fillStyle = "#433a28";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        54,
-        -97
-    );
-
-    ctx.lineTo(
-        65,
-        -93
-    );
-
-    ctx.bezierCurveTo(
-        58, -86,
-        51, -81,
-        44, -81
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
 
     // ноги
-
-    ctx.strokeStyle = "#b8a25f";
+    ctx.strokeStyle = "#b9a35d";
     ctx.lineWidth = 6;
 
     ctx.beginPath();
+    ctx.moveTo(-16, 47);
+    ctx.lineTo(-20, 68);
 
-    ctx.moveTo(
-        -16,
-        47
+    ctx.moveTo(16, 47);
+    ctx.lineTo(20, 68);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+
+/* =========================================================
+   КВАРТАЛ
+========================================================= */
+
+function drawQuarterHall(n) {
+    const g = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
     );
 
-    ctx.lineTo(
-        -20,
-        68
+    g.addColorStop(0, "#15171b");
+    g.addColorStop(1, "#030405");
+
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (const p of [.15, .35, .65, .85]) {
+        ctx.fillStyle = "#050607";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            canvas.width * p,
+            canvas.height * .55,
+            70,
+            125,
+            0,
+            Math.PI,
+            Math.PI * 2
+        );
+
+        ctx.lineTo(
+            canvas.width * p + 70,
+            canvas.height * .75
+        );
+
+        ctx.lineTo(
+            canvas.width * p - 70,
+            canvas.height * .75
+        );
+
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "#eee";
+    ctx.textAlign = "center";
+    ctx.font = "bold 44px Arial";
+
+    ctx.fillText(
+        "КВАРТАЛ " + n,
+        canvas.width / 2,
+        100
+    );
+}
+
+
+/* =========================================================
+   БАЛКОН ПЕЩЕРЫ ЖИЗНИ
+========================================================= */
+
+function drawLifeCaveBalcony(t, reveal = 1) {
+    const sky = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
     );
 
-    ctx.moveTo(
-        16,
-        47
+    sky.addColorStop(0, "#59c8ec");
+    sky.addColorStop(.7, "#e1d097");
+    sky.addColorStop(1, "#d5a552");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#d0a051";
+
+    ctx.fillRect(
+        0,
+        canvas.height * .62,
+        canvas.width,
+        canvas.height * .38
     );
 
-    ctx.lineTo(
-        20,
-        68
+    const caveX = canvas.width * .07;
+    const caveW = canvas.width * .86;
+
+    ctx.fillStyle = "#69665f";
+
+    ctx.beginPath();
+
+    ctx.moveTo(caveX, canvas.height);
+
+    ctx.lineTo(caveX + caveW * .08, canvas.height * .22);
+    ctx.lineTo(caveX + caveW * .22, canvas.height * .08);
+    ctx.lineTo(caveX + caveW * .35, canvas.height * .17);
+    ctx.lineTo(caveX + caveW * .48, canvas.height * .06);
+    ctx.lineTo(caveX + caveW * .64, canvas.height * .18);
+    ctx.lineTo(caveX + caveW * .78, canvas.height * .10);
+    ctx.lineTo(caveX + caveW, canvas.height);
+
+    ctx.closePath();
+    ctx.fill();
+
+    const bx = caveX + caveW * .68;
+    const by = canvas.height * .59;
+
+    ctx.fillStyle = "#76726b";
+
+    ctx.fillRect(
+        bx - 170,
+        by,
+        340,
+        60
+    );
+
+    ctx.strokeStyle = "#44413c";
+    ctx.lineWidth = 5;
+
+    ctx.strokeRect(
+        bx - 160,
+        by - 50,
+        320,
+        50
+    );
+
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        bx - 115,
+        by - 55,
+        55,
+        85,
+        0,
+        Math.PI,
+        Math.PI * 2
+    );
+
+    ctx.lineTo(bx - 60, by);
+    ctx.lineTo(bx - 170, by);
+
+    ctx.closePath();
+    ctx.fill();
+
+    if (reveal > .4) {
+        ctx.fillStyle = "#eee";
+        ctx.textAlign = "center";
+        ctx.font = "bold 23px Arial";
+
+        ctx.fillText(
+            "ПЕЩЕРА ЖИЗНИ",
+            caveX + caveW * .48,
+            canvas.height * .25
+        );
+
+        ctx.font = "17px Arial";
+
+        ctx.fillText(
+            "ЗАЩИТА ОТ БРАКОНЬЕРОВ",
+            caveX + caveW * .48,
+            canvas.height * .29
+        );
+    }
+
+    return {
+        x: bx,
+        y: by
+    };
+}
+
+
+/* =========================================================
+   ЕДА
+========================================================= */
+
+function drawSquirrel(x, y, scale = 1) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#895833";
+    ctx.strokeStyle = "#422a18";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 32, 18, -.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(30, -7, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.lineWidth = 15;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(-25, -2);
+
+    ctx.bezierCurveTo(
+        -51, -15,
+        -60, -43,
+        -35, -55
+    );
+
+    ctx.bezierCurveTo(
+        -10, -67,
+        -8, -34,
+        -24, -19
     );
 
     ctx.stroke();
 
+    ctx.restore();
+}
 
-    // когти
 
-    ctx.strokeStyle = "#27251f";
+/* =========================================================
+   ДОЛИНА ДИНОЗАВРОВ
+========================================================= */
+
+function drawDinosaurValley() {
+    const sky = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
+    );
+
+    sky.addColorStop(0, "#70c9e9");
+    sky.addColorStop(.65, "#dbe8b6");
+    sky.addColorStop(1, "#71984b");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // горы
+    ctx.fillStyle = "#728464";
+
+    ctx.beginPath();
+
+    ctx.moveTo(0, canvas.height * .56);
+    ctx.lineTo(canvas.width * .15, canvas.height * .30);
+    ctx.lineTo(canvas.width * .29, canvas.height * .52);
+    ctx.lineTo(canvas.width * .46, canvas.height * .23);
+    ctx.lineTo(canvas.width * .63, canvas.height * .51);
+    ctx.lineTo(canvas.width * .81, canvas.height * .31);
+    ctx.lineTo(canvas.width, canvas.height * .56);
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.lineTo(0, canvas.height);
+
+    ctx.closePath();
+    ctx.fill();
+
+    // лес
+    ctx.fillStyle = "#315f37";
+
+    for (let i = 0; i < 20; i++) {
+        const x =
+            i *
+            canvas.width /
+            19;
+
+        const h =
+            75 +
+            i % 5 * 18;
+
+        ctx.beginPath();
+
+        ctx.moveTo(x, canvas.height * .73 - h);
+        ctx.lineTo(x - 30, canvas.height * .73);
+        ctx.lineTo(x + 30, canvas.height * .73);
+
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "#648d43";
+
+    ctx.fillRect(
+        0,
+        canvas.height * .73,
+        canvas.width,
+        canvas.height * .27
+    );
+}
+
+
+/* =========================================================
+   ГАЛЛИМИМ — БОЛЕЕ ПОХОЖ НА ДИНОЗАВРА
+========================================================= */
+
+function drawGallimimus(
+    x,
+    y,
+    scale,
+    phase
+) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const body = "#b79255";
+    const light = "#d2b77a";
+    const dark = "#614b2d";
+
+    const swing =
+        Math.sin(phase) * 28;
+
+    // длинный жёсткий хвост
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.5;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-48, -23);
+
+    ctx.bezierCurveTo(
+        -90, -31,
+        -143, -37,
+        -205, -33
+    );
+
+    ctx.bezierCurveTo(
+        -146, -18,
+        -96, -6,
+        -45, -3
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // туловище
+    ctx.beginPath();
+
+    ctx.ellipse(
+        0,
+        -22,
+        55,
+        30,
+        -.05,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // грудь
+    ctx.fillStyle = light;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        30,
+        -16,
+        21,
+        20,
+        -.2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // очень длинная тонкая шея
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 17;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(37, -39);
+
+    ctx.bezierCurveTo(
+        61, -70,
+        76, -105,
+        93, -139
+    );
+
+    ctx.stroke();
+
+    // маленькая голова
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
     ctx.lineWidth = 2;
 
-    for (const px of [-20, 20]) {
+    ctx.beginPath();
 
-        for (let i = -1; i <= 1; i++) {
+    ctx.ellipse(
+        105,
+        -146,
+        23,
+        12,
+        -.08,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // длинная узкая морда
+    ctx.beginPath();
+
+    ctx.moveTo(118, -151);
+    ctx.lineTo(155, -146);
+    ctx.lineTo(120, -137);
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // глаз
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+    ctx.arc(109, -149, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // крошечные передние лапы
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+    ctx.moveTo(33, -26);
+    ctx.lineTo(51, -10);
+    ctx.lineTo(60, -17);
+    ctx.stroke();
+
+    // мощные бёдра
+    ctx.fillStyle = body;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        -20,
+        3,
+        25,
+        23,
+        -.2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // задние ноги
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 13;
+
+    // первая нога
+    ctx.beginPath();
+
+    ctx.moveTo(-20, -2);
+    ctx.lineTo(-14 + swing * .30, 38);
+    ctx.lineTo(-30 + swing, 76);
+    ctx.stroke();
+
+    // плюсна
+    ctx.lineWidth = 7;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-30 + swing, 76);
+    ctx.lineTo(-18 + swing, 105);
+    ctx.stroke();
+
+    // стопа с пальцами
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+
+    for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+
+        ctx.moveTo(
+            -18 + swing,
+            105
+        );
+
+        ctx.lineTo(
+            -3 + swing + i * 8,
+            108 + i * 2
+        );
+
+        ctx.stroke();
+    }
+
+    // вторая нога
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 13;
+
+    ctx.beginPath();
+
+    ctx.moveTo(17, 0);
+    ctx.lineTo(15 - swing * .30, 38);
+    ctx.lineTo(30 - swing, 76);
+    ctx.stroke();
+
+    ctx.lineWidth = 7;
+
+    ctx.beginPath();
+
+    ctx.moveTo(30 - swing, 76);
+    ctx.lineTo(42 - swing, 105);
+    ctx.stroke();
+
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+
+    for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+
+        ctx.moveTo(
+            42 - swing,
+            105
+        );
+
+        ctx.lineTo(
+            57 - swing + i * 8,
+            108 + i * 2
+        );
+
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+
+/* =========================================================
+   ДИПЛОДОК — БОЛЕЕ ПОХОЖ НА ДИНОЗАВРА
+========================================================= */
+
+function drawDiplodocus(
+    x,
+    y,
+    scale,
+    sway = 0
+) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const body = "#758b58";
+    const light = "#92a86c";
+    const dark = "#405034";
+
+    // сверхдлинный хвост
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-85, -55);
+
+    ctx.bezierCurveTo(
+        -170, -72,
+        -250, -65,
+        -345, -30
+    );
+
+    ctx.bezierCurveTo(
+        -250, -44,
+        -170, -37,
+        -85, -20
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // огромное тело
+    ctx.beginPath();
+
+    ctx.ellipse(
+        0,
+        -45,
+        105,
+        63,
+        -.02,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // спина светлее
+    ctx.fillStyle = light;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        5,
+        -65,
+        83,
+        26,
+        0,
+        Math.PI,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // очень длинная шея
+    ctx.strokeStyle = body;
+    ctx.lineCap = "round";
+
+    ctx.lineWidth = 37;
+
+    ctx.beginPath();
+
+    ctx.moveTo(75, -72);
+
+    ctx.bezierCurveTo(
+        120, -110,
+        150 + sway * 12, -175,
+        185 + sway * 20, -240
+    );
+
+    ctx.stroke();
+
+    ctx.lineWidth = 25;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        185 + sway * 20,
+        -240
+    );
+
+    ctx.bezierCurveTo(
+        200 + sway * 22, -275,
+        205 + sway * 18, -305,
+        210 + sway * 15, -335
+    );
+
+    ctx.stroke();
+
+    // маленькая голова
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        215 + sway * 15,
+        -344,
+        30,
+        16,
+        -.05,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // тупая морда
+    ctx.beginPath();
+
+    ctx.ellipse(
+        239 + sway * 15,
+        -342,
+        17,
+        10,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // глаз
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        221 + sway * 15,
+        -348,
+        2.3,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // четыре столбообразные ноги
+    ctx.strokeStyle = body;
+    ctx.lineCap = "round";
+
+    for (const lx of [-62, -25, 35, 67]) {
+        ctx.lineWidth = 22;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            lx,
+            -5
+        );
+
+        ctx.lineTo(
+            lx + (lx < 0 ? -5 : 5),
+            90
+        );
+
+        ctx.stroke();
+
+        ctx.lineWidth = 12;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            lx + (lx < 0 ? -5 : 5),
+            90
+        );
+
+        ctx.lineTo(
+            lx + (lx < 0 ? -7 : 7),
+            120
+        );
+
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+
+/* =========================================================
+   ТИРАННОЗАВР — БОЛЕЕ ПОХОЖ НА Т-РЕКСА
+========================================================= */
+
+function drawTrex(
+    x,
+    y,
+    scale,
+    phase = 0,
+    roar = false
+) {
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const body = "#697d3e";
+    const light = "#879757";
+    const dark = "#344224";
+
+    const swing =
+        Math.sin(phase) * 15;
+
+    // длинный тяжёлый хвост-балансир
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-65, -74);
+
+    ctx.bezierCurveTo(
+        -130, -89,
+        -205, -83,
+        -292, -50
+    );
+
+    ctx.bezierCurveTo(
+        -210, -62,
+        -135, -48,
+        -58, -30
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // мощные бёдра и туловище
+    ctx.beginPath();
+
+    ctx.ellipse(
+        -5,
+        -55,
+        92,
+        65,
+        -.05,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // массивная грудь
+    ctx.beginPath();
+
+    ctx.ellipse(
+        58,
+        -75,
+        55,
+        48,
+        -.2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.stroke();
+
+    // толстая S-образная шея
+    ctx.beginPath();
+
+    ctx.moveTo(45, -105);
+
+    ctx.bezierCurveTo(
+        76, -139,
+        102, -153,
+        133, -146
+    );
+
+    ctx.lineTo(145, -102);
+
+    ctx.bezierCurveTo(
+        111, -100,
+        88, -83,
+        76, -57
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // огромный глубокий череп
+    ctx.beginPath();
+
+    ctx.moveTo(110, -160);
+
+    ctx.bezierCurveTo(
+        145, -184,
+        198, -183,
+        230, -158
+    );
+
+    ctx.bezierCurveTo(
+        251, -142,
+        249, -116,
+        230, -99
+    );
+
+    ctx.bezierCurveTo(
+        198, -83,
+        145, -89,
+        115, -108
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // тяжёлая морда
+    ctx.fillStyle = light;
+
+    ctx.beginPath();
+
+    ctx.moveTo(172, -150);
+
+    ctx.bezierCurveTo(
+        211, -154,
+        251, -143,
+        274, -127
+    );
+
+    ctx.bezierCurveTo(
+        257, -108,
+        215, -102,
+        176, -111
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+    ctx.stroke();
+
+    // глаз
+    ctx.fillStyle = "#e1b339";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        188,
+        -157,
+        5,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        189,
+        -157,
+        2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // пасть
+    ctx.strokeStyle = "#231c15";
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+
+    ctx.moveTo(158, -119);
+
+    ctx.bezierCurveTo(
+        203, -107,
+        238, -111,
+        270, -127
+    );
+
+    ctx.stroke();
+
+    if (roar) {
+        // нижняя челюсть
+        ctx.fillStyle = body;
+
+        ctx.beginPath();
+
+        ctx.moveTo(159, -115);
+        ctx.lineTo(269, -126);
+        ctx.lineTo(232, -79);
+        ctx.lineTo(169, -83);
+
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // пасть
+        ctx.fillStyle = "#351719";
+
+        ctx.beginPath();
+
+        ctx.moveTo(165, -112);
+        ctx.lineTo(261, -123);
+        ctx.lineTo(228, -84);
+        ctx.lineTo(174, -89);
+
+        ctx.closePath();
+        ctx.fill();
+
+        // зубы
+        ctx.fillStyle = "#eee4c9";
+
+        for (let i = 0; i < 8; i++) {
+            const tx =
+                176 +
+                i * 11;
 
             ctx.beginPath();
 
-            ctx.moveTo(
-                px,
-                68
-            );
+            ctx.moveTo(tx, -113);
+            ctx.lineTo(tx + 5, -98);
+            ctx.lineTo(tx + 9, -115);
 
-            ctx.quadraticCurveTo(
-                px + i * 9,
-                73,
-                px + i * 13,
-                68
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+
+    // крошечные двухпалые руки
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(72, -78);
+    ctx.lineTo(96, -56);
+    ctx.lineTo(109, -64);
+
+    ctx.moveTo(105, -64);
+    ctx.lineTo(116, -69);
+
+    ctx.moveTo(106, -63);
+    ctx.lineTo(116, -58);
+
+    ctx.stroke();
+
+    // массивные задние ноги
+    ctx.strokeStyle = body;
+    ctx.lineWidth = 26;
+
+    // левая
+    ctx.beginPath();
+
+    ctx.moveTo(-33, -10);
+    ctx.lineTo(-31 + swing * .2, 48);
+    ctx.lineTo(-52 + swing, 92);
+    ctx.stroke();
+
+    ctx.lineWidth = 14;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-52 + swing, 92);
+    ctx.lineTo(-38 + swing, 126);
+    ctx.stroke();
+
+    // правая
+    ctx.lineWidth = 26;
+
+    ctx.beginPath();
+
+    ctx.moveTo(25, -9);
+    ctx.lineTo(27 - swing * .2, 48);
+    ctx.lineTo(48 - swing, 92);
+    ctx.stroke();
+
+    ctx.lineWidth = 14;
+
+    ctx.beginPath();
+
+    ctx.moveTo(48 - swing, 92);
+    ctx.lineTo(62 - swing, 126);
+    ctx.stroke();
+
+    // стопы с тремя пальцами
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 4;
+
+    for (const fx of [
+        -38 + swing,
+        62 - swing
+    ]) {
+        for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+
+            ctx.moveTo(fx, 126);
+
+            ctx.lineTo(
+                fx + 22 + i * 9,
+                130 + Math.abs(i) * 3
             );
 
             ctx.stroke();
@@ -2387,851 +2578,102 @@ function drawVulture(
 
 
 /* =========================================================
-   КРИСТАЛЬНАЯ ПОЛЯНА
+   ПЕРЕДВИЖНАЯ ПЕЩЕРА
 ========================================================= */
 
-function drawCrystalMeadow() {
-
-    drawCaveInterior();
-
-    ctx.fillStyle =
-        "rgba(30,55,45,0.4)";
-
-    ctx.fillRect(
-        0,
-        canvas.height * 0.70,
-        canvas.width,
-        canvas.height * 0.30
-    );
-
-    drawFiveCrystals();
-}
-
-
-/* =========================================================
-   КВАРТАЛ
-========================================================= */
-
-function drawQuarterHall(number) {
-
-    const g =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            canvas.height
-        );
-
-    g.addColorStop(
-        0,
-        "#15171b"
-    );
-
-    g.addColorStop(
-        1,
-        "#030405"
-    );
-
-    ctx.fillStyle = g;
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    const doors = [
-        0.15,
-        0.35,
-        0.65,
-        0.85
-    ];
-
-    for (const pos of doors) {
-
-        ctx.fillStyle = "#050607";
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-            canvas.width * pos,
-            canvas.height * 0.55,
-            70,
-            125,
-            0,
-            Math.PI,
-            Math.PI * 2
-        );
-
-        ctx.lineTo(
-            canvas.width * pos + 70,
-            canvas.height * 0.75
-        );
-
-        ctx.lineTo(
-            canvas.width * pos - 70,
-            canvas.height * 0.75
-        );
-
-        ctx.closePath();
-
-        ctx.fill();
-    }
-
-
-    ctx.fillStyle = "#e7e7dc";
-
-    ctx.font =
-        "bold 46px Arial";
-
-    ctx.textAlign =
-        "center";
-
-    ctx.fillText(
-        "КВАРТАЛ " + number,
-        canvas.width / 2,
-        105
-    );
-}
-
-
-/* =========================================================
-   БАЛКОН ПЕЩЕРЫ ЖИЗНИ
-========================================================= */
-
-function drawLifeCaveBalcony(
-    t,
-    reveal = 0
-) {
-
-    const sky =
-        ctx.createLinearGradient(
-            0,
-            0,
-            0,
-            canvas.height
-        );
-
-    sky.addColorStop(
-        0,
-        "#55c4ec"
-    );
-
-    sky.addColorStop(
-        0.7,
-        "#e2d099"
-    );
-
-    sky.addColorStop(
-        1,
-        "#d7a957"
-    );
-
-    ctx.fillStyle = sky;
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    // солнце
-
-    ctx.fillStyle = "#fff1a9";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        canvas.width * 0.82,
-        110,
-        55,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-
-    // пустыня движется относительно пещеры
-
-    const offset =
-        (t * 80) % 200;
-
-    ctx.fillStyle = "#d3a552";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        0,
-        canvas.height * 0.61
-    );
-
-    for (
-        let x = -200;
-        x < canvas.width + 200;
-        x += 100
-    ) {
-
-        ctx.lineTo(
-            x - offset,
-            canvas.height * 0.63 +
-            Math.sin(
-                x * 0.018
-            ) * 30
-        );
-    }
-
-    ctx.lineTo(
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.lineTo(
-        0,
-        canvas.height
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
-    // огромная движущаяся Пещера жизни
-
-    const caveX =
-        lerp(
-            -canvas.width * 0.05,
-            canvas.width * 0.08,
-            reveal
-        );
-
-    const caveWidth =
-        lerp(
-            canvas.width * 1.55,
-            canvas.width * 0.92,
-            reveal
-        );
-
-
-    ctx.fillStyle = "#67645c";
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        caveX,
-        canvas.height
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.07,
-        canvas.height * 0.21
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.21,
-        canvas.height * 0.08
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.34,
-        canvas.height * 0.18
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.48,
-        canvas.height * 0.06
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.63,
-        canvas.height * 0.19
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.77,
-        canvas.height * 0.10
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth * 0.90,
-        canvas.height * 0.29
-    );
-
-    ctx.lineTo(
-        caveX + caveWidth,
-        canvas.height
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
-    // каменные тени
-
-    ctx.fillStyle =
-        "rgba(30,30,28,0.22)";
-
-    for (let i = 0; i < 8; i++) {
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-            caveX +
-            caveWidth *
-            (0.12 + i * 0.1),
-            canvas.height *
-            (0.25 + (i % 3) * 0.15),
-            caveWidth * 0.06,
-            canvas.height * 0.08,
-            0,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-    }
-
-
-    // норы и окна животных
-
-    ctx.fillStyle = "#191918";
-
-    for (let i = 0; i < 5; i++) {
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-            caveX +
-            caveWidth *
-            (0.2 + i * 0.13),
-            canvas.height *
-            (0.35 + (i % 2) * 0.13),
-            25,
-            38,
-            0,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-    }
-
-
-    // балкон
-
-    const balconyX =
-        caveX +
-        caveWidth * 0.67;
-
-    const balconyY =
-        canvas.height * 0.58;
-
-
-    ctx.fillStyle = "#74716b";
-    ctx.strokeStyle = "#3a3834";
+function drawMovingLifeCave(t, trexX) {
+    const caveX = canvas.width * .35;
+    const ground = canvas.height * .77;
+
+    ctx.fillStyle = "#66635d";
+    ctx.strokeStyle = "#393631";
     ctx.lineWidth = 5;
 
     ctx.beginPath();
 
-    ctx.moveTo(
-        balconyX - 190,
-        balconyY
-    );
-
-    ctx.lineTo(
-        balconyX + 160,
-        balconyY - 5
-    );
-
-    ctx.lineTo(
-        balconyX + 190,
-        balconyY + 65
-    );
-
-    ctx.lineTo(
-        balconyX - 160,
-        balconyY + 70
-    );
+    ctx.moveTo(caveX - 220, ground);
+    ctx.lineTo(caveX - 180, ground - 240);
+    ctx.lineTo(caveX - 95, ground - 320);
+    ctx.lineTo(caveX, ground - 270);
+    ctx.lineTo(caveX + 85, ground - 335);
+    ctx.lineTo(caveX + 170, ground - 235);
+    ctx.lineTo(caveX + 220, ground);
 
     ctx.closePath();
 
     ctx.fill();
     ctx.stroke();
-
-
-    // ограждение
-
-    ctx.strokeStyle = "#45423e";
-    ctx.lineWidth = 5;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-        balconyX - 160,
-        balconyY
-    );
-
-    ctx.lineTo(
-        balconyX - 160,
-        balconyY - 50
-    );
-
-    ctx.lineTo(
-        balconyX + 155,
-        balconyY - 50
-    );
-
-    ctx.lineTo(
-        balconyX + 155,
-        balconyY
-    );
-
-    ctx.stroke();
-
-
-    for (let i = 0; i < 6; i++) {
-
-        const bx =
-            balconyX -
-            150 +
-            i * 60;
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            bx,
-            balconyY
-        );
-
-        ctx.lineTo(
-            bx,
-            balconyY - 50
-        );
-
-        ctx.stroke();
-    }
-
-
-    // дверь внутрь пещеры
 
     ctx.fillStyle = "#171716";
 
-    ctx.beginPath();
-
-    ctx.ellipse(
-        balconyX - 120,
-        balconyY - 55,
-        55,
-        85,
-        0,
-        Math.PI,
-        Math.PI * 2
-    );
-
-    ctx.lineTo(
-        balconyX - 65,
-        balconyY
-    );
-
-    ctx.lineTo(
-        balconyX - 175,
-        balconyY
-    );
-
-    ctx.closePath();
-
-    ctx.fill();
-
-
-    // надпись на скале
-
-    if (reveal > 0.35) {
-
-        ctx.fillStyle =
-            "rgba(235,235,220,0.9)";
-
-        ctx.font =
-            "bold 24px Arial";
-
-        ctx.textAlign =
-            "center";
-
-        ctx.fillText(
-            "ПЕЩЕРА ЖИЗНИ",
-            caveX +
-            caveWidth * 0.48,
-            canvas.height * 0.24
-        );
-
-        ctx.font =
-            "18px Arial";
-
-        ctx.fillText(
-            "ЗАЩИТА ОТ БРАКОНЬЕРОВ",
-            caveX +
-            caveWidth * 0.48,
-            canvas.height * 0.28
-        );
-    }
-
-
-    return {
-        x: balconyX,
-        y: balconyY
-    };
-}
-
-
-/* =========================================================
-   ЯЙЦА В ЛОГОВЕ
-========================================================= */
-
-function drawEggs(x, y) {
-
-    const positions = [
-        [-42, 5],
-        [-12, -8],
-        [18, 2],
-        [48, -6],
-        [-20, 20],
-        [20, 22]
-    ];
-
-    for (const egg of positions) {
-
-        ctx.fillStyle = "#eee8ce";
-        ctx.strokeStyle = "#aaa68f";
-        ctx.lineWidth = 2;
-
+    for (let i = 0; i < 4; i++) {
         ctx.beginPath();
 
         ctx.ellipse(
-            x + egg[0],
-            y + egg[1],
-            17,
-            24,
-            0.12,
+            caveX - 100 + i * 70,
+            ground - 80 - i % 2 * 50,
+            25,
+            40,
             0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-        ctx.stroke();
-
-
-        ctx.fillStyle =
-            "rgba(100,80,50,0.14)";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x + egg[0] - 4,
-            y + egg[1] - 4,
-            3,
             0,
             Math.PI * 2
         );
 
         ctx.fill();
     }
-}
 
+    // балкон
+    ctx.fillStyle = "#78736c";
 
-/* =========================================================
-   СПЯЩАЯ КОБРА
-========================================================= */
-
-function drawSleepingCobra(
-    x,
-    y,
-    scale
-) {
-
-    ctx.save();
-
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-
-
-    // кольца вокруг яиц
-
-    ctx.strokeStyle = "#708f2f";
-    ctx.lineWidth = 25;
-    ctx.lineCap = "round";
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        0,
-        0,
-        95,
-        42,
-        0,
-        0,
-        Math.PI * 2
+    ctx.fillRect(
+        caveX + 75,
+        ground - 150,
+        155,
+        32
     );
 
-    ctx.stroke();
-
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        0,
-        -5,
-        65,
-        28,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.stroke();
-
-
-    // голова лежит на кольце
-
-    ctx.fillStyle = "#759d36";
-    ctx.strokeStyle = "#324513";
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        75,
-        -26,
-        27,
-        19,
-        -0.1,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-    ctx.stroke();
-
-
-    // закрытые глаза
-
-    ctx.strokeStyle = "#1a240d";
-    ctx.lineWidth = 2;
+    // упряжь
+    ctx.strokeStyle = "#694923";
+    ctx.lineWidth = 7;
 
     ctx.beginPath();
 
     ctx.moveTo(
-        69,
-        -29
+        caveX + 215,
+        ground - 40
     );
 
-    ctx.quadraticCurveTo(
-        74,
-        -25,
-        79,
-        -29
+    ctx.lineTo(
+        trexX - 120,
+        ground - 95
     );
 
     ctx.stroke();
-
-
-    // язык во сне не торчит
-
-    ctx.restore();
 }
 
 
 /* =========================================================
-   СУБТИТРЫ
-========================================================= */
-
-function subtitle(
-    text,
-    speaker = ""
-) {
-
-    const boxHeight = 125;
-
-    ctx.fillStyle =
-        "rgba(0,0,0,.72)";
-
-    ctx.fillRect(
-        0,
-        canvas.height - boxHeight,
-        canvas.width,
-        boxHeight
-    );
-
-
-    if (speaker) {
-
-        ctx.fillStyle = "#ffd45c";
-
-        ctx.font =
-            "bold 24px Arial";
-
-        ctx.textAlign =
-            "left";
-
-        ctx.fillText(
-            speaker,
-            35,
-            canvas.height - 83
-        );
-    }
-
-
-    ctx.fillStyle = "white";
-
-    ctx.font =
-        "26px Arial";
-
-    ctx.textAlign =
-        "left";
-
-    wrapText(
-        text,
-        35,
-        canvas.height - 48,
-        canvas.width - 70,
-        32
-    );
-}
-
-
-function wrapText(
-    text,
-    x,
-    y,
-    maxWidth,
-    lineHeight
-) {
-
-    const words =
-        text.split(" ");
-
-    let line = "";
-
-    for (
-        let i = 0;
-        i < words.length;
-        i++
-    ) {
-
-        const test =
-            line +
-            words[i] +
-            " ";
-
-        if (
-            ctx.measureText(test).width >
-            maxWidth &&
-            i > 0
-        ) {
-
-            ctx.fillText(
-                line,
-                x,
-                y
-            );
-
-            line =
-                words[i] + " ";
-
-            y += lineHeight;
-
-        } else {
-
-            line = test;
-        }
-    }
-
-    ctx.fillText(
-        line,
-        x,
-        y
-    );
-}
-
-
-function title(text) {
-
-    ctx.fillStyle =
-        "rgba(0,0,0,.5)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        80
-    );
-
-    ctx.font =
-        "bold 32px Arial";
-
-    ctx.textAlign =
-        "center";
-
-    ctx.fillStyle = "white";
-
-    ctx.fillText(
-        text,
-        canvas.width / 2,
-        52
-    );
-}
-
-
-/* =========================================================
-   МУЛЬТФИЛЬМ
+   ОСНОВНОЙ МУЛЬТФИЛЬМ
 ========================================================= */
 
 function movie(t) {
 
-
-    /* =====================================================
-       ВОЛКИ
-    ===================================================== */
+    /* Волчья стая */
 
     if (t < 5) {
-
         drawNightForest();
-
-        title(
-            "Волчья стая"
-        );
+        title("Волчья стая");
 
         for (let i = 0; i < 4; i++) {
-
-            const x =
-                120 +
-                (
-                    (
-                        t * 80 +
-                        i * 230
-                    ) %
-                    (
-                        canvas.width + 300
-                    )
-                ) -
-                200;
-
             drawWolf(
-                x,
-                canvas.height * 0.77 -
-                i * 7,
-                0.72 +
-                i * 0.04,
+                120 +
+                ((t * 80 + i * 230) %
+                (canvas.width + 300)) -
+                200,
+                canvas.height * .77 - i * 7,
+                .72 + i * .04,
                 t * 7 + i,
-                [
-                    "#5d6368",
-                    "#777c80",
-                    "#4a5055",
-                    "#686d71"
-                ][i]
+                ["#5e6368","#777c80","#4b5055","#696e72"][i]
             );
         }
 
@@ -3242,27 +2684,22 @@ function movie(t) {
         return;
     }
 
-
     if (t < 9) {
-
         drawNightForest();
 
         for (let i = 0; i < 4; i++) {
-
             drawWolf(
-                150 +
-                i * 170,
-                canvas.height * 0.76,
-                0.7,
-                0,
-                "#60666a"
+                150 + i * 170,
+                canvas.height * .76,
+                .7,
+                0
             );
         }
 
         drawCobra(
             canvas.width - 190,
-            canvas.height * 0.78,
-            0.85,
+            canvas.height * .78,
+            .85,
             true
         );
 
@@ -3274,27 +2711,22 @@ function movie(t) {
         return;
     }
 
-
     if (t < 12) {
-
         drawNightForest();
 
         for (let i = 0; i < 4; i++) {
-
             drawWolf(
-                150 +
-                i * 170,
-                canvas.height * 0.76,
-                0.7,
-                0,
-                "#60666a"
+                150 + i * 170,
+                canvas.height * .76,
+                .7,
+                0
             );
         }
 
         drawCobra(
             canvas.width - 190,
-            canvas.height * 0.78,
-            0.85,
+            canvas.height * .78,
+            .85,
             true
         );
 
@@ -3306,27 +2738,22 @@ function movie(t) {
         return;
     }
 
-
     if (t < 15) {
-
         drawNightForest();
 
         for (let i = 0; i < 4; i++) {
-
             drawWolf(
-                150 +
-                i * 170,
-                canvas.height * 0.76,
-                0.7,
-                0,
-                "#60666a"
+                150 + i * 170,
+                canvas.height * .76,
+                .7,
+                0
             );
         }
 
         drawCobra(
             canvas.width - 210,
-            canvas.height * 0.78,
-            0.85,
+            canvas.height * .78,
+            .85,
             true,
             true
         );
@@ -3339,37 +2766,28 @@ function movie(t) {
         return;
     }
 
-
     if (t < 18) {
-
         drawNightForest();
 
-        const p =
-            progress(
-                t,
-                15,
-                18
-            );
+        const p = progress(t, 15, 18);
 
         for (let i = 0; i < 4; i++) {
-
             drawWolf(
                 lerp(
                     500 - i * 140,
                     -400 - i * 120,
                     p
                 ),
-                canvas.height * 0.76,
-                0.7,
-                t * 15 + i,
-                "#60666a"
+                canvas.height * .76,
+                .7,
+                t * 15 + i
             );
         }
 
         drawCobra(
             canvas.width - 200,
-            canvas.height * 0.78,
-            0.85,
+            canvas.height * .78,
+            .85,
             false,
             true
         );
@@ -3382,15 +2800,13 @@ function movie(t) {
         return;
     }
 
-
     if (t < 22) {
-
         drawNightForest();
 
         drawCobra(
-            canvas.width * 0.55,
-            canvas.height * 0.78,
-            0.95,
+            canvas.width * .55,
+            canvas.height * .78,
+            .95,
             false,
             true
         );
@@ -3403,15 +2819,13 @@ function movie(t) {
         return;
     }
 
-
     if (t < 25) {
-
         drawNightForest();
 
         drawCobra(
-            canvas.width * 0.45,
-            canvas.height * 0.78,
-            0.95
+            canvas.width * .45,
+            canvas.height * .78,
+            .95
         );
 
         subtitle(
@@ -3422,19 +2836,16 @@ function movie(t) {
     }
 
 
-    /* =====================================================
-       ПЕЩЕРА
-    ===================================================== */
+    /* Пещера */
 
     if (t < 29) {
-
         drawNightForest();
         drawCave();
 
         drawCobra(
-            canvas.width * 0.37,
-            canvas.height * 0.78,
-            0.85
+            canvas.width * .37,
+            canvas.height * .78,
+            .85
         );
 
         subtitle(
@@ -3445,26 +2856,19 @@ function movie(t) {
         return;
     }
 
-
     if (t < 33) {
-
         drawCaveInterior();
 
-        const p =
-            progress(
-                t,
-                29,
-                33
-            );
+        const p = progress(t, 29, 33);
 
         drawCobra(
             lerp(
-                canvas.width * 0.18,
-                canvas.width * 0.48,
+                canvas.width * .18,
+                canvas.width * .48,
                 p
             ),
-            canvas.height * 0.80,
-            0.8
+            canvas.height * .80,
+            .8
         );
 
         subtitle(
@@ -3474,15 +2878,13 @@ function movie(t) {
         return;
     }
 
-
     if (t < 36) {
-
         drawCaveInterior();
 
         drawCobra(
-            canvas.width * 0.45,
-            canvas.height * 0.80,
-            0.85
+            canvas.width * .45,
+            canvas.height * .80,
+            .85
         );
 
         subtitle(
@@ -3493,16 +2895,14 @@ function movie(t) {
         return;
     }
 
-
     if (t < 42) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.10,
-            canvas.height * 0.82,
-            0.62
+            canvas.width * .10,
+            canvas.height * .82,
+            .62
         );
 
         subtitle(
@@ -3513,36 +2913,32 @@ function movie(t) {
         return;
     }
 
-
     if (t < 48) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.10,
-            canvas.height * 0.82,
-            0.62
+            canvas.width * .10,
+            canvas.height * .82,
+            .62
         );
 
         subtitle(
-            "Я знаю, что синий — это вода. Фиолетовый — эпик-фейлы. А красный это что? Огонь? По ходу да.",
+            "Синий — вода. Фиолетовый — эпик-фейлы. Красный — огонь, по ходу...",
             "КОБРА"
         );
 
         return;
     }
 
-
     if (t < 53) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.20,
-            canvas.height * 0.82,
-            0.62
+            canvas.width * .20,
+            canvas.height * .82,
+            .62
         );
 
         subtitle(
@@ -3554,24 +2950,14 @@ function movie(t) {
     }
 
 
-    /* =====================================================
-       ВООБРАЖЕНИЕ ПРО ЖЁЛТЫЙ
-    ===================================================== */
+    /* Воображаемая яма */
 
     if (t < 59) {
-
-        const p =
-            progress(
-                t,
-                53,
-                59
-            );
-
         drawYellowPit(
             lerp(
                 20,
                 canvas.height + 170,
-                p
+                progress(t, 53, 59)
             )
         );
 
@@ -3583,11 +2969,9 @@ function movie(t) {
         return;
     }
 
-
     if (t < 63) {
-
         drawYellowPit(
-            canvas.height * 0.54
+            canvas.height * .54
         );
 
         subtitle(
@@ -3598,11 +2982,9 @@ function movie(t) {
         return;
     }
 
-
     if (t < 67) {
-
         drawYellowPit(
-            canvas.height * 0.72
+            canvas.height * .72
         );
 
         subtitle(
@@ -3612,11 +2994,9 @@ function movie(t) {
         return;
     }
 
-
     if (t < 72) {
-
         drawYellowPit(
-            canvas.height * 0.72
+            canvas.height * .72
         );
 
         subtitle(
@@ -3627,11 +3007,9 @@ function movie(t) {
         return;
     }
 
-
     if (t < 78) {
-
         drawYellowPit(
-            canvas.height * 0.61
+            canvas.height * .61
         );
 
         subtitle(
@@ -3642,11 +3020,9 @@ function movie(t) {
         return;
     }
 
-
     if (t < 84) {
-
         drawYellowPit(
-            canvas.height * 0.48
+            canvas.height * .48
         );
 
         subtitle(
@@ -3657,9 +3033,7 @@ function movie(t) {
         return;
     }
 
-
     if (t < 87) {
-
         drawYellowPit(
             canvas.height + 150
         );
@@ -3672,35 +3046,31 @@ function movie(t) {
         return;
     }
 
-
     if (t < 91) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.45,
-            canvas.height * 0.82,
-            0.65
+            canvas.width * .45,
+            canvas.height * .82,
+            .65
         );
 
         subtitle(
-            "Ишь размечталась! Всё это время кобра сидела возле жёлтого кристалла."
+            "Ишь размечталась! Кобра всё ещё сидела возле жёлтого кристалла."
         );
 
         return;
     }
 
-
     if (t < 94) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.45,
-            canvas.height * 0.82,
-            0.65,
+            canvas.width * .45,
+            canvas.height * .82,
+            .65,
             true
         );
 
@@ -3712,16 +3082,14 @@ function movie(t) {
         return;
     }
 
-
     if (t < 98) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCobra(
-            canvas.width * 0.60,
-            canvas.height * 0.82,
-            0.65
+            canvas.width * .60,
+            canvas.height * .82,
+            .65
         );
 
         subtitle(
@@ -3732,17 +3100,14 @@ function movie(t) {
         return;
     }
 
-
     if (t < 102) {
-
         drawCaveInterior();
         drawFiveCrystals();
 
         drawCrystal(
             canvas.width * 4 / 6,
-            canvas.height * 0.57,
-            90 +
-            Math.sin(t * 10) * 7,
+            canvas.height * .57,
+            90 + Math.sin(t * 10) * 7,
             "#39ff65"
         );
 
@@ -3754,18 +3119,15 @@ function movie(t) {
     }
 
 
-    /* =====================================================
-       ЛОГОВО — СОН ИЛИ НЕ СОН
-    ===================================================== */
+    /* Логово */
 
     if (t < 107) {
-
         drawCobraHome();
 
         drawCobra(
-            canvas.width * 0.38,
-            canvas.height * 0.78,
-            0.9
+            canvas.width * .38,
+            canvas.height * .78,
+            .9
         );
 
         subtitle(
@@ -3775,35 +3137,31 @@ function movie(t) {
         return;
     }
 
-
     if (t < 112) {
-
         drawCobraHome();
 
         drawCobra(
-            canvas.width * 0.38,
-            canvas.height * 0.78,
-            0.9
+            canvas.width * .38,
+            canvas.height * .78,
+            .9
         );
 
         subtitle(
-            "Наверное, это всё был сон...",
+            "Наверное, всё это был сон...",
             "КОБРА"
         );
 
         return;
     }
 
-
     if (t < 117) {
-
         drawCobraHome();
         drawHomeGreenCrystal();
 
         drawCobra(
-            canvas.width * 0.38,
-            canvas.height * 0.78,
-            0.9
+            canvas.width * .38,
+            canvas.height * .78,
+            .9
         );
 
         subtitle(
@@ -3814,16 +3172,14 @@ function movie(t) {
         return;
     }
 
-
     if (t < 122) {
-
         drawCobraHome();
         drawHomeGreenCrystal();
 
         drawCobra(
-            canvas.width * 0.63,
-            canvas.height * 0.78,
-            0.8
+            canvas.width * .63,
+            canvas.height * .78,
+            .8
         );
 
         subtitle(
@@ -3834,15 +3190,13 @@ function movie(t) {
         return;
     }
 
-
     if (t < 126) {
-
         drawCrystalMeadow();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.65
+            canvas.width * .18,
+            canvas.height * .82,
+            .65
         );
 
         subtitle(
@@ -3854,37 +3208,15 @@ function movie(t) {
     }
 
 
-    if (t < 130) {
-
-        drawCrystalMeadow();
-
-        drawCobra(
-            canvas.width * 0.78,
-            canvas.height * 0.82,
-            0.65
-        );
-
-        subtitle(
-            "Теперь просто выползем отсюда.",
-            "КОБРА"
-        );
-
-        return;
-    }
-
-
-    /* =====================================================
-       ГРИБНИЦА И КВАД
-    ===================================================== */
+    /* Грибница и Квад */
 
     if (t < 134) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.17,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .17,
+            canvas.height * .82,
+            .7
         );
 
         subtitle(
@@ -3894,21 +3226,19 @@ function movie(t) {
         return;
     }
 
-
     if (t < 138) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.17,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .17,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
@@ -3919,21 +3249,19 @@ function movie(t) {
         return;
     }
 
-
     if (t < 142) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.17,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .17,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
@@ -3944,46 +3272,42 @@ function movie(t) {
         return;
     }
 
-
-    if (t < 146) {
-
+    if (t < 149) {
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
-            "Послушай, Квад, куда делся выход?!",
+            "Куда делся выход?!",
             "КОБРА"
         );
 
         return;
     }
 
-
-    if (t < 149) {
-
+    if (t < 153) {
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
@@ -3994,22 +3318,20 @@ function movie(t) {
         return;
     }
 
-
-    if (t < 151) {
-
+    if (t < 157) {
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7,
+            canvas.width * .18,
+            canvas.height * .82,
+            .7,
             true
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
@@ -4020,374 +3342,168 @@ function movie(t) {
         return;
     }
 
-
-    if (t < 157) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "А вот так! К тому же зачем тебе выход? Зайди в зелёный кристалл — и окажешься дома.",
-            "КВАД"
-        );
-
-        return;
-    }
-
-
-    if (t < 161) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "Я знаю, знаю. Но мне нужен выход.",
-            "КОБРА"
-        );
-
-        return;
-    }
-
-
     if (t < 165) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82,
-            Math.sin(
-                (t - 161) * 4
-            ) * 0.25
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
-            "Фиолетовый кристалл под номером 3.",
+            "Зачем тебе выход? Зайди в зелёный кристалл — и окажешься дома.",
             "КВАД"
         );
 
         return;
     }
-
-
-    if (t < 167) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "Номером?!",
-            "КОБРА"
-        );
-
-        return;
-    }
-
 
     if (t < 170) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82,
+            Math.sin(t * 4) * .22
         );
 
         subtitle(
-            "Иди дальше на два квартала.",
+            "Фиолетовый кристалл под номером 3. Иди дальше на два квартала.",
             "КВАД"
         );
 
         return;
     }
 
-
-    if (t < 175) {
-
-        drawCrystalMeadow();
-
-        drawCobra(
-            canvas.width * 0.42,
-            canvas.height * 0.82,
-            0.65
-        );
-
-        subtitle(
-            "Иди дальше на два квартала... Тут ни одного! Странный этот Квад...",
-            "КОБРА"
-        );
-
-        return;
-    }
-
-
     if (t < 179) {
-
         drawCrystalMeadow();
 
         drawCobra(
-            canvas.width * 0.80,
-            canvas.height * 0.82,
-            0.65
+            canvas.width * .78,
+            canvas.height * .82,
+            .65
         );
 
         subtitle(
-            "Ну ладно. Фиолетовый.",
+            "Иди на два квартала... Тут ни одного! Странный этот Квад...",
             "КОБРА"
         );
 
         return;
     }
-
-
-    if (t < 183) {
-
-        drawQuarterHall(1);
-
-        drawCobra(
-            canvas.width * 0.50,
-            canvas.height * 0.82,
-            0.68
-        );
-
-        subtitle(
-            "О! Выход!.. А нет.",
-            "КОБРА"
-        );
-
-        return;
-    }
-
 
     if (t < 187) {
-
         drawQuarterHall(1);
 
         drawCobra(
-            canvas.width * 0.50,
-            canvas.height * 0.82,
-            0.68
+            canvas.width * .50,
+            canvas.height * .82,
+            .68
         );
 
         subtitle(
-            "Квартал 1. Ага! Следующий квартал третий...",
+            "О! Выход!.. А нет. Квартал 1...",
             "КОБРА"
         );
 
         return;
     }
 
-
     if (t < 193) {
-
         drawQuarterHall(1);
 
         drawCobra(
-            canvas.width * 0.50,
-            canvas.height * 0.82,
-            0.68,
+            canvas.width * .50,
+            canvas.height * .82,
+            .68,
             true
         );
 
         subtitle(
-            "Нет, подожди! Тут ещё четыре прохода! Лучше пойду обратно.",
+            "Тут ещё четыре прохода! Лучше пойду обратно.",
             "КОБРА"
         );
 
         return;
     }
-
-
-    if (t < 197) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "Послушай, Квад. Что это за пещера? Кто тут живёт?",
-            "КОБРА"
-        );
-
-        return;
-    }
-
 
     if (t < 204) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
-            "Это Пещера жизни и защиты от браконьеров. Здесь живут животные со всего мира. А тут — мои коллеги-стервятники.",
+            "Это Пещера жизни и защиты от браконьеров. Здесь живут животные со всего мира.",
             "КВАД"
         );
 
         return;
     }
-
-
-    if (t < 208) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "Со всего мира? Значит, и волки, которые...",
-            "КОБРА"
-        );
-
-        return;
-    }
-
 
     if (t < 211) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
-            "Ага. Вопросы?",
-            "КВАД"
-        );
-
-        return;
-    }
-
-
-    if (t < 213) {
-
-        drawMushroomCave();
-
-        drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
-        );
-
-        drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
-        );
-
-        subtitle(
-            "Нет.",
+            "Со всего мира? Значит, и те волки...",
             "КОБРА"
         );
 
         return;
     }
-
 
     if (t < 215) {
-
         drawMushroomCave();
 
         drawCobra(
-            canvas.width * 0.18,
-            canvas.height * 0.82,
-            0.7
+            canvas.width * .18,
+            canvas.height * .82,
+            .7
         );
 
         drawVulture(
-            canvas.width * 0.72,
-            canvas.height * 0.49,
-            0.82
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
         );
 
         subtitle(
-            "Прекрасно.",
+            "Ага. Вопросы? — Нет. — Прекрасно.",
             "КВАД"
         );
 
@@ -4395,211 +3511,78 @@ function movie(t) {
     }
 
 
-    if (t < 220) {
-
-        drawCrystalMeadow();
-
-        drawCobra(
-            canvas.width * 0.60,
-            canvas.height * 0.82,
-            0.65
-        );
-
-        subtitle(
-            "Кобра поползла дальше. Она совершенно не понимала, где находится."
-        );
-
-        return;
-    }
-
+    /* Балкон и сон */
 
     if (t < 224) {
-
         drawCrystalMeadow();
 
-        drawCrystal(
-            canvas.width * 4 / 6,
-            canvas.height * 0.57,
-            90 +
-            Math.sin(t * 8) * 8,
-            "#39ff65"
-        );
-
         drawCobra(
-            canvas.width * 0.62,
-            canvas.height * 0.82,
-            0.65
+            canvas.width * .62,
+            canvas.height * .82,
+            .65
         );
 
         subtitle(
-            "Ладно... зелёный, так зелёный.",
-            "КОБРА"
+            "Кобра снова вошла в зелёный кристалл."
         );
 
         return;
     }
-
-
-    /* =====================================================
-       СНОВА ЛОГОВО
-    ===================================================== */
-
-    if (t < 228) {
-
-        drawCobraHome();
-        drawHomeGreenCrystal();
-
-        drawCobra(
-            canvas.width * 0.45,
-            canvas.height * 0.78,
-            0.85
-        );
-
-        subtitle(
-            "Опять моё логово. Ладно. Попробую просто выползти наружу.",
-            "КОБРА"
-        );
-
-        return;
-    }
-
-
-    /* =====================================================
-       БАЛКОН
-    ===================================================== */
 
     if (t < 233) {
-
         const balcony =
             drawLifeCaveBalcony(
-                t - 228,
+                t - 224,
                 0
             );
 
         drawCobra(
             balcony.x,
             balcony.y - 5,
-            0.72
+            .70
         );
 
         subtitle(
-            "Так... пустыня. И я почему-то еду на какой-то каменной штуке.",
+            "Так... пустыня. И я еду на какой-то каменной штуке.",
             "КОБРА"
         );
 
         return;
     }
-
-
-    if (t < 238) {
-
-        const p =
-            progress(
-                t,
-                233,
-                238
-            );
-
-        const balcony =
-            drawLifeCaveBalcony(
-                t - 228,
-                p
-            );
-
-        drawCobra(
-            balcony.x,
-            balcony.y - 5,
-            0.68
-        );
-
-        subtitle(
-            "Подождите-ка...",
-            "КОБРА"
-        );
-
-        return;
-    }
-
 
     if (t < 243) {
-
         const balcony =
             drawLifeCaveBalcony(
-                t - 228,
+                t - 224,
                 1
             );
 
         drawCobra(
             balcony.x,
             balcony.y - 5,
-            0.68
-        );
-
-        title(
-            "ПЕЩЕРА ЖИЗНИ И ЗАЩИТЫ ОТ БРАКОНЬЕРОВ"
+            .68
         );
 
         subtitle(
-            "ЭТО НЕ КАМЕННАЯ ШТУКА! Я НА БАЛКОНЕ ЭТОЙ ПЕЩЕРЫ!",
+            "ЭТО НЕ КАМЕННАЯ ШТУКА! Я НА БАЛКОНЕ ПЕЩЕРЫ!",
             "КОБРА"
         );
 
         return;
     }
-
-
-    if (t < 248) {
-
-        const balcony =
-            drawLifeCaveBalcony(
-                t - 228,
-                1
-            );
-
-        const p =
-            progress(
-                t,
-                243,
-                248
-            );
-
-        drawCobra(
-            lerp(
-                balcony.x,
-                balcony.x - 120,
-                p
-            ),
-            balcony.y - 5,
-            0.68
-        );
-
-        subtitle(
-            "Выходит, пытаясь выползти из своего логова, я просто попала на балкон...",
-            "КОБРА"
-        );
-
-        return;
-    }
-
-
-    /* =====================================================
-       ВОЗВРАЩЕНИЕ ВНУТРЬ
-    ===================================================== */
 
     if (t < 252) {
-
         drawCobraHome();
         drawHomeGreenCrystal();
-
         drawEggs(
-            canvas.width * 0.46,
-            canvas.height * 0.73
+            canvas.width * .46,
+            canvas.height * .73
         );
 
         drawCobra(
-            canvas.width * 0.26,
-            canvas.height * 0.79,
-            0.72
+            canvas.width * .26,
+            canvas.height * .79,
+            .72
         );
 
         subtitle(
@@ -4610,61 +3593,45 @@ function movie(t) {
         return;
     }
 
-
-    if (t < 257) {
-
+    if (t < 262) {
         drawCobraHome();
         drawHomeGreenCrystal();
 
         drawEggs(
-            canvas.width * 0.46,
-            canvas.height * 0.73
+            canvas.width * .46,
+            canvas.height * .73
         );
 
-        const p =
-            progress(
-                t,
-                252,
-                257
-            );
-
-        drawCobra(
-            lerp(
-                canvas.width * 0.27,
-                canvas.width * 0.44,
-                p
-            ),
-            canvas.height * 0.79,
-            0.72
+        drawSleepingCobra(
+            canvas.width * .46,
+            canvas.height * .73,
+            .92
         );
 
         subtitle(
-            "Кобра подползла к своим яйцам."
+            "Кобра свернулась на своих яйцах и уснула."
         );
 
         return;
     }
 
-
-    if (t < 262) {
-
+    if (t < 274) {
         drawCobraHome();
-
         drawHomeGreenCrystal();
 
         drawEggs(
-            canvas.width * 0.46,
-            canvas.height * 0.73
+            canvas.width * .46,
+            canvas.height * .73
         );
 
         drawSleepingCobra(
-            canvas.width * 0.46,
-            canvas.height * 0.73,
-            0.92
+            canvas.width * .46,
+            canvas.height * .73,
+            .92
         );
 
         subtitle(
-            "Она свернулась вокруг яиц и закрыла глаза."
+            "А зелёный кристалл по-прежнему стоял рядом..."
         );
 
         return;
@@ -4672,46 +3639,513 @@ function movie(t) {
 
 
     /* =====================================================
-       ФИНАЛ
+       НОВОЕ ПРОДОЛЖЕНИЕ
     ===================================================== */
 
-    drawCobraHome();
+    if (t < 279) {
+        drawCobraHome();
+        drawHomeGreenCrystal();
 
-    drawHomeGreenCrystal();
+        drawEggs(
+            canvas.width * .46,
+            canvas.height * .73
+        );
 
-    drawEggs(
-        canvas.width * 0.46,
-        canvas.height * 0.73
+        drawCobra(
+            canvas.width * .47,
+            canvas.height * .77,
+            .72
+        );
+
+        subtitle(
+            "Кобра проснулась и заметила, что всё ещё находится в той же пещере."
+        );
+
+        return;
+    }
+
+    if (t < 284) {
+        drawCobraHome();
+        drawHomeGreenCrystal();
+
+        drawCobra(
+            lerp(
+                canvas.width * .45,
+                canvas.width * .70,
+                progress(t, 279, 284)
+            ),
+            canvas.height * .78,
+            .70
+        );
+
+        subtitle(
+            "Пойду опять к Кваду.",
+            "КОБРА"
+        );
+
+        return;
+    }
+
+    if (t < 289) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
+        );
+
+        subtitle(
+            "Остановка через 5 минут, кобра. Вы проголодались?",
+            "КВАД"
+        );
+
+        return;
+    }
+
+    if (t < 293) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
+        );
+
+        subtitle(
+            "У меня в брюхе хоть шаром прокати.",
+            "КОБРА"
+        );
+
+        return;
+    }
+
+    if (t < 297) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
+        );
+
+        subtitle(
+            "Скоро будут раздавать завтрак. Как раз перед остановкой.",
+            "КВАД"
+        );
+
+        return;
+    }
+
+    if (t < 300) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .72,
+            canvas.height * .49,
+            .82
+        );
+
+        subtitle(
+            "Понятно.",
+            "КОБРА"
+        );
+
+        return;
+    }
+
+    if (t < 306) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .36,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .52,
+            canvas.height * .48,
+            .60
+        );
+
+        subtitle(
+            "Вам чего: курицу, свинину, говядину, телятину, конину, форель, горбушу...",
+            "КОЛЛЕГА КВАДА"
+        );
+
+        return;
+    }
+
+    if (t < 310) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .36,
+            canvas.height * .82,
+            .70,
+            true
+        );
+
+        subtitle(
+            "ДА ХОТЬ ЧТО-НИБУДЬ!!!",
+            "КОБРА"
+        );
+
+        return;
+    }
+
+    if (t < 316) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .28,
+            canvas.height * .82,
+            .70
+        );
+
+        drawSquirrel(
+            canvas.width * .43,
+            canvas.height * .78,
+            .85
+        );
+
+        subtitle(
+            "Возле кобры появилась мёртвая белка."
+        );
+
+        return;
+    }
+
+    if (t < 320) {
+        drawMushroomCave();
+
+        drawCobra(
+            canvas.width * .35,
+            canvas.height * .82,
+            .72
+        );
+
+        subtitle(
+            "Кобра быстро съела свой завтрак."
+        );
+
+        return;
+    }
+
+
+    /* Галлимим */
+
+    if (t < 327) {
+        drawDinosaurValley();
+
+        drawCobra(
+            canvas.width * .18,
+            canvas.height * .82,
+            .68
+        );
+
+        drawGallimimus(
+            lerp(
+                canvas.width + 230,
+                -250,
+                progress(t, 320, 327)
+            ),
+            canvas.height * .68,
+            .70,
+            t * 13
+        );
+
+        subtitle(
+            "Перед самым носом кобры с огромной скоростью пронёсся галлимим!"
+        );
+
+        return;
+    }
+
+    if (t < 330) {
+        drawDinosaurValley();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70,
+            true
+        );
+
+        subtitle(
+            "Что за?..",
+            "КОБРА"
+        );
+
+        return;
+    }
+
+    if (t < 334) {
+        drawDinosaurValley();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70
+        );
+
+        drawVulture(
+            canvas.width * .65,
+            canvas.height * .73,
+            .72
+        );
+
+        subtitle(
+            "Долина динозавров.",
+            "КВАД"
+        );
+
+        return;
+    }
+
+
+    /* Диплодоки */
+
+    if (t < 341) {
+        drawDinosaurValley();
+
+        const p =
+            progress(t, 334, 341);
+
+        drawDiplodocus(
+            canvas.width * .29,
+            canvas.height * .88 +
+            (1 - p) * 260,
+            .50,
+            Math.sin(t)
+        );
+
+        drawDiplodocus(
+            canvas.width * .53,
+            canvas.height * .89 +
+            (1 - p) * 290,
+            .61,
+            Math.sin(t + 2)
+        );
+
+        drawDiplodocus(
+            canvas.width * .77,
+            canvas.height * .90 +
+            (1 - p) * 250,
+            .46,
+            Math.sin(t + 4)
+        );
+
+        drawCobra(
+            canvas.width * .16,
+            canvas.height * .82,
+            .62
+        );
+
+        subtitle(
+            "Над лесом начали подниматься головы огромных диплодоков."
+        );
+
+        return;
+    }
+
+    if (t < 345) {
+        drawDinosaurValley();
+
+        drawDiplodocus(
+            canvas.width * .40,
+            canvas.height * .89,
+            .58,
+            Math.sin(t)
+        );
+
+        drawCobra(
+            canvas.width * .18,
+            canvas.height * .82,
+            .72,
+            true
+        );
+
+        subtitle(
+            "Кобра согнулась, готовясь нанести удар."
+        );
+
+        return;
+    }
+
+    if (t < 352) {
+        drawDinosaurValley();
+
+        drawCobra(
+            canvas.width * .20,
+            canvas.height * .82,
+            .70,
+            true
+        );
+
+        drawVulture(
+            canvas.width * .62,
+            canvas.height * .73,
+            .72
+        );
+
+        subtitle(
+            "Не волнуйся. У меня есть самодельный револьвер, который я в детстве сделал из проводов, картонного стаканчика и сломанного компьютера.",
+            "КВАД"
+        );
+
+        return;
+    }
+
+
+    /* Тираннозавр */
+
+    if (t < 360) {
+        drawDinosaurValley();
+
+        drawTrex(
+            lerp(
+                canvas.width + 300,
+                canvas.width * .62,
+                progress(t, 352, 360)
+            ),
+            canvas.height * .66,
+            .74,
+            t * 4,
+            true
+        );
+
+        drawCobra(
+            canvas.width * .15,
+            canvas.height * .82,
+            .62
+        );
+
+        drawVulture(
+            canvas.width * .40,
+            canvas.height * .73,
+            .65
+        );
+
+        subtitle(
+            "Из леса вышел огромный тираннозавр и заревел."
+        );
+
+        return;
+    }
+
+    if (t < 367) {
+        drawDinosaurValley();
+
+        const trexX =
+            canvas.width * .72;
+
+        drawMovingLifeCave(
+            t,
+            trexX
+        );
+
+        drawTrex(
+            trexX,
+            canvas.height * .66,
+            .73,
+            t * 3
+        );
+
+        drawVulture(
+            canvas.width * .53,
+            canvas.height * .67,
+            .60
+        );
+
+        subtitle(
+            "Квад спокойно запряг тираннозавра в Пещеру жизни."
+        );
+
+        return;
+    }
+
+    if (t < 375) {
+        drawDinosaurValley();
+
+        const trexX =
+            canvas.width * .75;
+
+        drawMovingLifeCave(
+            t,
+            trexX
+        );
+
+        drawTrex(
+            trexX,
+            canvas.height * .66,
+            .73,
+            t * 6
+        );
+
+        subtitle(
+            "Тираннозавр потащил Пещеру жизни и защиты от браконьеров дальше через долину."
+        );
+
+        return;
+    }
+
+
+    /* Финал */
+
+    drawDinosaurValley();
+
+    const trexX =
+        canvas.width * .75;
+
+    drawMovingLifeCave(
+        t,
+        trexX
     );
 
-    drawSleepingCobra(
-        canvas.width * 0.46,
-        canvas.height * 0.73,
-        0.92
+    drawTrex(
+        trexX,
+        canvas.height * .66,
+        .73,
+        t * 6
     );
-
 
     title(
-        "КОНЕЦ..."
+        "ПРОДОЛЖЕНИЕ СЛЕДУЕТ..."
     );
 
-
-    if (t < 268) {
-
+    if (t < 383) {
         subtitle(
-            "Кобра уснула на своих яйцах..."
+            "Через год они приедут сюда обратно..."
         );
-
-    } else if (t < 274) {
-
-        subtitle(
-            "...а зелёный кристалл по-прежнему стоял рядом."
-        );
-
     } else {
-
         subtitle(
-            "Z-z-z-z..."
+            "А пока кобру, Квада и жителей Пещеры жизни ждут новые приключения..."
         );
     }
 }
@@ -4722,7 +4156,6 @@ function movie(t) {
 ========================================================= */
 
 function loop() {
-
     if (!playing) {
         return;
     }
@@ -4742,6 +4175,5 @@ function loop() {
 }
 
 </script>
-
 </body>
 </html>

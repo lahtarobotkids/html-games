@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наш поход на футбол — мультик</title>
+<style>
+  :root { --zenit: #2aa7df; --zenit-dark: #14477a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #0b2b4a; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  #c { position: absolute; inset: 0; display: block; }
+
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+
+  #narration {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    max-width: 88%; background: rgba(8, 22, 38, 0.82); color: #fff;
+    padding: 14px 26px; border-radius: 16px; font-size: 21px; line-height: 1.4;
+    text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,.35);
+    border: 2px solid rgba(42,167,223,.6);
+    opacity: 0; transition: opacity .4s ease;
+  }
+  #narration.show { opacity: 1; }
+
+  #controls { position: absolute; top: 14px; right: 14px; pointer-events: auto;
+    display: flex; gap: 8px; }
+  #controls button {
+    background: rgba(8,22,38,.8); color: #fff; border: 2px solid rgba(42,167,223,.6);
+    border-radius: 12px; padding: 8px 14px; font-size: 15px; cursor: pointer;
+    font-family: inherit;
+  }
+  #controls button:hover { background: #14477a; }
+  #controls button:active { transform: translateY(1px); }
+
+  #hint { position: absolute; right: 14px; bottom: 14px; color: rgba(255,255,255,.55);
+    font-size: 13px; pointer-events: none; }
+
+  #overlay, #end {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #14477a 0%, #0b2b4a 70%);
+    pointer-events: auto; z-index: 5;
+  }
+  #end { display: none; }
+  #end.show { display: flex; }
+  .card { text-align: center; color: #fff; padding: 20px; }
+  .card h1 { font-size: 44px; margin: 0 0 8px; }
+  .card h1 .ball { display: inline-block; animation: spin 1.6s linear infinite; }
+  .card p { font-size: 20px; margin: 0 0 26px; color: #cfe8f7; }
+  .card .bigbtn {
+    font-size: 22px; padding: 14px 34px; border-radius: 16px; border: none; cursor: pointer;
+    background: #2aa7df; color: #fff; font-weight: 700; box-shadow: 0 6px 0 #14477a;
+    font-family: inherit; transition: transform .08s;
+  }
+  .card .bigbtn:hover { filter: brightness(1.07); }
+  .card .bigbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #14477a; }
+  @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+  .chars { font-size: 54px; letter-spacing: 6px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="controls">
+    <button id="skip">Дальше ⏩</button>
+    <button id="mute">🔊</button>
+  </div>
+  <div id="narration"></div>
+  <div id="hint">клик по картинке — дальше</div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <div class="chars">👨&nbsp;👩&nbsp;👦</div>
+    <h1><span class="ball">⚽</span> Наш поход на футбол</h1>
+    <p>Мультик про маму, папу и меня<br>— как мы болели за «Зенит»</p>
+    <button class="bigbtn" id="start">▶ Смотреть мультик</button>
+  </div>
+</div>
+
+<div id="end">
+  <div class="card">
+    <h1>⚽ Конец</h1>
+    <p>В следующий раз «Зенит» обязательно победит! 💙</p>
+    <button class="bigbtn" id="replay">🔁 Смотреть ещё раз</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Виртуальные размеры сцены ----------
+  const W = 960, H = 540;
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let viewScale = 1, ox = 0, oy = 0;
+
+  const narrationEl = document.getElementById('narration');
+  const skipBtn = document.getElementById('skip');
+  const muteBtn = document.getElementById('mute');
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('start');
+  const endEl = document.getElementById('end');
+  const replayBtn = document.getElementById('replay');
+
+  // ---------- Цвета ----------
+  const ZENIT = '#2aa7df';
+  const ZENIT_DARK = '#14477a';
+  const SKIN = '#ffd9b3';
+  const SKIN2 = '#ffdfc4';
+
+  // ---------- Аудио (синтез, без файлов) ----------
+  let AC = null, master = null, crowd = null, muted = false;
+  function ensureAudio() {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    if (!master) { master = AC.createGain(); master.gain.value = 1; master.connect(AC.destination); }
+  }
+  function tone(freq, type, vol, dur, when) {
+    if (!AC) return;
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    const w = when != null ? when : AC.currentTime;
+    g.gain.setValueAtTime(vol, w);
+    g.gain.exponentialRampToValueAtTime(0.0001, w + dur);
+    o.connect(g); g.connect(master);
+    o.start(w); o.stop(w + dur + 0.03);
+  }
+  function noiseBurst(vol, dur, when, freq) {
+    if (!AC) return;
+    const len = Math.max(1, Math.floor(AC.sampleRate * dur));
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    let node = src;
+    if (freq) { const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7; src.connect(f); node = f; }
+    const g = AC.createGain(); g.gain.value = vol;
+    node.connect(g); g.connect(master);
+    src.start(when != null ? when : AC.currentTime);
+  }
+
+  function startCrowd() {
+    if (crowd || !AC) return;
+    const len = AC.sampleRate * 2;
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.5;
+    const g = AC.createGain(); g.gain.value = 0;
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start();
+    crowd = { src, bp, g };
+  }
+  function setCrowd(v) { if (crowd) crowd.g.gain.setTargetAtTime(v, AC.currentTime, 0.25); }
+  function stopCrowd() { if (crowd) { setCrowd(0); const c = crowd; crowd = null; setTimeout(() => { try { c.src.stop(); } catch (e) {} }, 800); } }
+
+  function whistle() {
+    const now = AC.currentTime;
+    tone(2350, 'sine', 0.18, 0.32, now);
+    tone(2900, 'triangle', 0.10, 0.32, now);
+    tone(2350, 'sine', 0.18, 0.32, now + 0.42);
+    tone(2900, 'triangle', 0.10, 0.32, now + 0.42);
+  }
+  function ringing() { const now = AC.currentTime; tone(1560, 'sine', 0.10, 0.6, now); tone(1860, 'sine', 0.06, 0.6, now + 0.05); }
+  function sadTune() {
+    const now = AC.currentTime;
+    [392, 349, 311, 262].forEach((f, i) => tone(f, 'triangle', 0.16, 0.4, now + i * 0.35));
+  }
+  function happyTune() {
+    const now = AC.currentTime;
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 'triangle', 0.15, 0.28, now + i * 0.16));
+  }
+  function ding() { const now = AC.currentTime; tone(1047, 'sine', 0.16, 0.4, now); tone(1568, 'sine', 0.10, 0.5, now + 0.08); }
+
+  // ---------- Утилиты рисования ----------
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+
+  function drawBall(x, y, r, spin) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin || 0);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.08;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5 + Math.PI / 2; const px = Math.cos(a) * r * 0.55, py = Math.sin(a) * r * 0.55; ctx.moveTo(px, py); ctx.arc(px, py, r * 0.18, 0, Math.PI * 2); }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSun(x, y, r, t, smile) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * 0.0002);
+    ctx.fillStyle = '#ffd23e';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.85, -r * 0.12); ctx.lineTo(r * 1.25, 0); ctx.lineTo(r * 0.85, r * 0.12);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.rotate(-t * 0.0002);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#ffd23e'; ctx.fill();
+    if (smile) {
+      ctx.fillStyle = '#7a4a00';
+      ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.1, r * 0.09, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.3, -r * 0.1, r * 0.09, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = r * 0.08; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.35, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCloud(x, y, s, t) {
+    const dx = Math.sin(t * 0.0001 + x) * 6;
+    ctx.save(); ctx.translate(x + dx, y);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    circle(0, 0, s * 0.5);
+    circle(s * 0.5, -s * 0.1, s * 0.35);
+    circle(-s * 0.5, -s * 0.05, s * 0.32);
+    circle(s * 0.15, s * 0.15, s * 0.3);
+    ctx.restore();
+  }
+
+  function drawSky(t, sunny) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, sunny ? '#4fb5ee' : '#8fb6d8');
+    g.addColorStop(1, '#cfe9fb');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    if (sunny) drawSun(120, 110, 42, t, false);
+  }
+
+  // ---------- Персонаж ----------
+  function drawChar(x, y, h, o) {
+    o = o || {};
+    const skin = o.skin || SKIN;
+    const shirt = o.shirt || ZENIT;
+    const pants = o.pants || '#4a5568';
+    const shoes = o.shoes || '#2b2b2b';
+    const hair = o.hair || '#5b3a1e';
+    const r = h * 0.14;
+    const headY = y - h + r;
+    const chinY = headY + r;
+    const hipY = y - h * 0.34;
+    const shoulderW = h * 0.30;
+    const armW = h * 0.055;
+    const legW = h * 0.062;
+    const pose = o.pose || 'stand';
+    const phase = o.phase || 0;
+    const face = o.face || 'happy';
+    const bob = (pose === 'walk') ? Math.abs(Math.sin(phase * Math.PI)) * h * 0.025 : 0;
+
+    ctx.save();
+    ctx.translate(0, -bob);
+
+    const bodyTop = chinY + h * 0.02;
+
+    // Волосы сзади (мама — длинные)
+    if (o.hairStyle === 'long') {
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(x, headY + r * 0.1, r * 1.02, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x - r * 1.02, headY, r * 0.28, h * 0.42);
+      ctx.fillRect(x + r * 0.74, headY, r * 0.28, h * 0.42);
+    }
+
+    // Ноги (или платье)
+    if (o.dress) {
+      ctx.fillStyle = shirt;
+      ctx.beginPath();
+      ctx.moveTo(x - shoulderW * 0.42, hipY);
+      ctx.lineTo(x + shoulderW * 0.42, hipY);
+      ctx.lineTo(x + shoulderW * 0.85, y);
+      ctx.lineTo(x - shoulderW * 0.85, y);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = shoes;
+      ctx.beginPath(); ctx.ellipse(x - shoulderW * 0.3, y, h * 0.045, h * 0.02, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + shoulderW * 0.3, y, h * 0.045, h * 0.02, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.strokeStyle = pants; ctx.lineWidth = legW; ctx.lineCap = 'round';
+      let l1 = 0, l2 = 0;
+      if (pose === 'walk') { l1 = Math.sin(phase * Math.PI * 2) * h * 0.09; l2 = -l1; }
+      const footY = y;
+      ctx.beginPath(); ctx.moveTo(x - shoulderW * 0.16, hipY); ctx.lineTo(x - shoulderW * 0.16 + l1, footY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + shoulderW * 0.16, hipY); ctx.lineTo(x + shoulderW * 0.16 + l2, footY); ctx.stroke();
+      ctx.fillStyle = shoes;
+      ctx.beginPath(); ctx.ellipse(x - shoulderW * 0.16 + l1, footY, h * 0.05, h * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + shoulderW * 0.16 + l2, footY, h * 0.05, h * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Тело
+    ctx.fillStyle = shirt;
+    rr(x - shoulderW / 2, bodyTop, shoulderW, (hipY - bodyTop), h * 0.07); ctx.fill();
+
+    // Шарф Зенита
+    if (o.scarf) {
+      const ny = chinY + h * 0.05;
+      ctx.fillStyle = ZENIT;
+      rr(x - r * 0.95, ny, r * 1.9, h * 0.06, h * 0.02); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x - r * 0.3, ny + h * 0.005, h * 0.03, h * 0.05);
+      ctx.fillStyle = ZENIT;
+      ctx.fillRect(x - r * 0.55, ny + h * 0.04, h * 0.05, h * 0.16);
+      ctx.fillRect(x + r * 0.08, ny + h * 0.04, h * 0.05, h * 0.12);
+    }
+
+    // Руки
+    const shHalf = shoulderW / 2;
+    const Lx = x - shHalf + h * 0.03, Ly = bodyTop + h * 0.04;
+    const Rx = x + shHalf - h * 0.03, Ry = Ly;
+    let lhx, lhy, rhx, rhy;
+    switch (pose) {
+      case 'walk': { const s = Math.sin(phase * Math.PI * 2) * h * 0.10; lhx = x - shHalf * 0.7 + s; lhy = hipY; rhx = x + shHalf * 0.7 - s; rhy = hipY; break; }
+      case 'cheer': lhx = x - shHalf * 0.6; lhy = bodyTop - h * 0.28; rhx = x + shHalf * 0.6; rhy = bodyTop - h * 0.28; break;
+      case 'ears': lhx = x - r * 1.25; lhy = headY; rhx = x + r * 1.25; rhy = headY; break;
+      case 'icecream': lhx = x - shHalf * 0.7; lhy = hipY; rhx = x + shHalf * 0.55; rhy = bodyTop - h * 0.22; if (o.balloon) { lhx = x - shHalf * 0.6; lhy = bodyTop - h * 0.32; } break;
+      case 'wave': { const w = Math.sin(phase * Math.PI * 2) * h * 0.03; lhx = x - shHalf * 0.7; lhy = hipY; rhx = x + shHalf * 0.6 + w; rhy = bodyTop - h * 0.34; break; }
+      case 'thumbsup': lhx = x - shHalf * 0.7; lhy = hipY; rhx = x + shHalf * 0.6; rhy = bodyTop - h * 0.32; break;
+      default: lhx = x - shHalf * 0.72; lhy = hipY - h * 0.01; rhx = x + shHalf * 0.72; rhy = hipY - h * 0.01;
+    }
+    ctx.strokeStyle = shirt; ctx.lineWidth = armW; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(Lx, Ly); ctx.lineTo(lhx, lhy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(Rx, Ry); ctx.lineTo(rhx, rhy); ctx.stroke();
+    // Ладошки
+    ctx.fillStyle = skin;
+    circle(lhx, lhy, armW * 0.75);
+    circle(rhx, rhy, armW * 0.75);
+    if (pose === 'thumbsup') {
+      ctx.strokeStyle = skin; ctx.lineWidth = armW * 0.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rhx, rhy - armW * 0.4); ctx.lineTo(rhx + h * 0.02, rhy - armW * 1.4); ctx.stroke();
+    }
+    if (pose === 'icecream') drawIceCream(rhx, rhy - armW, h * 0.4, o.iceFlavor);
+    if (o.balloon) {
+      const balBob = Math.sin(phase * Math.PI * 2) * h * 0.025;
+      const balX = lhx, balY = lhy - h * 0.30 + balBob;
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(balX, lhy); ctx.quadraticCurveTo(balX + h * 0.06, lhy - h * 0.15, balX, balY); ctx.stroke();
+      ctx.fillStyle = o.balloon;
+      ctx.beginPath(); ctx.ellipse(balX, balY, h * 0.10, h * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      ctx.beginPath(); ctx.ellipse(balX - h * 0.03, balY - h * 0.045, h * 0.024, h * 0.04, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = o.balloon;
+      ctx.beginPath(); ctx.moveTo(balX, balY + h * 0.12); ctx.lineTo(balX - h * 0.03, balY + h * 0.18); ctx.lineTo(balX + h * 0.03, balY + h * 0.18); ctx.closePath(); ctx.fill();
+    }
+
+    // Голова
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(x, headY, r, 0, Math.PI * 2); ctx.fill();
+
+    // Волосы спереди / шапка
+    if (o.hairStyle === 'short') {
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(x, headY, r * 1.02, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, headY, r * 1.0, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+    } else if (o.hairStyle === 'long') {
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(x, headY + r * 0.02, r * 0.98, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    } else if (o.hairStyle === 'cap') {
+      ctx.fillStyle = '#d64545';
+      ctx.beginPath(); ctx.arc(x, headY, r * 1.04, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+      ctx.fillRect(x - r * 0.6, headY - r * 0.15, r * 1.4, r * 0.22);
+      ctx.fillRect(x + r * 0.4, headY - r * 0.15, r * 0.9, r * 0.16);
+    }
+
+    // Борода (папа)
+    if (o.beard) {
+      ctx.fillStyle = '#3a2a1a';
+      ctx.beginPath(); ctx.arc(x, headY + r * 0.25, r * 0.82, Math.PI * 0.15, Math.PI * 0.85); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, headY + r * 0.25, r * 0.82, Math.PI * 0.15, Math.PI * 0.85); ctx.fill();
+      ctx.fillRect(x - r * 0.7, headY + r * 0.2, r * 1.4, r * 0.3);
+    }
+
+    // Лицо
+    const eyeY = headY - r * 0.1;
+    const eyeX = r * 0.34;
+    if (face === 'happy' || face === 'excited' || face === 'neutral') {
+      ctx.fillStyle = '#222';
+      if (face === 'excited') {
+        circle(x - eyeX, eyeY, r * 0.11); circle(x + eyeX, eyeY, r * 0.11);
+      } else {
+        circle(x - eyeX, eyeY, r * 0.075); circle(x + eyeX, eyeY, r * 0.075);
+      }
+    } else if (face === 'closed') {
+      ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.06; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x - eyeX, eyeY, r * 0.12, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + eyeX, eyeY, r * 0.12, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    } else if (face === 'sad') {
+      ctx.fillStyle = '#222';
+      circle(x - eyeX, eyeY, r * 0.08); circle(x + eyeX, eyeY, r * 0.08);
+      ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.05; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - eyeX - r * 0.12, eyeY - r * 0.2); ctx.lineTo(x - eyeX + r * 0.12, eyeY - r * 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + eyeX + r * 0.12, eyeY - r * 0.2); ctx.lineTo(x + eyeX - r * 0.12, eyeY - r * 0.1); ctx.stroke();
+      ctx.fillStyle = '#6fc3f7';
+      ctx.beginPath(); ctx.ellipse(x + r * 0.5, eyeY + r * 0.4, r * 0.07, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Рот
+    ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.06; ctx.lineCap = 'round';
+    if (face === 'happy') { ctx.beginPath(); ctx.arc(x, headY + r * 0.18, r * 0.3, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
+    else if (face === 'excited') { ctx.fillStyle = '#7a1f1f'; ctx.beginPath(); ctx.ellipse(x, headY + r * 0.42, r * 0.18, r * 0.22, 0, 0, Math.PI * 2); ctx.fill(); }
+    else if (face === 'sad') { ctx.beginPath(); ctx.arc(x, headY + r * 0.55, r * 0.28, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+    else if (face === 'neutral') { ctx.beginPath(); ctx.moveTo(x - r * 0.2, headY + r * 0.35); ctx.lineTo(x + r * 0.2, headY + r * 0.35); ctx.stroke(); }
+
+    ctx.restore();
+  }
+
+  function drawIceCream(x, y, s, flavor) {
+    const scoop = { strawberry: '#ff9ecb', chocolate: '#8a5a2b', vanilla: '#fff3d6', mint: '#a7e8c8' }[flavor] || '#ff9ecb';
+    ctx.fillStyle = '#e0a95c';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - s * 0.16, y - s * 0.55);
+    ctx.lineTo(x + s * 0.16, y - s * 0.55);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#b57b3a'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y - s * 0.55); ctx.lineTo(x - s * 0.16, y - s * 0.55); ctx.stroke();
+    ctx.fillStyle = scoop;
+    circle(x, y - s * 0.62, s * 0.16);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    circle(x - s * 0.06, y - s * 0.7, s * 0.09);
+    ctx.fillStyle = '#e13b4d';
+    circle(x, y - s * 0.78, s * 0.05);
+  }
+
+  // ---------- Фоны ----------
+  function drawStreet(t) {
+    drawSky(t, true);
+    drawCloud(720, 90, 46, t);
+    drawCloud(300, 140, 34, t);
+    ctx.fillStyle = '#7f8c9a';
+    for (const [bx, bw, bh, col] of [[40, 90, 150, '#b3c1d1'], [150, 80, 190, '#c9a77a'], [250, 100, 120, '#9fb7c9'], [620, 90, 170, '#c9a77a'], [730, 100, 140, '#b3c1d1'], [845, 90, 180, '#9fb7c9']]) {
+      ctx.fillStyle = col; ctx.fillRect(bx, 380 - bh, bw, bh);
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      for (let wy = 380 - bh + 18; wy < 378; wy += 26) for (let wx = bx + 10; wx < bx + bw - 8; wx += 22) ctx.fillRect(wx, wy, 12, 14);
+    }
+    // стадион вдали
+    ctx.fillStyle = '#d9e2ec';
+    rr(390, 240, 260, 140, 60); ctx.fill();
+    ctx.fillStyle = ZENIT; ctx.fillRect(390, 250, 260, 16);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 22px Arial'; ctx.textAlign = 'center'; ctx.fillText('СТАДИОН', 520, 300);
+    // дорога
+    ctx.fillStyle = '#6d7a88'; ctx.fillRect(0, 400, W, H - 400);
+    ctx.fillStyle = '#e6e6e6';
+    for (let i = 0; i < 20; i++) { const px = ((i * 60 - t * 0.03) % W + W) % W; ctx.fillRect(px, 460, 34, 6); }
+    ctx.fillStyle = '#8a97a5'; ctx.fillRect(0, 400, W, 6);
+  }
+
+  function drawStadium(t, score) {
+    drawSky(t, true);
+    // трибуны
+    const standTop = 120, standBottom = 330;
+    ctx.fillStyle = '#2c3e50';
+    ctx.beginPath();
+    ctx.moveTo(0, standTop + 20);
+    ctx.lineTo(W, standTop + 20);
+    ctx.lineTo(W, standBottom);
+    ctx.lineTo(0, standBottom);
+    ctx.closePath(); ctx.fill();
+    // ряды болельщиков
+    const spacing = 16;
+    const rows = Math.floor((standBottom - standTop - 20) / spacing);
+    const cols = Math.floor(W / spacing);
+    for (let row = 0; row < rows; row++) {
+      const yy = standTop + 24 + row * spacing;
+      for (let col = 0; col < cols; col++) {
+        const xx = 10 + col * spacing + (row % 2 ? spacing / 2 : 0);
+        const i = row * 1000 + col;
+        const bob = Math.sin(t * 0.008 + i * 0.7) * 1.6;
+        const c = (i % 3 === 0) ? '#ffffff' : ((i % 3 === 1) ? ZENIT : SKIN);
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.arc(xx, yy + bob, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // флажки Зенита
+    for (let i = 0; i < 8; i++) {
+      const fx = 60 + i * 120 + Math.sin(t * 0.004 + i) * 4;
+      const fy = standBottom - 26 + Math.sin(t * 0.006 + i) * 2;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 26); ctx.stroke();
+      ctx.fillStyle = ZENIT;
+      ctx.beginPath(); ctx.moveTo(fx, fy - 26); ctx.lineTo(fx + 20 + Math.sin(t * 0.01 + i) * 3, fy - 20); ctx.lineTo(fx, fy - 13); ctx.closePath(); ctx.fill();
+    }
+    // крыша
+    ctx.fillStyle = '#1b2a38'; ctx.fillRect(0, standTop, W, 22);
+    // табло
+    ctx.fillStyle = '#0e1a24';
+    rr(360, 40, 240, 66, 10); ctx.fill();
+    ctx.strokeStyle = ZENIT; ctx.lineWidth = 3; rr(360, 40, 240, 66, 10); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 26px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('ЗЕНИТ', 465, 70);
+    ctx.fillStyle = ZENIT;
+    ctx.fillText(score, 520, 96);
+    // поле
+    ctx.fillStyle = '#3f9e4d';
+    ctx.fillRect(0, standBottom, W, H - standBottom);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+    ctx.strokeRect(30, standBottom + 14, W - 60, H - standBottom - 40);
+    ctx.beginPath(); ctx.moveTo(W / 2, standBottom + 14); ctx.lineTo(W / 2, H - 26); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W / 2, H / 2 + 80, 46, 0, Math.PI * 2); ctx.stroke();
+    // ворота
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+    ctx.strokeRect(400, standBottom + 14, 160, 46);
+    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(402, standBottom + 16, 156, 42);
+  }
+
+  function drawKiosk(t) {
+    drawStreet(t);
+    ctx.fillStyle = '#ffffff';
+    rr(60, 300, 170, 100, 8); ctx.fill();
+    ctx.fillStyle = ZENIT; ctx.fillRect(60, 300, 170, 26);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px Arial'; ctx.textAlign = 'center'; ctx.fillText('МОРОЖЕНОЕ', 145, 319);
+    ctx.fillStyle = '#e74c3c';
+    for (let i = 0; i < 5; i++) ctx.fillRect(80 + i * 32, 332, 24, 16);
+    ctx.fillStyle = '#f39c12';
+    for (let i = 0; i < 5; i++) ctx.fillRect(86 + i * 32, 356, 12, 34);
+    // навес
+    ctx.fillStyle = ZENIT_DARK; ctx.fillRect(40, 288, 210, 14);
+  }
+
+  // ---------- Сцены ----------
+  const S = { started: false, idx: 0, start: 0, flags: {} };
+
+  function family(x, y, opts) {
+    opts = opts || {};
+    const pose = opts.pose || 'stand';
+    const face = opts.face || 'happy';
+    const t = opts.t || 0;
+    drawChar(x - 150, y, 168, { skin: SKIN2, shirt: '#3f6fb5', pants: '#33415c', hair: '#3a2a1a', hairStyle: 'short', beard: true, pose: pose, face: face, scarf: !!opts.scarf, phase: t });
+    drawChar(x, y, 155, { skin: SKIN2, shirt: '#e8608a', hair: '#7a4a2b', hairStyle: 'long', dress: true, pose: pose, face: face, scarf: !!opts.scarf, phase: t });
+    drawChar(x + 120, y, 112, { skin: '#ffe0bd', shirt: '#e8f6ff', pants: '#2b6cb0', hair: '#4a3a1e', hairStyle: 'cap', pose: pose, face: face, scarf: !!opts.scarf, phase: t });
+  }
+
+  const scenes = [
+    {
+      dur: 4200,
+      text: '',
+      onEnter() { },
+      draw(t) {
+        drawSky(t, true);
+        drawCloud(700, 110, 40, t);
+        ctx.fillStyle = ZENIT_DARK;
+        ctx.font = 'bold 58px Arial'; ctx.textAlign = 'center';
+        ctx.fillText('Наш поход', W / 2, 210);
+        ctx.fillText('на футбол', W / 2, 278);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 26px Arial';
+        ctx.fillText('— мама, папа и я —', W / 2, 340);
+        drawBall(W / 2, 430, 46, t * 0.004);
+      }
+    },
+    {
+      dur: 7500,
+      text: 'Сегодня мы всей семьёй — мама, папа и я — пошли болеть за «Зенит»!',
+      onEnter() { },
+      draw(t) {
+        drawStreet(t);
+        family(W / 2, 500, { pose: 'walk', face: 'happy', scarf: true, t: t * 0.001 });
+      }
+    },
+    {
+      dur: 5200,
+      text: 'Погода была отличная: светило солнышко, а дождика совсем не было!',
+      onEnter() { },
+      draw(t) {
+        drawSky(t, true);
+        drawSun(480, 210, 78, t, true);
+        drawCloud(150, 120, 40, t);
+        drawCloud(810, 140, 34, t);
+        ctx.fillStyle = '#3f9e4d'; ctx.fillRect(0, 380, W, H - 380);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 30px Arial'; ctx.textAlign = 'center';
+        rr(330, 410, 300, 60, 14); ctx.fillStyle = 'rgba(8,22,38,.8)'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText('☀️ Дождика нет!', W / 2, 450);
+      }
+    },
+    {
+      dur: 8500,
+      text: 'На стадионе болельщики кричали так громко, что у меня закладывало уши!',
+      onEnter() { startCrowd(); setCrowd(0.5); whistle(); },
+      draw(t) {
+        drawStadium(t, '0 : 0');
+        // волны громкости
+        if (crowd && AC) {
+          const base = 0.45 + Math.sin(t * 0.004) * 0.1 + Math.sin(t * 0.013) * 0.08;
+          setCrowd(t > 3000 ? base * 1.4 : base);
+        }
+        const loud = t > 3000 && t < 5200;
+        if (loud && !S.flags.ring) { S.flags.ring = true; ringing(); setCrowd(0.95); }
+        const earPose = t > 2600;
+        family(W / 2, 520, { pose: earPose ? 'ears' : 'cheer', face: earPose ? 'closed' : 'excited', scarf: true, t: t * 0.001 });
+        if (loud) {
+          const p = (t - 3000) / 2200;
+          ctx.save();
+          ctx.globalAlpha = 0.9 * (1 - p);
+          ctx.fillStyle = '#ff3b3b';
+          ctx.font = 'bold 90px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('ГРОМКО!', W / 2, 260);
+          ctx.globalAlpha = 0.5 * (1 - p);
+          ctx.strokeStyle = '#ffd23e'; ctx.lineWidth = 4;
+          for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3 + t * 0.01;
+            ctx.beginPath();
+            ctx.moveTo(W / 2 + Math.cos(a) * 90, 240 + Math.sin(a) * 90);
+            ctx.lineTo(W / 2 + Math.cos(a) * 150, 240 + Math.sin(a) * 150);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    },
+    {
+      dur: 7500,
+      text: 'Мы болели изо всех сил, но «Зенит» проиграл…',
+      onEnter() { stopCrowd(); whistle(); sadTune(); },
+      draw(t) {
+        drawStadium(t, '1 : 2');
+        family(W / 2, 520, { pose: 'stand', face: 'sad', scarf: true, t: t * 0.001 });
+        ctx.fillStyle = 'rgba(8,22,38,.7)';
+        rr(330, 170, 300, 54, 12); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Arial'; ctx.textAlign = 'center';
+        ctx.fillText('Проиграли… 😢', W / 2, 205);
+      }
+    },
+    {
+      dur: 7500,
+      text: 'Чтобы нам не было грустно, родители купили мороженое всей семье — а мне ещё воздушный шарик!',
+      onEnter() { ding(); },
+      draw(t) {
+        drawKiosk(t);
+        // ещё мороженое на прилавке
+        drawIceCream(110, 378, 42, 'strawberry');
+        drawIceCream(150, 378, 42, 'mint');
+        drawIceCream(190, 378, 42, 'chocolate');
+        const x = W / 2;
+        drawChar(x - 150, 500, 168, { skin: SKIN2, shirt: '#3f6fb5', pants: '#33415c', hair: '#3a2a1a', hairStyle: 'short', beard: true, pose: 'icecream', iceFlavor: 'chocolate', face: 'happy', phase: t * 0.001 });
+        drawChar(x, 500, 155, { skin: SKIN2, shirt: '#e8608a', hair: '#7a4a2b', hairStyle: 'long', dress: true, pose: 'icecream', iceFlavor: 'strawberry', face: 'happy', phase: t * 0.001 });
+        drawChar(x + 120, 500, 112, { skin: '#ffe0bd', shirt: '#e8f6ff', pants: '#2b6cb0', hair: '#4a3a1e', hairStyle: 'cap', pose: 'icecream', iceFlavor: 'vanilla', face: 'happy', balloon: '#2aa7df', phase: t * 0.001 });
+      }
+    },
+    {
+      dur: 8000,
+      text: 'В следующий раз я надеюсь, что «Зенит» обязательно победит!',
+      onEnter() { happyTune(); },
+      draw(t) {
+        drawStreet(t);
+        // конфетти
+        if (!S.confetti) {
+          S.confetti = [];
+          for (let i = 0; i < 70; i++) S.confetti.push({ x: Math.random() * W, y: Math.random() * -H, s: 4 + Math.random() * 6, sp: 1 + Math.random() * 2.5, c: [ZENIT, '#fff', ZENIT_DARK][i % 3], r: Math.random() * Math.PI });
+        }
+        for (const p of S.confetti) {
+          p.y += p.sp; p.r += 0.05;
+          if (p.y > H) { p.y = -10; p.x = Math.random() * W; }
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); ctx.restore();
+        }
+        drawChar(W / 2 - 150, 500, 168, { skin: SKIN2, shirt: '#3f6fb5', pants: '#33415c', hair: '#3a2a1a', hairStyle: 'short', beard: true, pose: 'wave', face: 'happy', scarf: true, phase: t * 0.001 });
+        drawChar(W / 2, 500, 155, { skin: SKIN2, shirt: '#e8608a', hair: '#7a4a2b', hairStyle: 'long', dress: true, pose: 'wave', face: 'happy', scarf: true, phase: t * 0.001 });
+        drawChar(W / 2 + 120, 500, 112, { skin: '#ffe0bd', shirt: '#e8f6ff', pants: '#2b6cb0', hair: '#4a3a1e', hairStyle: 'cap', pose: 'thumbsup', face: 'happy', scarf: true, phase: t * 0.001 });
+        ctx.fillStyle = ZENIT_DARK; ctx.font = 'bold 40px Arial'; ctx.textAlign = 'center';
+        ctx.fillText('ВПЕРЁД, ЗЕНИТ! 💙', W / 2, 90);
+      }
+    }
+  ];
+
+  // ---------- Управление ----------
+  function showNarration(text) {
+    if (!text) { narrationEl.classList.remove('show'); narrationEl.textContent = ''; return; }
+    narrationEl.textContent = text;
+    narrationEl.classList.add('show');
+  }
+
+  function enterScene(i) {
+    S.idx = i; S.start = performance.now(); S.flags = {};
+    const sc = scenes[i];
+    if (sc.onEnter) sc.onEnter();
+    showNarration(sc.text);
+  }
+
+  function nextScene() {
+    if (!S.started) return;
+    if (S.idx >= scenes.length - 1) { finish(); return; }
+    enterScene(S.idx + 1);
+  }
+
+  function finish() {
+    S.started = false;
+    stopCrowd();
+    endEl.classList.add('show');
+  }
+
+  function start() {
+    ensureAudio();
+    stopCrowd();
+    overlay.style.display = 'none';
+    endEl.classList.remove('show');
+    S.started = true;
+    S.confetti = null;
+    enterScene(0);
+  }
+
+  // ---------- Главный цикл ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (S.started) {
+      const sc = scenes[S.idx];
+      const elapsed = now - S.start;
+      if (elapsed > sc.dur) nextScene();
+    }
+    render(now);
+    requestAnimationFrame(loop);
+  }
+
+  function render(now) {
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.floor(innerWidth * dpr) || canvas.height !== Math.floor(innerHeight * dpr)) {
+      canvas.width = Math.floor(innerWidth * dpr);
+      canvas.height = Math.floor(innerHeight * dpr);
+      canvas.style.width = innerWidth + 'px';
+      canvas.style.height = innerHeight + 'px';
+    }
+    viewScale = Math.min(canvas.width / W, canvas.height / H);
+    ox = (canvas.width - W * viewScale) / 2;
+    oy = (canvas.height - H * viewScale) / 2;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#0b2b4a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(viewScale, 0, 0, viewScale, ox, oy);
+
+    if (S.started) {
+      const sc = scenes[S.idx];
+      const t = now - S.start;
+      sc.draw(t);
+    } else if (!endEl.classList.contains('show')) {
+      drawSky(now, true);
+      drawBall(W / 2, H / 2, 50, now * 0.002);
+    }
+  }
+
+  // ---------- События ----------
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); start(); });
+  replayBtn.addEventListener('click', (e) => { e.stopPropagation(); start(); });
+  skipBtn.addEventListener('click', () => nextScene());
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    if (master) master.gain.value = muted ? 0 : 1;
+  });
+  canvas.addEventListener('pointerdown', () => { if (S.started) nextScene(); });
+  window.addEventListener('resize', () => {});
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
