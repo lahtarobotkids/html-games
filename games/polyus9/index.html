@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Полюс-9 • Арсенал</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="game/ui.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="logo" viewBox="0 0 52 42"><path fill="currentColor" d="M0 37 22 2h10L10 37zm17 0L34 10l17 27H39l-6-10-6 10z"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="net" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="12" rx="1"/><path d="M12 15v5m-6 0h12"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+<symbol id="visor" viewBox="0 0 24 24"><path d="M3 9V5h4m10 0h4v4m0 6v4h-4M7 19H3v-4"/><circle cx="12" cy="12" r="4"/></symbol>
+<symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></symbol>
+</defs></svg>
+<div id="sky"></div>
+<div id="home">
+<header><div class="brand"><svg><use href="#logo"/></svg>ЛАХТА <em>АРКАДА</em></div><div class="tools">
+<button id="guide" title="Как играть" aria-label="Как играть">?</button>
+<button id="audio" aria-label="Звук" title="Звук"><svg><use href="#sound"/></svg></button>
+<button id="fs" title="Во весь экран" aria-label="Во весь экран"><svg><use href="#full"/></svg></button></div></header>
+<main><div class="kicker"><b></b> ПЕРЕХВАТ ЯДРА   /   ДО 4 × 4</div>
+<h1>ПОЛЮС<span>9</span></h1><div id="edition">АРСЕНАЛ</div>
+<p class="lead">Подбирай модули. Прокачивай робота.<br>Доставь заряженное ядро на базу.</p>
+<div class="stack">
+<div class="row"><button id="solo" class="prime"><svg><use href="#go"/></svg><span>Играть с ботами</span></button><button id="setup" aria-label="Настроить матч" title="Настроить матч"><svg><use href="#tune"/></svg></button></div>
+<button id="online"><svg><use href="#net"/></svg><span>Играть по сети</span><i>ОНЛАЙН</i></button>
+<button id="editor"><svg><use href="#edit"/></svg><span>Редактор арены</span></button>
+</div></main>
+<footer><span id="foot"></span><span class="keys"><kbd>WASD</kbd> Движение &nbsp; <kbd>Shift</kbd> Рывок &nbsp; <kbd>F</kbd> Огонь &nbsp; <kbd>1–3</kbd> Улучшения</span></footer>
+</div>
+<div id="fight" hidden><canvas id="world"></canvas><canvas id="hud"></canvas>
+<div id="command"><button id="pov" aria-label="От первого лица" title="От первого лица · C"><svg><use href="#visor"/></svg><span>От 1-го лица</span><kbd>C</kbd></button><button id="wide" aria-label="Вся карта" title="Вся карта · M"><svg><use href="#map-icon"/></svg><span>Карта</span><kbd>M</kbd></button><button id="pause" aria-label="Меню матча">II</button></div>
+<div id="perks" hidden><div id="level">УЛУЧШЕНИЕ</div><div class="row"><button id="mod0"></button><button id="mod1"></button><button id="mod2"></button></div></div><div id="touch"><div id="stick"><div></div></div><div><button data-fire="8">ЩИТ</button><button data-fire="4">ПАС</button><button data-fire="1">ПРЫЖОК</button><button data-fire="2">РЫВОК</button><button id="cast" data-fire="16">ОГОНЬ</button></div></div></div>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
+<div id="toast" hidden></div>
+<script src="game/lib/three.js"></script><script src="game/rules.js"></script>
+<script src="game/render.js"></script><script src="game/lib/peerjs.min.js"></script><script src="game/client.js"></script>
+</body></html>
