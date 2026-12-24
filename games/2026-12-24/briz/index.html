@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071d2b">
+  <meta name="description" content="Бриз-Мастер — браузерная игра: построй корабль из блоков, пройди морские препятствия и найди сокровище.">
+  <title>Бриз-Мастер — построй корабль и найди сокровище</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c4258'/%3E%3Cpath d='M32 8l6 18 18 6-18 6-6 18-6-18-18-6 18-6z' fill='%23ffcd5c'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230c4258'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ───────────── SVG-иконки ───────────── -->
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-compass" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M16.1 7.9l-2.5 5.7-5.7 2.5 2.5-5.7z" fill="currentColor"/>
+    <circle cx="12" cy="12" r="1.15" fill="#0b2c3d"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M12 7.2V12l3.3 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24">
+    <path d="M12 20.3S3.8 15.4 3.8 9.5a4.7 4.7 0 018.2-3 4.7 4.7 0 018.2 3c0 5.9-8.2 10.8-8.2 10.8z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9.2" fill="#f5bd45" stroke="#9b641d" stroke-width="2"/>
+    <circle cx="12" cy="12" r="6.2" fill="none" stroke="#ffe29a" stroke-width="1.4"/>
+    <path d="M12 8.4l1.2 2.4 2.6.4-1.9 1.9.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.9 2.6-.4z" fill="#9b641d"/>
+  </symbol>
+  <symbol id="i-oak" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="4" fill="#d89455" stroke="#6e4427" stroke-width="2"/>
+    <path d="M6.5 9.2h11M6.5 14.8h11" stroke="#8f592f" stroke-width="1.6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24">
+    <path d="M10 3v18" stroke="#764728" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M11.5 4.5c4.6 1.1 7.8 4.8 8.3 10-3 2.5-6 3.4-8.3 3.2z" fill="#fff1cf" stroke="#a38758" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M12.4 10.7c2.2.6 4 1.9 5.2 3.8" fill="none" stroke="#ed6555" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-helm" viewBox="0 0 24 24">
+    <g fill="none" stroke="#7b4a28" stroke-width="2" stroke-linecap="round">
+      <path d="M12 2.8v18.4M2.8 12h18.4M5.5 5.5l13 13M18.5 5.5l-13 13"/>
+      <circle cx="12" cy="12" r="6.4" stroke-width="2.4"/>
+    </g>
+    <circle cx="12" cy="12" r="2.2" fill="#f4bd55" stroke="#7b4a28" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="i-armor" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="18" rx="4" fill="#8fa9b7" stroke="#3e5c6d" stroke-width="2"/>
+    <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="#c9dce3" stroke="#f4bd55" stroke-width="1.5"/>
+    <circle cx="8.2" cy="8.2" r="1" fill="#f4bd55"/><circle cx="15.8" cy="8.2" r="1" fill="#f4bd55"/>
+    <circle cx="8.2" cy="15.8" r="1" fill="#f4bd55"/><circle cx="15.8" cy="15.8" r="1" fill="#f4bd55"/>
+  </symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24">
+    <path d="M3 8h11M6 12h13M3 16h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24">
+    <path d="M4 9.5h3.3L12 5.7v12.6l-4.7-3.8H4z" fill="currentColor"/>
+    <path d="M15 9a4.3 4.3 0 010 6M17.7 6.4a8 8 0 010 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24">
+    <path d="M4 9.5h3.3L12 5.7v12.6l-4.7-3.8H4z" fill="currentColor"/>
+    <path d="M15.5 9.3l5.2 5.4M20.7 9.3l-5.2 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24">
+    <rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/>
+    <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24">
+    <path d="M8 5.2l11 6.8-11 6.8z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-help" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M9.4 9.2a2.8 2.8 0 115.3 1.3c-.7 1.3-2.7 1.5-2.7 3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="12" cy="17.1" r="1.2" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24">
+    <path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24">
+    <path d="M4.5 15.2l8.8-9.6a2 2 0 012.8-.1l3.3 3a2 2 0 01.1 2.8l-7.8 8.5H7.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M9.2 10.4l5.3 4.8M4.5 20h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24">
+    <path d="M8 5L4 9l4 4M4.5 9H14a5.5 5.5 0 015.5 5.5v1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.2h8.4L17 7M10 11v4.8M14 11v4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24">
+    <path d="M7 4h10v4.3a5 5 0 01-10 0z" fill="currentColor"/>
+    <path d="M7 5.5H4.2v1.4A3.3 3.3 0 007.4 10M17 5.5h2.8v1.4a3.3 3.3 0 01-3.2 3.1M12 13.5V17M8.5 20h7M9.5 17h5v3h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-anchor" viewBox="0 0 24 24">
+    <circle cx="12" cy="5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M12 7.4V21M5 12H2.8a9.2 9.2 0 0018.4 0H19M8 10h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-lifebuoy" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <path d="M12 3v5.4M12 15.6V21M3 12h5.4M15.6 12H21" fill="none" stroke="currentColor" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24">
+    <path d="M12 2.8l2.7 5.8 6.3.8-4.6 4.4 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.4l6.3-.8z" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-compass"></use></svg></span>
+      <span class="brand-text">
+        <strong>Бриз-Мастер</strong>
+        <small>построй корабль • найди сокровище</small>
+      </span>
+    </div>
+
+    <ol class="steps" aria-label="Этапы приключения">
+      <li class="step" data-step="0"><span class="step-num">1</span><span class="step-name">Верфь</span></li>
+      <li class="step" data-step="1"><span class="step-num">2</span><span class="step-name">Море</span></li>
+      <li class="step" data-step="2"><span class="step-num">3</span><span class="step-name">Клад</span></li>
+    </ol>
+
+    <div class="top-actions">
+      <div class="timer" title="Время приключения">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+        <span id="timer">00:00</span>
+      </div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Выключить звук" title="Звук">
+        <svg class="icon" aria-hidden="true"><use id="soundIconUse" href="#i-sound"></use></svg>
+      </button>
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="Пауза" title="Пауза (Esc)" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>
+      </button>
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="Как играть" title="Как играть">
+        <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" aria-label="Игровое поле">
+    <canvas id="gameCanvas" role="img" aria-label="Морское приключение: верфь, корабль и остров с сокровищами">
+      Твой браузер не поддерживает Canvas. Открой игру в современном браузере.
+    </canvas>
+
+    <!-- Подсказка на верфи -->
+    <div id="buildHint" class="build-hint" hidden>
+      <span class="build-hint-kicker">Шаг 1 · Верфь</span>
+      <strong>Построй свой корабль</strong>
+      <span>Рисуй блоками по клеткам. Всё должно примыкать к основе.</span>
+    </div>
+
+    <!-- Конструктор -->
+    <aside id="buildPanel" class="build-panel" aria-label="Конструктор корабля" hidden>
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow eyebrow--gold">Конструктор</span>
+          <h2>Собери корабль</h2>
+        </div>
+        <div class="budget-pill" title="Осталось монет на постройку">
+          <svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg>
+          <span><b id="budgetLeft">18</b> / 18</span>
+        </div>
+      </div>
+      <p class="panel-lead">Выбери блок и рисуй по клеткам. Медаль в центре — основа, её нельзя убрать.</p>
+
+      <div class="palette" id="palette" role="group" aria-label="Блоки корабля">
+        <button class="block-card is-selected" type="button" data-block="oak" aria-pressed="true">
+          <span class="block-swatch block-swatch--oak" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="8" fill="#d99555"/><rect x="5" y="5" width="30" height="14" rx="7" fill="#f0bc80" opacity=".5"/><path d="M9 17h22M9 25h22" stroke="#8e562e" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="13" r="1.4" fill="#774425"/><circle cx="29" cy="13" r="1.4" fill="#774425"/><circle cx="11" cy="29" r="1.4" fill="#774425"/><circle cx="29" cy="29" r="1.4" fill="#774425"/></svg>
+          </span>
+          <span class="block-copy"><strong>Дубовый блок</strong><small>Корпус корабля</small></span>
+          <span class="block-cost"><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg>1</span>
+        </button>
+        <button class="block-card" type="button" data-block="sail" aria-pressed="false">
+          <span class="block-swatch block-swatch--sail" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="8" fill="#f3e6c6" stroke="#ac9166" stroke-width="2"/><path d="M20 8c6 2 9 8 9 15-3 4-6 5-9 5z" fill="#fff9e9" stroke="#b19667" stroke-width="1.6"/><path d="M16 8v24" stroke="#7a4a2a" stroke-width="3" stroke-linecap="round"/><path d="M20 21c3.2 1 5.6 3 7 5.8" fill="none" stroke="#eb6655" stroke-width="3" stroke-linecap="round"/></svg>
+          </span>
+          <span class="block-copy"><strong>Парус</strong><small>Быстрее корабль</small></span>
+          <span class="block-cost"><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg>2</span>
+        </button>
+        <button class="block-card" type="button" data-block="helm" aria-pressed="false">
+          <span class="block-swatch block-swatch--helm" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="8" fill="#bf814b" stroke="#744526" stroke-width="2"/><g fill="none" stroke="#522f1c" stroke-width="2.4" stroke-linecap="round"><path d="M20 7v26M7 20h26M11 11l18 18M29 11L11 29"/><circle cx="20" cy="20" r="9.2" stroke-width="3.6"/></g><circle cx="20" cy="20" r="3.4" fill="#ffd474" stroke="#7e4e2a" stroke-width="1.6"/></svg>
+          </span>
+          <span class="block-copy"><strong>Штурвал</strong><small>Нужен, чтобы рулить</small></span>
+          <span class="block-cost"><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg>2</span>
+        </button>
+        <button class="block-card" type="button" data-block="armor" aria-pressed="false">
+          <span class="block-swatch block-swatch--armor" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="8" fill="#7e9aa9" stroke="#395565" stroke-width="2"/><rect x="9" y="9" width="22" height="22" rx="5" fill="#c7dbe3" stroke="#f3bd52" stroke-width="2.2"/><circle cx="13" cy="13" r="2" fill="#f3bd52"/><circle cx="27" cy="13" r="2" fill="#f3bd52"/><circle cx="13" cy="27" r="2" fill="#f3bd52"/><circle cx="27" cy="27" r="2" fill="#f3bd52"/><path d="M14 24l12-8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>
+          </span>
+          <span class="block-copy"><strong>Броня</strong><small>+3 к прочности</small></span>
+          <span class="block-cost"><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg>3</span>
+        </button>
+      </div>
+
+      <div class="build-tools" role="group" aria-label="Инструменты">
+        <button id="eraseTool" class="tool-btn" type="button" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-eraser"></use></svg>Ластик
+        </button>
+        <button id="undoBtn" class="tool-btn" type="button" title="Отменить последнее действие (Ctrl+Z)">
+          <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>Отменить
+        </button>
+        <button id="clearBtn" class="tool-btn" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>Очистить
+        </button>
+      </div>
+
+      <div class="build-stats" aria-label="Характеристики корабля">
+        <div class="build-stat" id="statSail">
+          <span class="build-stat-ico"><svg class="icon" aria-hidden="true"><use href="#i-sail"></use></svg></span>
+          <span><small>Паруса</small><strong id="sailCount">0</strong></span>
+          <i class="stat-dot" aria-hidden="true"></i>
+        </div>
+        <div class="build-stat" id="statHelm">
+          <span class="build-stat-ico"><svg class="icon" aria-hidden="true"><use href="#i-helm"></use></svg></span>
+          <span><small>Штурвал</small><strong id="helmCount">0</strong></span>
+          <i class="stat-dot" aria-hidden="true"></i>
+        </div>
+        <div class="build-stat" id="statHp">
+          <span class="build-stat-ico"><svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></span>
+          <span><small>Прочность</small><strong id="hpCount">4</strong></span>
+        </div>
+        <div class="build-stat" id="statSpeed">
+          <span class="build-stat-ico"><svg class="icon" aria-hidden="true"><use href="#i-speed"></use></svg></span>
+          <span><small>Скорость</small><strong id="speedCount">130</strong></span>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <button id="launchBtn" class="btn btn-primary btn-launch" type="button" disabled>
+          Спустить на воду <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+        </button>
+        <p id="launchNote" class="launch-note">Нужны минимум 1 парус и 1 штурвал</p>
+      </div>
+    </aside>
+
+    <!-- HUD плавания -->
+    <section id="sailHud" class="sail-hud" aria-label="Управление кораблём" hidden>
+      <div class="hud-card status-card">
+        <div class="status-top">
+          <span class="eyebrow">Прочность корабля</span>
+          <span id="hullText" class="status-number">0 / 0</span>
+        </div>
+        <div class="hull-bar" role="progressbar" aria-label="Прочность корабля" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hullBar">
+          <div id="hullFill" class="hull-fill"></div>
+        </div>
+        <div class="status-chips">
+          <span><svg class="icon" aria-hidden="true"><use href="#i-sail"></use></svg><b id="hudSails">0</b> парус.</span>
+          <span><svg class="icon" aria-hidden="true"><use href="#i-coin"></use></svg><b id="hudCoins">0 / 0</b></span>
+        </div>
+      </div>
+
+      <div id="sailObjective" class="objective-pill">
+        <span class="objective-ico"><svg class="icon" aria-hidden="true"><use href="#i-compass"></use></svg></span>
+        <span class="objective-copy"><small>Цель</small><strong>Плыви по буям к бухте сокровищ</strong></span>
+        <span id="sailDistance" class="objective-distance">—</span>
+      </div>
+
+      <aside class="hud-card course-card" aria-label="Карта маршрута">
+        <div class="course-head">
+          <span class="eyebrow">Маршрут</span>
+          <strong id="zoneName">Тихая бухта</strong>
+          <span id="coursePercent">0%</span>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimapCanvas" aria-label="Мини-карта морского маршрута"></canvas>
+        </div>
+        <div class="course-legend">
+          <span><i class="legend-dot legend-dot--ship"></i>Ты</span>
+          <span><i class="legend-dot legend-dot--goal"></i>Клад</span>
+          <span><i class="legend-dot legend-dot--rock"></i>Рифы</span>
+        </div>
+      </aside>
+
+      <div class="control-hint">
+        <span class="desktop-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>или зажми мышь, чтобы плыть</span></span>
+        <span class="touch-only">Зажми палец там, куда хочешь плыть</span>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Затемнение между этапами -->
+    <div id="fade" class="fade" aria-hidden="true">
+      <div class="fade-content">
+        <span id="fadeKicker" class="fade-kicker">Верфь «Попутный ветер»</span>
+        <h2 id="fadeTitle">Поднять паруса!</h2>
+        <p id="fadeSub">Впереди рифы, водовороты и старая бухта.</p>
+      </div>
+    </div>
+
+    <!-- Экраны поверх игры -->
+    <div id="overlay" class="screen-layer">
+
+      <section class="screen screen-start is-active" data-screen="start" aria-labelledby="startTitle">
+        <div class="start-copy">
+          <span class="ribbon">Морское приключение</span>
+          <h1 id="startTitle">Бриз-<br><em>Мастер</em></h1>
+          <p class="start-lead">Построй корабль из блоков, спусти его на воду и доберись до бухты, где старые пираты спрятали сундук.</p>
+          <div class="start-steps" aria-label="Три шага к сокровищу">
+            <div class="start-step"><span>1</span><strong>Построй<br>корабль</strong></div>
+            <div class="start-step"><span>2</span><strong>Пройди<br>рифы</strong></div>
+            <div class="start-step"><span>3</span><strong>Найди<br>клад</strong></div>
+          </div>
+          <div class="start-actions">
+            <button id="startBtn" class="btn btn-primary btn-large" type="button">
+              Начать приключение <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+            </button>
+          </div>
+          <div class="start-meta">
+            <span><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>≈ 3 минуты</span>
+            <span id="bestScoreChip" hidden><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>Рекорд: <b id="bestScore">—</b></span>
+            <span class="desktop-only">Мышь, тач или клавиатура</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen screen--modal" data-screen="pause" aria-labelledby="pauseTitle">
+        <div class="modal-card">
+          <div class="modal-badge"><svg class="icon" aria-hidden="true"><use href="#i-anchor"></use></svg></div>
+          <span class="eyebrow eyebrow--gold">Передышка</span>
+          <h2 id="pauseTitle">Пауза</h2>
+          <p>Море подождёт. Продолжай, когда будешь готов.</p>
+          <div class="modal-actions">
+            <button id="resumeBtn" class="btn btn-primary" type="button">Продолжить</button>
+            <button id="restartBtn" class="btn btn-secondary" type="button">Начать заново</button>
+            <button id="pauseHomeBtn" class="btn btn-ghost" type="button">В главное меню</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen screen--modal" data-screen="sink" aria-labelledby="sinkTitle">
+        <div class="modal-card">
+          <div class="modal-badge modal-badge--coral"><svg class="icon" aria-hidden="true"><use href="#i-lifebuoy"></use></svg></div>
+          <span class="eyebrow eyebrow--coral">Небольшая буря</span>
+          <h2 id="sinkTitle">Корабль развалился!</h2>
+          <p>Не переживай: команда уже латает пробоину. Можно вернуться на верфь и перестроить корабль или продолжить путь с последнего безопасного места.</p>
+          <div class="modal-actions">
+            <button id="retrySailBtn" class="btn btn-primary" type="button">Плыть дальше с этого места</button>
+            <button id="rebuildBtn" class="btn btn-secondary" type="button">Вернуться на верфь</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen screen--win" data-screen="win" aria-labelledby="winTitle">
+        <div class="win-card">
+          <span class="ribbon ribbon--gold">Победа</span>
+          <h2 id="winTitle">Сокровище<br>найдено!</h2>
+          <p class="win-lead">Твой корабль прошёл все рифы и водовороты. Старый сундук теперь твой!</p>
+          <div id="recordBadge" class="record-badge" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>Новый рекорд!
+          </div>
+          <div class="win-stats">
+            <div><small>Время</small><strong id="winTime">00:00</strong></div>
+            <div><small>Монеты</small><strong id="winCoins">0 / 0</strong></div>
+            <div><small>Пробоины</small><strong id="winHits">0</strong></div>
+          </div>
+          <p class="win-best">Лучшее время: <b id="winBest">—</b></p>
+          <div class="win-actions">
+            <button id="playAgainBtn" class="btn btn-primary" type="button">Построить новый корабль <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            <button id="winHomeBtn" class="btn btn-secondary" type="button">В меню</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen screen--modal" data-screen="help" aria-labelledby="helpTitle">
+        <div class="modal-card modal-card--wide help-card">
+          <div class="help-head">
+            <div>
+              <span class="eyebrow eyebrow--gold">Шпаргалка</span>
+              <h2 id="helpTitle">Как играть</h2>
+            </div>
+            <button id="helpCloseX" class="icon-btn icon-btn--dark" type="button" aria-label="Закрыть справку">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+          <div class="help-steps">
+            <article>
+              <span class="help-num">1</span>
+              <h3>Построй корабль</h3>
+              <p>Выбирай блоки в конструкторе и рисуй по клеткам. Новый блок должен примыкать к кораблю. Паруса прибавляют скорость, броня — прочность. Нужны хотя бы один парус и один штурвал. Бюджет — 18 монет.</p>
+            </article>
+            <article>
+              <span class="help-num">2</span>
+              <h3>Покори море</h3>
+              <p>Корабль сам идёт вперёд, а ты им рулишь. Обходи рифы, острова и водовороты, собирай золотые монеты и держись золотых буёв. Столкновения отнимают прочность.</p>
+            </article>
+            <article>
+              <span class="help-num">3</span>
+              <h3>Забери клад</h3>
+              <p>Доплыви до золотого круга у бухты сокровищ в конце маршрута. Сундук сам окажется в твоих руках — а время попадёт в таблицу рекордов!</p>
+            </article>
+          </div>
+          <div class="help-controls">
+            <div><span class="keys"><kbd>Мышь</kbd> / <kbd>палец</kbd></span><span>рисовать блоки на верфи; удерживать, чтобы плыть</span></div>
+            <div><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или <kbd>стрелки</kbd></span><span>рулить кораблём в море</span></div>
+            <div><span class="keys"><kbd>E</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd></span><span>ластик и отмена на верфи</span></div>
+            <div><span class="keys"><kbd>Esc</kbd> / <kbd>P</kbd></span><span>пауза в любой момент</span></div>
+          </div>
+          <button id="helpCloseBtn" class="btn btn-primary btn-wide" type="button">Всё понятно!</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

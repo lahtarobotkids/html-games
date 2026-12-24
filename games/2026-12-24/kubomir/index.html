@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кубомир 2</title>
+<link rel="stylesheet" href="../controls.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;background:#193b40;font:16px/1.45 system-ui;user-select:none;--lime:#ffce68}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{position:fixed;inset:0;display:grid;align-items:center;padding:5vw;overflow:auto;background:linear-gradient(90deg,#0b2433ed,transparent)}
+article{width:min(425px,90vw);border-left:6px solid var(--lime);padding:24px;background:#102634dc}
+h1{font:1000 clamp(32px,8vw,60px)/1 Arial;letter-spacing:-.05em;margin:10px 0;color:var(--lime);text-transform:uppercase;text-shadow:0 4px #485f38}
+small{font-weight:bold;letter-spacing:.13em}p{margin:15px 0}
+button{color:white;background:#102634df;border:1px solid #fff5;font:700 14px system-ui;cursor:pointer;padding:11px;border-radius:8px;touch-action:manipulation}
+#play-btn{width:100%;background:var(--lime);color:#16302d;font-size:19px;margin-bottom:8px}
+body:not(.play) aside,.play main,.mobile{display:none}
+header,#slots,#note{position:fixed;display:flex;align-items:center;gap:4px;left:50%;transform:translateX(-50%);white-space:nowrap;top:10px}
+#status,#note{background:#102634cc;padding:8px;border-radius:8px;font-weight:bold;font-size:14px}
+#note{top:56px}#note[hidden]{display:none}
+#slots{top:auto;bottom:12px;background:#102634d4;padding:5px;border-radius:10px}
+#slots button{width:min(10vw,50px);aspect-ratio:1;padding:0;border:3px solid transparent;text-shadow:0 1px 3px black}
+#slots .chosen{border-color:white;transform:translateY(-5px)}
+#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 26px Arial;text-shadow:0 1px 4px black}
+@media(any-pointer:coarse),(max-width:760px){.pc{display:none}.mobile{display:block}.pad .stick,.pad .actions{bottom:76px}.pad .extra{bottom:123px}article{padding:14px}main{padding:10px 5vw}}
+@media(max-height:500px){article{width:min(90vw,540px)}main{font-size:14px}h1{font-size:32px}p{margin:6px 0}}
+</style></head>
+<body data-world="kubomir">
+<canvas id="game-canvas"></canvas>
+<aside>
+<header><span id="status"></span><button id="fly">Пешком</button><button id="pause">Пауза</button></header>
+<div id="cross">+</div><div id="note"></div><div class="pad"></div><div id="slots"></div>
+</aside>
+<main><article><small>ТРИ ИЗМЕРЕНИЯ</small>
+<h1>Кубомир 2</h1>
+<p>Построй дом в деревне и пройди через порталы. Фиолетовый ведёт в Огненную долину, зелёный — в Край.</p>
+<p class="pc">WASD — ходить, мышь — обзор. Левая кнопка убирает блок, правая ставит. 1–8 — материал. F — полёт, пробел — вверх, Shift — вниз. Esc — пауза.</p>
+<p class="mobile">Двигайся левым кругом. Веди пальцем для обзора. Выбери блок внизу и наведи прицел. Нажми «Пешком» для полёта.</p>
+<button id="play-btn">Играть</button><button id="home">К началу карты</button> <button id="reset">Новый мир</button>
+</article></main>
+<script src="../three.js"></script><script src="../controls.js"></script><script src="../blocks.js"></script>
+</body></html>

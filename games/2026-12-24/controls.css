@@ -1,0 +1,10 @@
+.pad{position:fixed;inset:0;pointer-events:none;z-index:5;user-select:none;-webkit-user-select:none;display:none;--glow:#ffcb71}
+.pad>div{pointer-events:auto;position:absolute;display:flex;gap:4px;touch-action:none}
+.pad button{touch-action:none;font:700 13px system-ui;color:white;background:#101d2dda;border:1px solid #d2e8ff80;min-width:40px;height:42px;border-radius:12px;padding:0 9px;margin:0;text-align:center;box-sizing:border-box}
+.pad button.held,.pad button[data-code=Space]{background:var(--glow);color:#152331}
+.pad .stick{left:max(14px,env(safe-area-inset-left));bottom:16px;width:clamp(104px,28vmin,136px);aspect-ratio:1;border:2px solid #fff7;border-radius:50%;background:#10223666;align-items:center;justify-content:center}
+.stick i{width:39%;aspect-ratio:1;background:#e6f4ffae;border-radius:100%;box-shadow:0 0 0 6px #0002}
+.pad .actions,.pad .extra{bottom:16px;right:max(10px,env(safe-area-inset-right))}
+.pad .extra{bottom:63px}
+.pad .bar{bottom:8px;left:50%;transform:translateX(-50%)}
+@media(any-pointer:coarse),(max-width:760px){.pad{display:block}canvas{touch-action:none}}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#132d2c">
+  <meta name="description" content="Мирозвери: Тайна трёх печатей — оригинальная браузерная RPG о ловле удивительных зверей, путешествиях и дружбе.">
+  <title>Мирозвери: Тайна трёх печатей</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23142e2d'/%3E%3Cpath d='M32 8l6 17 17 7-17 6-6 18-7-18-17-6 17-7z' fill='%23f2be53'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ───────────── ТИТУЛЬНЫЙ ЭКРАН ───────────── -->
+    <section id="title-screen" class="screen title-screen" aria-label="Главный экран">
+      <div class="title-sky" aria-hidden="true">
+        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="ts-sky" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#081d2d"/>
+              <stop offset=".42" stop-color="#103d49"/>
+              <stop offset=".72" stop-color="#20615e"/>
+              <stop offset="1" stop-color="#a27453"/>
+            </linearGradient>
+            <radialGradient id="ts-sun" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#fff7ca"/>
+              <stop offset=".32" stop-color="#ffd777"/>
+              <stop offset=".68" stop-color="#ef9c58" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#ef9c58" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="ts-far" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2c6666"/>
+              <stop offset="1" stop-color="#174a4d"/>
+            </linearGradient>
+            <linearGradient id="ts-hill1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1c5e57"/>
+              <stop offset="1" stop-color="#103e3c"/>
+            </linearGradient>
+            <linearGradient id="ts-hill2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0e3638"/>
+              <stop offset="1" stop-color="#081f25"/>
+            </linearGradient>
+            <linearGradient id="ts-water" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f5c37b" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#275f68" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="1600" height="1000" fill="url(#ts-sky)"/>
+          <g fill="#fff2c2">
+            <circle cx="150" cy="121" r="2.2" opacity=".8"/><circle cx="320" cy="76" r="1.8" opacity=".55"/>
+            <circle cx="498" cy="166" r="2" opacity=".65"/><circle cx="692" cy="82" r="1.6" opacity=".55"/>
+            <circle cx="905" cy="144" r="2.3" opacity=".6"/><circle cx="1062" cy="64" r="1.8" opacity=".7"/>
+            <circle cx="1390" cy="96" r="2" opacity=".6"/><circle cx="1500" cy="215" r="1.5" opacity=".45"/>
+            <circle cx="610" cy="242" r="1.4" opacity=".5"/><circle cx="110" cy="288" r="1.6" opacity=".4"/>
+            <circle cx="249" cy="195" r="1.3" opacity=".5"/><circle cx="805" cy="224" r="1.8" opacity=".45"/>
+          </g>
+          <g fill="#ffe7a3" opacity=".6">
+            <path d="M582 58 l3 8 8 2 -8 3 -3 8 -3-8 -8-3 8-2Z"/>
+            <path d="M1232 170 l2.5 6 6 2 -6 2.5 -2.5 7 -2.5-7 -6-2.5 6-2Z"/>
+            <path d="M176 384 l2 5 5 2 -5 2 -2 5 -2-5 -5-2 5-2Z"/>
+          </g>
+          <circle cx="1230" cy="360" r="430" fill="url(#ts-sun)"/>
+          <circle cx="1230" cy="360" r="146" fill="#ffe494" opacity=".9"/>
+          <circle cx="1230" cy="360" r="188" fill="none" stroke="#ffe6a2" stroke-width="2.5" opacity=".35"/>
+          <circle cx="1230" cy="360" r="245" fill="none" stroke="#ffe6a2" stroke-width="1.5" opacity=".22" stroke-dasharray="4 14"/>
+          <path d="M0 590 L130 486 L260 560 L400 436 L555 574 L690 494 L840 585 L985 482 L1140 583 L1280 512 L1440 590 L1600 510 V900 H0Z" fill="url(#ts-far)" opacity=".86"/>
+          <path d="M0 656 Q220 545 470 630 T980 606 T1600 634 V1000 H0Z" fill="url(#ts-hill1)"/>
+          <path d="M0 730 Q240 650 510 716 T1040 700 T1600 730 V1000 H0Z" fill="url(#ts-hill2)"/>
+          <path d="M840 645 Q1080 716 1100 782 Q1125 862 1000 1000 H1310 Q1420 852 1330 738 Q1240 668 1000 628Z" fill="url(#ts-water)" opacity=".8"/>
+          <g fill="none" stroke="#ffe2a0" stroke-width="3" stroke-linecap="round" opacity=".35">
+            <path d="M1010 710 q46-17 92 0"/><path d="M1072 754 q66-21 132 0"/><path d="M1040 817 q92-29 184 0"/><path d="M1120 900 q74-27 148 0"/>
+          </g>
+          <g fill="#0b2b30">
+            <path d="M-30 760 L16 598 L58 742 L102 622 L144 760 L190 560 L242 750 L288 640 L322 760Z"/>
+            <path d="M1258 760 L1318 576 L1366 734 L1428 606 L1480 760 L1540 588 L1600 724 L1640 760Z"/>
+          </g>
+          <g fill="#0a252c">
+            <path d="M0 860 Q170 800 300 850 Q380 780 480 840 L480 1000 H0Z"/>
+            <path d="M1600 820 Q1480 778 1320 842 Q1220 790 1140 860 L1140 1000 H1600Z"/>
+            <path d="M-20 940 Q170 888 300 930 L120 1000 H-20Z"/>
+          </g>
+          <g fill="#f5d57e" opacity=".8">
+            <circle cx="424" cy="718" r="3"/><circle cx="456" cy="746" r="2"/><circle cx="512" cy="703" r="2.5"/>
+            <circle cx="870" cy="738" r="2.6"/><circle cx="918" cy="765" r="2"/><circle cx="996" cy="691" r="2.5"/>
+            <circle cx="1402" cy="740" r="2.4"/><circle cx="1462" cy="770" r="2"/><circle cx="704" cy="790" r="1.8"/>
+          </g>
+        </svg>
+      </div>
+      <div class="title-grain" aria-hidden="true"></div>
+
+      <div class="title-content">
+        <div class="title-copy">
+          <div class="title-kicker"><span class="kicker-dot"></span> Оригинальная браузерная RPG</div>
+          <h1 class="logo-title">МИРО<span>ЗВЕРИ</span></h1>
+          <p class="logo-sub">Тайна трёх печатей</p>
+          <p class="title-lead">Ловите удивительных зверей, находите друзей и верните свет в Изумрудный край. Одно приключение — три печати — двенадцать мирозверей.</p>
+          <div class="title-actions">
+            <button id="btn-new" class="btn btn-sun btn-xl" type="button">
+              <span class="btn-icon">✦</span><span>Начать путешествие</span>
+            </button>
+            <button id="btn-continue" class="btn btn-ghost-light btn-xl" type="button" disabled>
+              <span class="btn-icon">▸</span><span>Продолжить</span>
+            </button>
+          </div>
+          <div id="continue-meta" class="continue-meta" aria-live="polite"></div>
+          <div class="title-features">
+            <div class="title-feature"><span class="feature-num">3</span><span>печати<br>хранителей</span></div>
+            <div class="title-feature"><span class="feature-num">12</span><span>видов<br>мирозверей</span></div>
+            <div class="title-feature"><span class="feature-num">∞</span><span>приключений<br>в одном мире</span></div>
+          </div>
+        </div>
+
+        <div class="title-hero" aria-label="Три стартовых мирозверя">
+          <div class="hero-halo"></div>
+          <div class="hero-ring hero-ring-a"></div>
+          <div class="hero-ring hero-ring-b"></div>
+          <div class="hero-spark hero-spark-1">✦</div>
+          <div class="hero-spark hero-spark-2">✧</div>
+          <div class="hero-spark hero-spark-3">✦</div>
+          <div class="hero-card hero-card-fire">
+            <div class="hero-card-art" data-hero-art="iskra"></div>
+            <span class="hero-card-name">Искорёнок</span>
+            <span class="hero-card-type">Огонь</span>
+          </div>
+          <div class="hero-card hero-card-nature">
+            <div class="hero-card-art" data-hero-art="listik"></div>
+            <span class="hero-card-name">Листёнок</span>
+            <span class="hero-card-type">Природа</span>
+          </div>
+          <div class="hero-card hero-card-water">
+            <div class="hero-card-art" data-hero-art="kaplyonysh"></div>
+            <span class="hero-card-name">Капленыш</span>
+            <span class="hero-card-type">Вода</span>
+          </div>
+          <div class="hero-caption"><span class="hero-caption-dot"></span> Три друга ждут знакомства</div>
+        </div>
+      </div>
+
+      <footer class="title-footer">
+        <button id="btn-howto" class="text-button" type="button">Как играть</button>
+        <span class="title-footer-sep">•</span>
+        <span>Клавиатура, мышь или касание</span>
+        <span class="title-footer-sep">•</span>
+        <span>Прогресс сохраняется в браузере</span>
+      </footer>
+    </section>
+
+    <!-- ───────────── МИР ───────────── -->
+    <section id="game-screen" class="screen game-screen hidden" aria-label="Игровой мир">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="brand-emblem">✦</span>
+          <span class="brand-word">МИРОЗВЕРИ</span>
+        </div>
+        <div class="area-chip" title="Текущая локация">
+          <span class="area-chip-icon">❧</span>
+          <span id="hud-area">Тихая Роща</span>
+        </div>
+        <div class="hud-pills">
+          <span class="coin-pill" title="Кристаллы"><span class="coin-star">✦</span><b id="hud-coins">120</b></span>
+          <span class="seal-pills" id="hud-seals" title="Собранные печати"></span>
+        </div>
+        <nav class="top-actions" aria-label="Меню игры">
+          <button class="hud-btn" type="button" data-open="team" aria-label="Открыть отряд" title="Отряд"><span class="hud-btn-icon">▣</span><span>Отряд</span></button>
+          <button class="hud-btn" type="button" data-open="bag" aria-label="Открыть сумку" title="Сумка"><span class="hud-btn-icon">◈</span><span>Сумка</span></button>
+          <button class="hud-btn" type="button" data-open="quest" aria-label="Открыть журнал цели" title="Цель"><span class="hud-btn-icon">✦</span><span>Цель</span></button>
+          <button class="hud-btn hud-btn-square" id="btn-sound" type="button" aria-label="Включить или выключить звук" title="Звук"><span class="hud-btn-icon" id="sound-icon">♪</span></button>
+        </nav>
+      </header>
+
+      <main class="game-layout">
+        <section class="stage-col" aria-label="Игровая сцена">
+          <div class="stage-frame" id="stage-frame">
+            <canvas id="world" width="960" height="600" aria-label="Карта Изумрудного края"></canvas>
+            <div class="stage-shade" aria-hidden="true"></div>
+            <div class="stage-area-tag"><span class="stage-area-glyph">❧</span><span id="stage-area-name">Тихая Роща</span></div>
+            <button class="stage-goal-chip" type="button" data-open="quest" aria-label="Открыть цель путешествия">
+              <span class="goal-seal">✦</span><span id="stage-goal-text">Печати: 0 / 3</span>
+            </button>
+            <div class="zone-banner" id="zone-banner" aria-live="polite">
+              <span class="zone-banner-kicker">Новая локация</span>
+              <strong id="zone-banner-name">Тихая Роща</strong>
+              <span id="zone-banner-sub">Уютная деревня на перекрёстке трёх дорог</span>
+            </div>
+            <div class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-text">Поговорить</span></div>
+            <div class="map-fade" id="map-fade"></div>
+            <div class="encounter-flash" id="encounter-flash"></div>
+          </div>
+
+          <div class="under-stage">
+            <div class="key-hints" aria-label="Управление">
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span class="kbd-or">или</span> <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> — идти</span>
+              <span><kbd>E</kbd> / <kbd>Пробел</kbd> — действие</span>
+              <span><kbd>Esc</kbd> — закрыть окно</span>
+            </div>
+            <div class="touch-controls" aria-label="Сенсорное управление">
+              <div class="dpad" role="group" aria-label="Движение">
+                <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Идти вверх">▲</button>
+                <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Идти влево">◀</button>
+                <span class="dpad-center" aria-hidden="true"></span>
+                <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Идти вправо">▶</button>
+                <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Идти вниз">▼</button>
+              </div>
+              <div class="touch-action-wrap">
+                <button class="touch-action" id="touch-action" type="button"><strong>E</strong><span>Действие</span></button>
+                <button class="touch-mini" id="touch-quest" type="button">✦ Цель</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side-panel" aria-label="Сведения о путешествии">
+          <section class="side-card quest-card">
+            <div class="side-card-head"><span>ЦЕЛЬ ПУТЕШЕСТВИЯ</span><span class="side-dots">•••</span></div>
+            <h3>Тайна трёх печатей</h3>
+            <p id="side-quest-text">Найдите хранителей в Шёпот-лесе, Озёрном крае и Руинах Зари.</p>
+            <div class="seal-list" id="side-seals"></div>
+            <button class="side-link" type="button" data-open="quest">Открыть журнал →</button>
+          </section>
+          <section class="side-card team-card">
+            <div class="side-card-head"><span>ВАШ ОТРЯД</span><button class="side-head-btn" type="button" data-open="team">Все →</button></div>
+            <div id="side-team" class="side-team"></div>
+          </section>
+          <section class="side-card tip-card">
+            <div class="tip-bulb">✦</div>
+            <div>
+              <strong>Совет исследователя</strong>
+              <p id="side-tip">Шелестящая высокая трава — верный знак, что рядом дикий мирозверь.</p>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ───────────── СРАЖЕНИЕ ───────────── -->
+    <section id="battle-screen" class="battle-screen hidden" aria-label="Сражение">
+      <header class="battle-topline">
+        <div class="battle-mode-chip"><span class="battle-mode-dot"></span><span id="battle-mode-label">СХВАТКА</span></div>
+        <div class="battle-place" id="battle-place">Шёпот-лес</div>
+        <button id="battle-sound" class="battle-icon-btn" type="button" aria-label="Звук">♪</button>
+      </header>
+      <div class="battle-arena" id="battle-arena" data-zone="forest">
+        <div class="battle-bg" id="battle-bg" aria-hidden="true"></div>
+        <div class="battlefield" id="battlefield">
+          <div class="battle-hud enemy-hud" id="enemy-hud"></div>
+          <div class="battle-hud player-hud" id="player-hud"></div>
+          <div class="battle-sprite enemy-sprite-wrap"><div class="sprite-bob" id="enemy-sprite"></div></div>
+          <div class="battle-sprite player-sprite-wrap"><div class="sprite-bob" id="player-sprite"></div></div>
+          <div class="battle-fx" id="battle-fx" aria-hidden="true"></div>
+          <div class="battle-ball" id="battle-ball" aria-hidden="true"><span></span></div>
+          <div class="battle-turn-banner" id="battle-turn-banner"></div>
+        </div>
+        <div class="battle-dock">
+          <div class="battle-message" id="battle-message" tabindex="0">
+            <div class="battle-message-speaker" id="battle-speaker"></div>
+            <div class="battle-message-text" id="battle-text"></div>
+            <span class="battle-message-hint">Пробел / клик — далее</span>
+          </div>
+          <div class="battle-controls" id="battle-controls"></div>
+        </div>
+      </div>
+      <div class="sr-only" id="battle-announcer" aria-live="polite"></div>
+    </section>
+
+    <!-- ───────────── ДИАЛОГИ, ОКНА, УВЕДОМЛЕНИЯ ───────────── -->
+    <div id="dialogue-layer" class="dialogue-layer hidden" role="dialog" aria-live="polite" aria-label="Диалог">
+      <div class="dialogue-box" id="dialogue-box">
+        <div class="dialogue-avatar" id="dialogue-avatar">И</div>
+        <div class="dialogue-content">
+          <div class="dialogue-head"><strong id="dialogue-name">Профессор Ива</strong><span id="dialogue-title"></span></div>
+          <p id="dialogue-text"></p>
+        </div>
+        <div class="dialogue-next"><kbd>E</kbd><span>далее</span></div>
+      </div>
+    </div>
+    <div id="overlay-root" class="overlay-root hidden"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;background:#102a2b;color:#fff6df;display:grid;place-items:center;padding:24px;text-align:center;z-index:999">
+      Для игры «Мирозвери» нужно включить JavaScript в браузере.
+    </div>
+  </noscript>
+  <script src="js/art.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/world-art.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

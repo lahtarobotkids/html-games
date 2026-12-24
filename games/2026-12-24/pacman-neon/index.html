@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060713">
+  <meta name="description" content="PAC-MAN: Неоновый лабиринт — классическая аркада на чистом JavaScript и Canvas. Собирай точки, убегай от призраков и ставь рекорды.">
+  <title>PAC-MAN — Неоновый лабиринт</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060713'/%3E%3Cpath d='M32 32 55 19a27 27 0 1 0 0 26Z' fill='%23ffe45e'/%3E%3Ccircle cx='33' cy='21' r='3' fill='%23171532'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="stage-bg" aria-hidden="true">
+    <span class="orb orb--one"></span>
+    <span class="orb orb--two"></span>
+    <span class="orb orb--three"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="PAC-MAN. Неоновый лабиринт">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <div class="brand-text">
+          <span class="brand-kicker">Неоновый лабиринт</span>
+          <h1 class="brand-title">PAC-MAN</h1>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="soundBtn" class="tool-btn" type="button" aria-pressed="true" aria-label="Выключить звук">
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.2v5.6h3.5L12 18.5v-13L7.5 9.2H4Z"/>
+            <path d="M15.2 9a4.3 4.3 0 0 1 0 6" class="icon-wave"/>
+            <path d="M17.8 6.5a7.8 7.8 0 0 1 0 11" class="icon-wave"/>
+          </svg>
+          <svg class="icon icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.2v5.6h3.5L12 18.5v-13L7.5 9.2H4Z"/>
+            <path d="m16 9.5 5 5m0-5-5 5" class="icon-wave"/>
+          </svg>
+          <span class="tool-label">Звук</span>
+        </button>
+        <button id="pauseBtn" class="tool-btn" type="button" aria-label="Поставить игру на паузу">
+          <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4.2" height="14" rx="1.2"/>
+            <rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>
+          </svg>
+          <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5-11-6.5Z"/>
+          </svg>
+          <span id="pauseLabel" class="tool-label">Пауза</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-grid">
+      <aside class="side-panel side-panel--left" aria-label="Как играть">
+        <p class="eyebrow"><span></span>Управление</p>
+        <h2 class="side-title">Ешь. Охотись.<br><em>Не дай себя съесть.</em></h2>
+        <p class="side-lead">Собирай точки в лабиринте, пока четыре призрака пытаются тебя догнать.</p>
+
+        <div class="key-groups" aria-label="Стрелки или клавиши W, A, S, D">
+          <div class="key-group">
+            <span class="key-caption">WASD</span>
+            <div class="key-row"><kbd>W</kbd></div>
+            <div class="key-row"><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          </div>
+          <span class="key-or">или</span>
+          <div class="key-group">
+            <span class="key-caption">Стрелки</span>
+            <div class="key-row"><kbd>↑</kbd></div>
+            <div class="key-row"><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          </div>
+        </div>
+
+        <ul class="shortcuts" aria-label="Горячие клавиши">
+          <li><kbd>P</kbd><span>Пауза</span><kbd>M</kbd><span>Звук</span></li>
+        </ul>
+
+        <div class="tip">
+          <span class="tip-spark" aria-hidden="true">✦</span>
+          <p><strong>Совет:</strong> большой энергетик делает призраков уязвимыми. Ешь их подряд — очки растут вдвое.</p>
+        </div>
+      </aside>
+
+      <section class="cabinet" aria-label="Игровая зона">
+        <div class="hud hud--top">
+          <div class="stat">
+            <span class="stat-label">Счёт</span>
+            <strong id="score" class="stat-value">000000</strong>
+          </div>
+          <div class="stat stat--center">
+            <span id="phaseBadge" class="phase-badge" data-tone="calm">ГОТОВ?</span>
+          </div>
+          <div class="stat stat--right">
+            <span class="stat-label">Рекорд</span>
+            <strong id="highscore" class="stat-value stat-value--best">000000</strong>
+          </div>
+        </div>
+
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="game" width="840" height="896" role="img" aria-label="Игровое поле PAC-MAN. Управляйте стрелками или клавишами W, A, S, D. На телефоне используйте свайпы или экранные кнопки."></canvas>
+          <div id="readyBanner" class="ready-banner" hidden><span>ГОТОВ!</span></div>
+          <div id="overlay" class="overlay" aria-hidden="false"></div>
+        </div>
+
+        <div class="hud hud--bottom">
+          <div class="meta-block">
+            <span class="stat-label">Жизни</span>
+            <div id="lives" class="lives" aria-label="Жизней: 3"></div>
+          </div>
+          <div class="progress-block">
+            <div class="progress-top">
+              <span class="stat-label">Лабиринт</span>
+              <span id="progressPct" class="progress-pct">0%</span>
+            </div>
+            <div id="progressBar" class="progress-track" role="progressbar" aria-label="Собрано точек" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="progressFill" class="progress-fill"></span>
+            </div>
+          </div>
+          <div class="level-block">
+            <span class="stat-label">Уровень</span>
+            <strong id="level" class="level-value">01</strong>
+          </div>
+        </div>
+
+        <div class="touch-controls" aria-label="Сенсорное управление">
+          <div class="dpad" aria-label="Кнопки направления">
+            <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Вверх">↑</button>
+            <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Влево">←</button>
+            <span class="dpad-center" aria-hidden="true"></span>
+            <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Вправо">→</button>
+            <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Вниз">↓</button>
+          </div>
+          <div class="touch-hint">
+            <strong>Свайп или кнопки</strong>
+            <span>Управляй одним касанием</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel side-panel--right" aria-label="Обитатели лабиринта">
+        <p class="eyebrow"><span></span>Охотники</p>
+        <h2 class="side-title">Четыре характера.<br><em>Один лабиринт.</em></h2>
+        <ul id="ghostList" class="ghost-list" aria-label="Призраки"></ul>
+
+        <div class="power-card">
+          <div class="power-orb" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.2h5.7L9.8 22 19 10.1h-5.8L13.5 2Z"/></svg>
+          </div>
+          <div>
+            <strong>Энергетик</strong>
+            <span>+50 очков · призраки становятся уязвимы</span>
+          </div>
+        </div>
+
+        <p class="panel-note"><span></span>Каждый уровень быстрее предыдущего.</p>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>PAC-MAN · неоновая классика</span>
+      <span>Чистый JavaScript + Canvas · работает офлайн</span>
+    </footer>
+  </div>
+
+  <noscript>
+    <div class="noscript">Для запуска игры включите JavaScript в браузере.</div>
+  </noscript>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AIM RANGE — браузерный JS-тренажёр в стиле CS2: AWP-флики, Deagle one-tap и вход после флешки.">
+  <title>AIM RANGE — CS2-тренировка на JavaScript</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="awp">
+  <div id="app">
+    <header class="topbar">
+      <div class="brand" aria-label="AIM RANGE">
+        <div class="brand-mark" aria-hidden="true"><span>//</span></div>
+        <div class="brand-text">
+          <div class="brand-name">AIM <em>RANGE</em></div>
+          <div class="brand-sub">CS2-style aim trainer · HTML5 + JavaScript</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" id="modeTabs" aria-label="Режим тренировки">
+        <button class="mode-tab" type="button" data-mode="awp" aria-pressed="false">
+          <span class="tab-index">01</span>
+          <span class="tab-text"><strong>AWP FLICK</strong><small>снайперка</small></span>
+          <span class="tab-key">1</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="deagle" aria-pressed="false">
+          <span class="tab-index">02</span>
+          <span class="tab-text"><strong>DEAGLE ONE-TAP</strong><small>пистолет</small></span>
+          <span class="tab-key">2</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="flash" aria-pressed="false">
+          <span class="tab-index">03</span>
+          <span class="tab-text"><strong>FLASH ENTRY</strong><small>флешка → заход</small></span>
+          <span class="tab-key">3</span>
+        </button>
+      </nav>
+
+      <button id="soundBtn" class="sound-btn" type="button" aria-pressed="true" title="Включить или выключить звук">Звук: вкл</button>
+    </header>
+
+    <main class="layout">
+      <section class="stage-column" aria-label="Игровое поле">
+        <div class="stage-frame" id="stageFrame">
+          <canvas id="arena" width="1280" height="720" aria-label="Тир: двигай мышь и стреляй по целям"></canvas>
+          <div class="screen-fx" aria-hidden="true"></div>
+          <div id="overlay" class="overlay" aria-live="polite"></div>
+        </div>
+
+        <div class="stage-footer">
+          <div class="key-hints" id="keyHints"></div>
+          <div class="session-chip" id="sessionChip"><i></i><span id="sessionChipText">ГОТОВО К СТАРТУ</span></div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Статистика и задание">
+        <section class="side-card stats-card">
+          <div class="card-head">
+            <span class="card-title">Статистика</span>
+            <span class="card-tag" id="statsModeTag">AWP</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><span id="statLabel0">Счёт</span><strong id="statValue0">0</strong></div>
+            <div class="stat"><span id="statLabel1">Точность</span><strong id="statValue1">—</strong></div>
+            <div class="stat"><span id="statLabel2">Серия</span><strong id="statValue2">0</strong></div>
+            <div class="stat"><span id="statLabel3">Реакция</span><strong id="statValue3">—</strong></div>
+          </div>
+        </section>
+
+        <section class="side-card mission-card">
+          <div class="card-head">
+            <span class="card-title">Задание</span>
+            <span class="card-tag" id="missionTag">20 целей</span>
+          </div>
+          <h2 id="missionTitle">AWP FLICK</h2>
+          <p id="missionText"></p>
+          <ul id="missionTips" class="tip-list"></ul>
+        </section>
+
+        <section class="side-card best-card">
+          <div class="card-head">
+            <span class="card-title">Личные рекорды</span>
+            <span class="card-tag">на этом ПК</span>
+          </div>
+          <div class="best-row" data-best-mode="awp"><span><i>AWP</i> флики</span><strong id="bestAwp">—</strong></div>
+          <div class="best-row" data-best-mode="deagle"><span><i>DEAGLE</i> one-tap</span><strong id="bestDeagle">—</strong></div>
+          <div class="best-row" data-best-mode="flash"><span><i>FLASH</i> входы</span><strong id="bestFlash">—</strong></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <noscript>Для тренажёра нужен JavaScript. Включи его в браузере и обнови страницу.</noscript>
+  <script src="game.js"></script>
+</body>
+</html>

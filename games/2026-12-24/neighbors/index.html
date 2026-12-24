@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110e24">
+  <meta name="description" content="Тише, соседи! — небольшая браузерная игра: смотри телевизор, следи за шумом и успей выключить его до прихода соседей.">
+  <title>Тише, соседи! — вечерний эфир под угрозой</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171230'/%3E%3Crect x='10' y='19' width='44' height='31' rx='7' fill='%23ffc857'/%3E%3Crect x='16' y='25' width='32' height='19' rx='3' fill='%2315102b'/%3E%3Cpath d='M21 19 29 10M43 19 35 10' stroke='%23ffe6b0' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='47' cy='44' r='2.5' fill='%23ff5a66'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app" data-mode="menu" data-tv="off" data-neighbor="quiet" data-show="serial">
+    <header class="topbar">
+      <div class="brand" aria-label="Тише, соседи!">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M15 17 25 7M33 17 23 7" stroke="#2a1a33" stroke-width="3" stroke-linecap="round"/>
+            <rect x="5" y="14" width="38" height="27" rx="8" fill="#2a1a33"/>
+            <rect x="10" y="19" width="28" height="17" rx="4" fill="#ffe4aa"/>
+            <path d="M20 24.5 27 27.5 20 30.5Z" fill="#2a1a33"/>
+            <circle cx="37.5" cy="39" r="1.7" fill="#ff5f6b"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">ТИШЕ, СОСЕДИ!</span>
+          <span class="brand-sub">вечерний эфир · квартира 13</span>
+        </span>
+      </div>
+
+      <div class="noise-meter">
+        <div class="noise-head">
+          <span class="noise-title">Шум в квартире</span>
+          <span class="noise-state" id="noiseState" data-level="idle">Тихо</span>
+        </div>
+        <div class="noise-track" id="noiseTrack" role="progressbar" aria-label="Уровень шума" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Шум 0 процентов">
+          <div class="noise-fill" id="noiseFill"></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="visit-stat">
+          <span class="stat-label">Визит</span>
+          <span class="visit-dots" id="visitDots" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </span>
+          <span class="visit-count" id="visitCount">1 / 5</span>
+        </div>
+        <div class="score-stat">
+          <span class="stat-label">Счёт</span>
+          <strong id="scoreValue">0</strong>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="muteButton" type="button" aria-label="Выключить звук" aria-pressed="false" aria-keyshortcuts="M" title="Звук (M)">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4Z" fill="currentColor"/>
+            <path class="sound-wave" d="M15.2 9.1a4 4 0 0 1 0 5.8M17.8 6.6a7.5 7.5 0 0 1 0 10.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path class="sound-slash" d="m15.3 9.2 5.2 5.6M20.5 9.2l-5.2 5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="pauseButton" type="button" aria-label="Пауза" aria-keyshortcuts="P" title="Пауза (P)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="7" y="5" width="3.5" height="14" rx="1.5" fill="currentColor"/>
+            <rect x="13.5" y="5" width="3.5" height="14" rx="1.5" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" aria-label="Гостиная">
+      <div class="room" id="room" data-tv="off" data-neighbor="quiet" data-show="serial">
+        <div class="wall" aria-hidden="true"></div>
+        <div class="floor" aria-hidden="true"></div>
+        <div class="baseboard" aria-hidden="true"></div>
+        <div class="lamp-glow" aria-hidden="true"></div>
+        <div class="tv-spill" aria-hidden="true"></div>
+
+        <div class="window-scene" aria-hidden="true">
+          <svg viewBox="0 0 360 330" fill="none">
+            <defs>
+              <linearGradient id="windowSky" x1="180" y1="26" x2="180" y2="284" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0b1438"/>
+                <stop offset=".55" stop-color="#242b61"/>
+                <stop offset="1" stop-color="#77416c"/>
+              </linearGradient>
+              <radialGradient id="windowMoon" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(248 80) rotate(90) scale(46)">
+                <stop stop-color="#fff5cf"/>
+                <stop offset=".68" stop-color="#ffd17c"/>
+                <stop offset="1" stop-color="#ffb85e"/>
+              </radialGradient>
+              <radialGradient id="windowHalo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(248 80) rotate(90) scale(78)">
+                <stop stop-color="#ffd68e" stop-opacity=".32"/>
+                <stop offset="1" stop-color="#ffd68e" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="curtainLeft" x1="40" y1="20" x2="95" y2="280" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#9a4d67"/>
+                <stop offset=".48" stop-color="#6f3555"/>
+                <stop offset="1" stop-color="#472545"/>
+              </linearGradient>
+              <linearGradient id="curtainRight" x1="326" y1="20" x2="270" y2="280" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#873f5e"/>
+                <stop offset=".5" stop-color="#6c3354"/>
+                <stop offset="1" stop-color="#422042"/>
+              </linearGradient>
+              <clipPath id="windowPaneClip">
+                <rect x="55" y="26" width="250" height="256" rx="4"/>
+              </clipPath>
+            </defs>
+            <rect x="40" y="14" width="280" height="294" rx="20" fill="#0c0b20" opacity=".55"/>
+            <rect x="46" y="18" width="268" height="286" rx="14" fill="#16152e"/>
+            <rect x="55" y="26" width="250" height="256" rx="4" fill="url(#windowSky)"/>
+            <g clip-path="url(#windowPaneClip)">
+              <circle cx="248" cy="80" r="78" fill="url(#windowHalo)"/>
+              <circle cx="248" cy="80" r="33" fill="url(#windowMoon)"/>
+              <circle cx="236" cy="70" r="5" fill="#e6b768" opacity=".32"/>
+              <circle cx="261" cy="92" r="7" fill="#e6b768" opacity=".25"/>
+              <circle cx="254" cy="62" r="3" fill="#e6b768" opacity=".3"/>
+              <g fill="#fff2cf">
+                <circle cx="88" cy="60" r="1.8"/>
+                <circle cx="122" cy="88" r="1.4"/>
+                <circle cx="160" cy="48" r="1.6"/>
+                <circle cx="195" cy="108" r="1.2"/>
+                <circle cx="77" cy="126" r="1.2"/>
+                <circle cx="150" cy="128" r="1.4"/>
+                <circle cx="298" cy="136" r="1.5"/>
+                <circle cx="210" cy="42" r="1.1"/>
+              </g>
+              <g fill="#11112c">
+                <rect x="45" y="191" width="40" height="92"/>
+                <rect x="90" y="166" width="36" height="117"/>
+                <rect x="130" y="202" width="39" height="81"/>
+                <rect x="173" y="177" width="30" height="106"/>
+                <rect x="209" y="155" width="42" height="128"/>
+                <rect x="256" y="190" width="33" height="93"/>
+                <rect x="296" y="170" width="36" height="113"/>
+              </g>
+              <g fill="#26214f">
+                <rect x="98" y="160" width="4" height="12"/>
+                <rect x="216" y="149" width="4" height="12"/>
+                <rect x="304" y="164" width="4" height="12"/>
+                <rect x="142" y="188" width="16" height="5"/>
+              </g>
+              <g fill="#ffd27e">
+                <rect x="100" y="183" width="4" height="6" rx="1"/>
+                <rect x="110" y="195" width="4" height="6" rx="1" opacity=".7"/>
+                <rect x="181" y="191" width="5" height="7" rx="1"/>
+                <rect x="192" y="208" width="5" height="7" rx="1" opacity=".55"/>
+                <rect x="220" y="173" width="5" height="7" rx="1"/>
+                <rect x="234" y="190" width="5" height="7" rx="1" opacity=".65"/>
+                <rect x="220" y="217" width="5" height="7" rx="1" opacity=".65"/>
+                <rect x="264" y="204" width="4" height="6" rx="1"/>
+                <rect x="277" y="220" width="4" height="6" rx="1" opacity=".6"/>
+                <rect x="306" y="190" width="4" height="6" rx="1"/>
+                <rect x="317" y="211" width="4" height="6" rx="1" opacity=".6"/>
+                <rect x="56" y="211" width="4" height="6" rx="1" opacity=".6"/>
+              </g>
+              <path d="M145 282C170 257 198 258 221 266C252 250 286 258 314 282H145Z" fill="#0d0d28"/>
+              <rect x="55" y="26" width="250" height="256" fill="url(#windowSky)" opacity=".08"/>
+            </g>
+            <rect x="174.5" y="26" width="11" height="256" fill="#111026"/>
+            <rect x="55" y="148" width="250" height="10" fill="#111026"/>
+            <rect x="124" y="26" width="2" height="256" fill="#ffffff" opacity=".06"/>
+            <rect x="188" y="26" width="2" height="256" fill="#ffffff" opacity=".05"/>
+            <rect x="38" y="280" width="284" height="18" rx="6" fill="#090919"/>
+            <rect x="50" y="282" width="260" height="3" rx="1.5" fill="#ffffff" opacity=".17"/>
+            <rect x="27" y="10" width="306" height="9" rx="4.5" fill="#c59255"/>
+            <circle cx="23" cy="14.5" r="8" fill="#e1b16e"/>
+            <circle cx="337" cy="14.5" r="8" fill="#e1b16e"/>
+            <path d="M32 20C64 22 77 39 84 57C94 88 70 166 79 214C83 242 102 267 115 288C68 286 40 248 44 186C47 125 56 79 32 20Z" fill="url(#curtainLeft)"/>
+            <path d="M328 20C296 22 283 39 276 57C266 88 290 166 281 214C277 242 258 267 245 288C292 286 320 248 316 186C313 125 304 79 328 20Z" fill="url(#curtainRight)"/>
+            <g fill="none" stroke="#edb58e" stroke-width="3" opacity=".15" stroke-linecap="round">
+              <path d="M56 32C77 77 57 138 65 203C69 235 82 259 94 274"/>
+              <path d="M72 30C88 78 70 149 75 204C78 232 89 252 100 266"/>
+              <path d="M304 32C283 77 303 138 295 203C291 235 278 259 266 274"/>
+              <path d="M288 30C272 78 290 149 285 204C282 232 271 252 260 266"/>
+            </g>
+            <g fill="#d5a262">
+              <rect x="84" y="194" width="16" height="9" rx="4.5"/>
+              <rect x="260" y="194" width="16" height="9" rx="4.5"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="wall-clock" aria-hidden="true">
+          <span class="clock-hand clock-hand--hour"></span>
+          <span class="clock-hand clock-hand--minute"></span>
+          <span class="clock-pin"></span>
+        </div>
+
+        <div class="floor-lamp" aria-hidden="true">
+          <span class="lamp-shade"></span>
+          <span class="lamp-pole"></span>
+          <span class="lamp-foot"></span>
+        </div>
+
+        <div class="rug" aria-hidden="true"></div>
+
+        <div class="tv-zone">
+          <div class="tv-aura" aria-hidden="true"></div>
+          <button class="tv-set" id="tvButton" type="button" aria-label="Включить телевизор" aria-pressed="false" aria-keyshortcuts="Space">
+            <span class="tv-antenna tv-antenna--left" aria-hidden="true"></span>
+            <span class="tv-antenna tv-antenna--right" aria-hidden="true"></span>
+            <span class="tv-shell">
+              <span class="tv-bezel">
+                <span class="tv-screen">
+                  <span class="shows">
+                    <span class="show show--serial" data-show="serial">
+                      <span class="serial-moon"></span>
+                      <span class="serial-city"></span>
+                      <span class="serial-title">ТЕНИ<br>НА ЛЕСТНИЦЕ</span>
+                      <span class="sil sil--a"><i class="sil-head"></i><i class="sil-body"></i></span>
+                      <span class="sil sil--b"><i class="sil-head"></i><i class="sil-body"></i></span>
+                      <span class="serial-speech">«Я всё знаю, Вика…»</span>
+                      <span class="screen-bug">3 <i>СЕРИАЛ</i></span>
+                      <span class="screen-ticker">НОВАЯ СЕРИЯ · «ТЕНИ НА ЛЕСТНИЦЕ»</span>
+                    </span>
+
+                    <span class="show show--dance" data-show="dance">
+                      <span class="dance-rays"></span>
+                      <span class="dance-string"></span>
+                      <span class="dance-title">ТАНЦЫ</span>
+                      <span class="disco"></span>
+                      <span class="dancer dancer--1"><i class="d-head"></i><i class="d-arm d-arm--l"></i><i class="d-arm d-arm--r"></i><i class="d-body"></i></span>
+                      <span class="dancer dancer--2"><i class="d-head"></i><i class="d-arm d-arm--l"></i><i class="d-arm d-arm--r"></i><i class="d-body"></i></span>
+                      <span class="dancer dancer--3"><i class="d-head"></i><i class="d-arm d-arm--l"></i><i class="d-arm d-arm--r"></i><i class="d-body"></i></span>
+                      <span class="screen-bug">7 <i>ШОУ</i></span>
+                      <span class="screen-ticker screen-ticker--dance">ТАНЦЫ СО ЗВЁЗДАМИ · ОТБОРОЧНЫЙ ТУР</span>
+                    </span>
+
+                    <span class="show show--football" data-show="football">
+                      <span class="football-crowd"></span>
+                      <svg class="pitch" viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          <pattern id="pitchStripes" width="80" height="10" patternUnits="userSpaceOnUse">
+                            <rect width="40" height="10" fill="#1f7a56"/>
+                            <rect x="40" width="40" height="10" fill="#1b6d4e"/>
+                          </pattern>
+                        </defs>
+                        <rect width="400" height="240" fill="url(#pitchStripes)"/>
+                        <g fill="none" stroke="#e8fff2" stroke-opacity=".7" stroke-width="2.4">
+                          <rect x="18" y="14" width="364" height="212"/>
+                          <path d="M18 120H382"/>
+                          <circle cx="200" cy="120" r="34"/>
+                          <rect x="130" y="14" width="140" height="43"/>
+                          <rect x="130" y="183" width="140" height="43"/>
+                          <rect x="164" y="14" width="72" height="17"/>
+                          <rect x="164" y="209" width="72" height="17"/>
+                        </g>
+                        <circle cx="200" cy="120" r="3" fill="#e8fff2" fill-opacity=".8"/>
+                      </svg>
+                      <span class="scoreboard"><span>СПАРТАК</span><b>2 : 1</b><span>ДИНАМО</span><i>89′</i></span>
+                      <span class="pitch-player pitch-player--1">7</span>
+                      <span class="pitch-player pitch-player--2">10</span>
+                      <span class="pitch-player pitch-player--3">4</span>
+                      <span class="pitch-player pitch-player--blue pitch-player--4">9</span>
+                      <span class="pitch-player pitch-player--blue pitch-player--5">11</span>
+                      <span class="pitch-player pitch-player--blue pitch-player--6">3</span>
+                      <span class="football-ball"></span>
+                      <span class="screen-bug">12 <i>СПОРТ</i></span>
+                      <span class="screen-ticker screen-ticker--football">МАТЧ ДНЯ · ВТОРОЙ ТАЙМ · У САМИХ ВОРОТ</span>
+                    </span>
+
+                    <span class="show show--cooking" data-show="cooking">
+                      <span class="kitchen-tile"></span>
+                      <span class="kitchen-title">КУХНЯ<br><i>на ночь</i></span>
+                      <span class="kitchen-garnish"><i></i><i></i><i></i><i></i></span>
+                      <span class="steam steam--1"></span>
+                      <span class="steam steam--2"></span>
+                      <span class="steam steam--3"></span>
+                      <span class="pot">
+                        <i class="pot-handle pot-handle--l"></i>
+                        <i class="pot-handle pot-handle--r"></i>
+                        <i class="pot-body"><b>СУП<br>ДНЯ</b></i>
+                        <i class="pot-lid"></i>
+                        <i class="pot-knob"></i>
+                      </span>
+                      <span class="screen-bug">1 <i>ЕДА</i></span>
+                      <span class="screen-ticker screen-ticker--cooking">«КУХНЯ НА НОЧЬ» · СЕГОДНЯ ГОТОВИМ БОРЩ</span>
+                    </span>
+
+                    <span class="show show--news" data-show="news">
+                      <span class="news-grid"></span>
+                      <span class="news-stripe"></span>
+                      <span class="news-globe"></span>
+                      <span class="news-logo">НОВОСТИ</span>
+                      <span class="news-clock">23:00</span>
+                      <span class="anchor">
+                        <i class="anchor-body"></i>
+                        <i class="anchor-shirt"></i>
+                        <i class="anchor-neck"></i>
+                        <i class="anchor-head"></i>
+                        <i class="anchor-hair"></i>
+                        <i class="anchor-lens anchor-lens--l"></i>
+                        <i class="anchor-lens anchor-lens--r"></i>
+                        <i class="anchor-mouth"></i>
+                      </span>
+                      <span class="news-desk"><i>ПРЯМОЙ ЭФИР</i></span>
+                      <span class="screen-ticker screen-ticker--news">СОСЕДИ ЕЩЁ НЕ СПЯТ · В ПОДЪЕЗДЕ ТИХО</span>
+                    </span>
+                  </span>
+                  <span class="tv-off"><span class="tv-standby">нажми, чтобы включить</span></span>
+                  <span class="tv-scanlines" aria-hidden="true"></span>
+                  <span class="tv-glare" aria-hidden="true"></span>
+                </span>
+              </span>
+              <span class="tv-brand">ВОЛНА</span>
+              <span class="tv-clock">23:07</span>
+              <span class="tv-led" aria-hidden="true"></span>
+            </span>
+          </button>
+
+          <div class="tv-stand" aria-hidden="true">
+            <span class="stand-top"></span>
+            <span class="stand-body">
+              <span class="stand-door stand-door--left"></span>
+              <span class="stand-door stand-door--right"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="door-zone" id="doorZone">
+          <div class="door-badge" id="doorBadge" data-state="quiet" aria-live="polite">
+            <span class="door-badge-dot"></span>
+            <span id="doorText">У двери тихо</span>
+            <i class="door-timer" id="doorTimer"></i>
+          </div>
+          <span class="knock knock--a" aria-hidden="true">ТУК!</span>
+          <span class="knock knock--b" aria-hidden="true">ТУК-ТУК!</span>
+          <div class="door-spill" aria-hidden="true"></div>
+          <div class="door-frame">
+            <div class="door-frame-inner">
+              <div class="door-leaf">
+                <span class="door-panel door-panel--top"></span>
+                <span class="door-panel door-panel--bottom"></span>
+                <span class="door-plate">13</span>
+                <span class="door-peephole"><i class="peeper-eye"></i></span>
+                <span class="door-handle"></span>
+              </div>
+              <div class="door-underlight"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+        <div class="couch-zone" aria-hidden="true">
+          <svg class="couch-svg" viewBox="0 0 760 310" role="img" aria-label="Ты сидишь на диване с пультом, рядом дремлет кот">
+            <defs>
+              <linearGradient id="sofaBack" x1="380" y1="125" x2="380" y2="306" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#427f90"/>
+                <stop offset=".42" stop-color="#2c5f78"/>
+                <stop offset="1" stop-color="#193852"/>
+              </linearGradient>
+              <linearGradient id="sofaArm" x1="80" y1="154" x2="80" y2="306" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#356b81"/>
+                <stop offset="1" stop-color="#1b3b57"/>
+              </linearGradient>
+              <linearGradient id="sweater" x1="300" y1="105" x2="360" y2="220" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f3b64f"/>
+                <stop offset=".55" stop-color="#d99538"/>
+                <stop offset="1" stop-color="#b6752b"/>
+              </linearGradient>
+              <linearGradient id="playerHair" x1="330" y1="8" x2="350" y2="103" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6e493c"/>
+                <stop offset=".55" stop-color="#42292a"/>
+                <stop offset="1" stop-color="#281920"/>
+              </linearGradient>
+              <radialGradient id="playerSkin" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(326 59) rotate(60) scale(56 46)">
+                <stop stop-color="#ffd3ad"/>
+                <stop offset=".65" stop-color="#f0b38c"/>
+                <stop offset="1" stop-color="#d99572"/>
+              </radialGradient>
+              <linearGradient id="blanketGrad" x1="525" y1="123" x2="606" y2="282" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ff8d6b"/>
+                <stop offset=".48" stop-color="#e2605d"/>
+                <stop offset="1" stop-color="#ae3c55"/>
+              </linearGradient>
+              <linearGradient id="catFur" x1="42" y1="132" x2="130" y2="190" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f5cb92"/>
+                <stop offset="1" stop-color="#d69a61"/>
+              </linearGradient>
+            </defs>
+
+            <ellipse cx="380" cy="295" rx="352" ry="24" fill="#070611" opacity=".55"/>
+
+            <g class="player-body">
+              <path d="M244 165C244 126 279 107 329 106C378 105 419 117 423 157L430 210H238Z" fill="url(#sweater)"/>
+              <path d="M301 111Q329 131 359 111" fill="none" stroke="#a76625" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+              <path d="M283 130C279 152 279 175 283 200" fill="none" stroke="#a76624" stroke-width="3" opacity=".32"/>
+              <path d="M382 131C386 152 386 178 381 200" fill="none" stroke="#a76624" stroke-width="3" opacity=".28"/>
+
+              <g class="arm-group">
+                <path d="M391 154C420 148 449 133 463 113L486 129C470 153 442 169 411 183Z" fill="#d99638"/>
+                <path d="M454 111L480 128L490 113L466 96Z" fill="#f1c26e"/>
+                <rect x="476" y="62" width="22" height="56" rx="6" transform="rotate(24 487 90)" fill="#1a1829"/>
+                <circle cx="483" cy="74" r="4.5" fill="#ff5d6b"/>
+                <circle cx="489" cy="85" r="2.7" fill="#99a2be"/>
+                <circle cx="494" cy="94" r="2.7" fill="#99a2be"/>
+                <circle cx="500" cy="102" r="2.7" fill="#99a2be"/>
+                <path d="M470 111C478 104 484 103 492 109C496 118 486 128 476 126C468 124 466 117 470 111Z" fill="url(#playerSkin)"/>
+              </g>
+
+              <g class="head-group">
+                <rect x="315" y="96" width="30" height="30" rx="12" fill="#d99571"/>
+                <ellipse cx="331" cy="62" rx="47" ry="52" fill="url(#playerSkin)"/>
+                <ellipse cx="379" cy="69" rx="10" ry="15" fill="#e4a47e"/>
+                <path d="M370 70Q379 77 370 83" fill="none" stroke="#b87a5d" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+                <path d="M285 66C281 25 310 4 339 6C375 7 394 31 387 65C383 81 373 95 356 103C342 93 337 84 324 82C311 80 302 87 295 100C289 89 286 78 285 66Z" fill="url(#playerHair)"/>
+                <path d="M297 49C309 23 341 17 365 25" fill="none" stroke="#9a6a4e" stroke-width="4" stroke-linecap="round" opacity=".48"/>
+                <path d="M310 66C319 48 344 39 362 46" fill="none" stroke="#774c3b" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+                <path d="M301 84C305 74 311 66 321 63" fill="none" stroke="#6b4336" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+                <path d="M367 93C375 86 379 78 380 71" fill="none" stroke="#2a1a23" stroke-width="5" stroke-linecap="round"/>
+              </g>
+
+              <g transform="translate(398 2)">
+                <g class="alarm-mark">
+                  <circle cx="0" cy="0" r="20" fill="#ff5d67"/>
+                  <rect x="-3.5" y="-12" width="7" height="15" rx="3.5" fill="#fff7ee"/>
+                  <circle cx="0" cy="9" r="4" fill="#fff7ee"/>
+                </g>
+              </g>
+              <path class="sweat-drop" d="M390 42C382 53 381 61 388 65C396 65 398 56 390 42Z" fill="#92d9ff"/>
+            </g>
+
+            <rect x="48" y="127" width="664" height="178" rx="62" fill="url(#sofaBack)"/>
+            <path d="M92 154C230 129 526 128 670 155" fill="none" stroke="#80b5c2" stroke-width="5" stroke-linecap="round" opacity=".33"/>
+            <path d="M255 149C237 187 238 246 255 288M505 149C523 188 522 246 504 288" fill="none" stroke="#15344d" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+            <g fill="#15344d" opacity=".42">
+              <circle cx="254" cy="186" r="5"/>
+              <circle cx="255" cy="228" r="5"/>
+              <circle cx="505" cy="186" r="5"/>
+              <circle cx="504" cy="228" r="5"/>
+            </g>
+
+            <rect x="19" y="154" width="120" height="152" rx="58" fill="url(#sofaArm)"/>
+            <rect x="621" y="153" width="120" height="155" rx="58" fill="url(#sofaArm)"/>
+            <path d="M48 169C69 163 92 163 111 170" stroke="#80b5c2" stroke-width="5" stroke-linecap="round" opacity=".28" fill="none"/>
+            <path d="M651 167C670 162 694 163 714 169" stroke="#80b5c2" stroke-width="5" stroke-linecap="round" opacity=".28" fill="none"/>
+
+            <g class="blanket">
+              <path d="M504 126C544 119 586 124 619 142C626 178 623 231 606 282C575 286 548 264 538 241C555 224 538 191 520 169C506 154 500 140 504 126Z" fill="url(#blanketGrad)"/>
+              <path d="M508 143C548 137 577 144 604 155" stroke="#ffd5a9" stroke-width="7" fill="none" opacity=".42" stroke-linecap="round"/>
+              <path d="M526 171C552 168 583 178 608 189" stroke="#ffd5a9" stroke-width="7" fill="none" opacity=".32" stroke-linecap="round"/>
+              <path d="M548 219C567 224 590 232 613 245" stroke="#ffd5a9" stroke-width="6" fill="none" opacity=".28" stroke-linecap="round"/>
+              <path d="M555 240C538 235 531 219 537 207" stroke="#96354a" stroke-width="5" fill="none" opacity=".32" stroke-linecap="round"/>
+            </g>
+
+            <g class="cat">
+              <ellipse cx="104" cy="163" rx="52" ry="27" fill="url(#catFur)"/>
+              <circle cx="68" cy="160" r="26" fill="url(#catFur)"/>
+              <path d="M48 148L49 126L67 138Z" fill="#d79b61"/>
+              <path d="M74 136L89 123L91 146Z" fill="#d79b61"/>
+              <path d="M54 140L55 131L63 137Z" fill="#f5c5b1"/>
+              <path d="M80 140L86 132L88 141Z" fill="#f5c5b1"/>
+              <path d="M59 157Q65 162 71 157M83 157Q89 162 95 157" stroke="#4e3033" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M76 166Q77 170 72 171" stroke="#875548" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <path d="M111 141Q112 157 116 170M130 143Q131 160 134 175" stroke="#b77849" stroke-width="6" fill="none" opacity=".7" stroke-linecap="round"/>
+              <path d="M149 178C170 170 177 186 160 197C152 201 146 196 140 192" stroke="#dfa368" stroke-width="13" fill="none" stroke-linecap="round"/>
+              <path d="M30 175C17 179 18 194 36 190C42 187 43 179 38 174" stroke="#dfa368" stroke-width="13" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="room-vignette" aria-hidden="true"></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <footer class="controlbar">
+      <div class="caption" id="caption" data-tone="idle" aria-live="polite">
+        <span class="caption-dot" aria-hidden="true"></span>
+        <span id="captionText">Нажми «Начать вечер» — и не шуми.</span>
+      </div>
+      <button class="remote" id="remoteButton" type="button" aria-label="Включить телевизор" aria-keyshortcuts="Space">
+        <span class="remote-power" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M7.2 6.6a7.2 7.2 0 1 0 9.6 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="remote-copy">
+          <span class="remote-kicker" id="remoteKicker">ПРОБЕЛ ИЛИ КЛИК</span>
+          <span class="remote-label" id="remoteLabel">Включить телевизор</span>
+        </span>
+        <kbd>ПРОБЕЛ</kbd>
+      </button>
+    </footer>
+
+    <section class="overlay overlay--menu is-open" id="menuOverlay" role="dialog" aria-modal="true" aria-labelledby="menuTitle" aria-hidden="false">
+      <div class="menu-card">
+        <span class="menu-sticker" aria-hidden="true">режим:<br>тихий час</span>
+        <div class="menu-main">
+          <p class="eyebrow"><span class="live-dot"></span> вечерний эфир · квартира № 13</p>
+          <h1 class="hero-title" id="menuTitle">ТИШЕ,<br><span>СОСЕДИ!</span></h1>
+          <p class="menu-lead">Ты на диване, телевизор — твой. Но соседи за стеной не дремлют: шум растёт, а их терпение — нет. Смотри в оба и вовремя жми на «выкл».</p>
+          <div class="menu-meta">
+            <span><b>5</b> визитов</span>
+            <span><b>5</b> каналов</span>
+            <span><b>1</b> жалоба — и вечер заново</span>
+          </div>
+        </div>
+        <div class="menu-side">
+          <p class="how-title">Как выжить вечером</p>
+          <ol class="steps">
+            <li class="step">
+              <span class="step-num">01</span>
+              <div><b>Включи телевизор</b><p>Пробелом, кликом по экрану или кнопкой пульта.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num">02</span>
+              <div><b>Следи за шумом</b><p>Он растёт, пока ТВ работает. Терпение соседей — примерно от 2 до 7 секунд.</p></div>
+            </li>
+            <li class="step">
+              <span class="step-num">03</span>
+              <div><b>Успей выключить</b><p>Шкала заполнилась — соседи уже у двери. Не дай им увидеть работающий телевизор!</p></div>
+            </li>
+          </ol>
+          <button class="btn btn--primary btn--start" id="startButton" type="button" data-primary>
+            <span>Начать вечер</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="menu-best"><span>Лучший счёт</span><b id="menuBest">—</b></p>
+        </div>
+      </div>
+      <p class="menu-foot">Пробел — вкл/выкл ТВ · P — пауза · M — звук</p>
+    </section>
+
+    <section class="overlay overlay--modal overlay--pause" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true" inert>
+      <div class="modal-card pause-card">
+        <span class="pause-icon" aria-hidden="true"><i></i><i></i></span>
+        <p class="eyebrow eyebrow--center">перерыв на рекламу</p>
+        <h2 id="pauseTitle">Пауза.</h2>
+        <p class="modal-lead">Соседи тоже замерли. Но ненадолго — вечер ждёт продолжения.</p>
+        <div class="modal-actions modal-actions--stack">
+          <button class="btn btn--primary" id="resumeButton" type="button" data-primary>Продолжить <kbd>Esc</kbd></button>
+          <button class="btn btn--ghost" id="restartButton" type="button">Начать вечер заново</button>
+          <button class="btn btn--text" id="pauseMenuButton" type="button">Выйти в меню</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="overlay overlay--caught" id="caughtOverlay" role="dialog" aria-modal="true" aria-labelledby="caughtTitle" aria-hidden="true" inert>
+      <article class="complaint">
+        <div class="complaint-head"><span>Входящая жалоба</span><b id="complaintNumber">№ 417</b></div>
+        <div class="complaint-body">
+          <span class="complaint-stamp" aria-hidden="true">Застукали!</span>
+          <p class="complaint-kicker">Соседи всё видели</p>
+          <h2 id="caughtTitle">Вечер сорван.</h2>
+          <p class="complaint-text" id="complaintText">«Я всё видела: телевизор горел, как маяк!»</p>
+          <p class="complaint-author" id="complaintAuthor">— Зинаида Петровна, кв. 14</p>
+          <div class="complaint-stats">
+            <span>Визит <b id="caughtVisit">1 из 5</b></span>
+            <span>Счёт сгорел <b id="caughtScore">0</b></span>
+          </div>
+        </div>
+        <div class="complaint-actions">
+          <button class="btn btn--dark" id="retryButton" type="button" data-primary>Переиграть вечер <span aria-hidden="true">↻</span></button>
+          <button class="btn btn--ghost-dark" id="caughtMenuButton" type="button">В меню</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="overlay overlay--win" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-hidden="true" inert>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="win-card">
+        <p class="eyebrow eyebrow--center"><span class="live-dot live-dot--mint"></span> 23:58 · в квартире тихо</p>
+        <span class="win-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M15 42c5 6 12 10 20 10 8 0 15-4 20-10" stroke="#24162e" stroke-width="5" stroke-linecap="round"/>
+            <path d="m22 44 6 6m14-6-6 6" stroke="#24162e" stroke-width="5" stroke-linecap="round"/>
+            <path d="M32 8v8m17-4-4 7M15 12l4 7" stroke="#24162e" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+          </svg>
+        </span>
+        <h2 class="win-title" id="winTitle">ВЕЧЕР<br><span>СПАСЁН!</span></h2>
+        <p class="win-lead">Пять визитов — и ни одной жалобы. Соседи уснули, а ты наконец досмотрел любимый канал.</p>
+        <div class="win-stats">
+          <div><span>Визитов пережито</span><b>5 / 5</b></div>
+          <div><span>Счёт за вечер</span><b id="winScore">0</b></div>
+          <div><span id="winBestLabel">Лучший счёт</span><b id="winBest">0</b></div>
+        </div>
+        <div class="win-actions">
+          <button class="btn btn--primary" id="playAgainButton" type="button" data-primary>Ещё вечер <span aria-hidden="true">↻</span></button>
+          <button class="btn btn--ghost" id="winMenuButton" type="button">В меню</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="sr-only" id="announcer" aria-live="assertive" aria-atomic="true"></div>
+  </div>
+
+  <noscript>Для игры нужен JavaScript — включите его в браузере.</noscript>
+  <script src="game.js"></script>
+</body>
+</html>

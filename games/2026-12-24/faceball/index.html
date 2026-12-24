@@ -1,0 +1,21 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FaceBall — держи мяч!</title>
+<style>
+*{box-sizing:border-box}body{margin:0;user-select:none;font:17px/1.45 system-ui;background:#081827;color:white}
+canvas,main{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{display:grid;place-items:center;background:linear-gradient(180deg,#13163166,#16143899);overflow:auto}
+main[hidden]{display:none}
+article{width:min(90vw,450px);padding:24px;text-align:center;border-radius:30px;background:#131732ec;border:2px solid #a9eaff59;box-shadow:0 10px 0 #0f1030}
+h1{font:1000 italic clamp(40px,10vw,76px)/1 Arial;margin:12px 0;letter-spacing:-.07em;color:#d7ff70;text-shadow:0 4px #339c93}
+p{margin:12px auto 22px}button{border:0;border-radius:14px;background:#d7ff70;color:#17233c;font:800 18px system-ui;padding:14px 28px;cursor:pointer}
+header{position:fixed;display:flex;justify-content:space-between;align-items:center;top:0;width:100%;padding:12px;font-weight:800;pointer-events:none}
+#pause{pointer-events:auto;font-size:15px;padding:10px 16px}#hp{color:#ff849c;letter-spacing:3px}#record{color:#68e0db;font-weight:bold}
+@media(max-height:450px){article{padding:12px;font-size:15px}h1{font-size:42px}}
+</style></head><body><canvas id="field"></canvas>
+<header><span id="hp">♥♥♥</span><span id="score">Счёт 0</span><button id="pause">Пауза</button></header>
+<main id="menu"><article>
+<div id="record"></div><h1 id="title">FaceBall</h1>
+<p>Подбрасывай мяч ладонью. Веди пальцем или мышью по полю, чтобы поймать его. Можно играть и стрелками. Три промаха завершают раунд.</p>
+<button id="start">Играть</button></article></main>
+<script src="game.js"></script></body></html>

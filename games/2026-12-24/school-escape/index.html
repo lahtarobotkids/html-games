@@ -1,0 +1,3826 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#07151d">
+  <meta name="description" content="Побег из школы — браузерная аркада: три этажа, учителя, шкафчики, бумажные шарики и ключи от выходов.">
+  <title>Побег из школы — браузерная аркада</title>
+  <style>
+:root {
+  --bg: #06151c;
+  --bg-deep: #031016;
+  --panel: #0b222b;
+  --panel-2: #102e38;
+  --ink: #08141a;
+  --cream: #f7f0dd;
+  --muted: #95adb0;
+  --faint: rgba(193, 225, 223, 0.14);
+  --mint: #84f2c4;
+  --mint-dark: #2a8877;
+  --yellow: #ffd166;
+  --orange: #ffad5c;
+  --coral: #ff6b7f;
+  --pink: #ff8fb7;
+  --blue: #68cfff;
+  --violet: #b4a5ff;
+  --display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg-deep); }
+body {
+  position: fixed; inset: 0;
+  color: var(--cream);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; }
+button, kbd { -webkit-user-select: none; user-select: none; }
+button:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+#app { position: absolute; inset: 0; overflow: hidden; background: var(--bg-deep); }
+#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+body[data-state="playing"] #game { cursor: none; }
+body.is-touch #game { cursor: default; }
+
+#detectVignette {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(255, 170, 90, 0.6) 118%);
+  transition: opacity 0.12s linear;
+}
+#dangerFlash {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 60, 85, 0.05) 20%, rgba(255, 55, 85, 0.74) 118%);
+}
+#hideFx {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  transition: opacity 0.2s ease;
+  background: linear-gradient(180deg, rgba(3, 12, 17, 0.92) 0%, rgba(3, 12, 17, 0.2) 23%, rgba(3, 12, 17, 0.24) 75%, rgba(3, 12, 17, 0.93) 100%);
+}
+#hideFx::before {
+  content: ""; position: absolute; inset: 46px 0;
+  background: repeating-linear-gradient(180deg, rgba(2, 10, 14, 0.88) 0 13px, rgba(9, 28, 33, 0.42) 13px 24px, rgba(4, 15, 19, 0.12) 24px 26px, rgba(8, 26, 32, 0.52) 26px 44px);
+}
+#hideFx.is-visible { opacity: 1; }
+#scanlines {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0.45;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 4px);
+  mix-blend-mode: soft-light;
+}
+
+kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 10px; font-weight: 600; line-height: 1;
+  letter-spacing: 0.06em; color: #e7f2ee; white-space: nowrap;
+  padding: 4px 7px; border: 1px solid rgba(188, 224, 221, 0.26); border-bottom-width: 2px;
+  border-radius: 4px; background: rgba(220, 244, 238, 0.07);
+}
+
+/* ─────────────── HUD ─────────────── */
+.hud {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  opacity: 0; transition: opacity 0.25s ease;
+}
+.hud.is-visible { opacity: 1; }
+.hud-top {
+  position: absolute; left: 0; right: 0; top: 0;
+  padding: clamp(12px, 1.6vw, 20px) clamp(14px, 2.2vw, 28px) clamp(28px, 3.2vw, 44px);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  background: linear-gradient(180deg, rgba(4, 16, 22, 0.975) 0%, rgba(4, 16, 22, 0.9) 54%, rgba(4, 16, 22, 0) 100%);
+}
+.hud-brand { display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; min-width: 150px; }
+.hud-kicker {
+  font-family: var(--display); font-size: 10px; font-weight: 600; letter-spacing: 0.19em;
+  text-transform: uppercase; color: var(--mint);
+}
+.hud-level {
+  font-family: var(--display); font-size: clamp(19px, 2vw, 25px); font-weight: 700; line-height: 1;
+  letter-spacing: 0.02em; color: var(--cream);
+}
+.hud-task {
+  position: absolute; left: 50%; top: clamp(12px, 1.6vw, 20px); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; min-width: 280px; max-width: min(430px, 37vw);
+  padding: 7px 14px 7px 9px; background: rgba(7, 23, 30, 0.76);
+  border: 1px solid rgba(255, 209, 102, 0.22); border-radius: 8px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.task-icon {
+  width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 7px; color: var(--yellow); border: 1px solid rgba(255, 209, 102, 0.26);
+  background: rgba(255, 209, 102, 0.13);
+}
+.task-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.task-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hud-caption {
+  display: block; font-family: var(--display); font-size: 9px; font-weight: 600;
+  letter-spacing: 0.17em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
+#hudObjective { font-size: 13px; font-weight: 600; line-height: 1.25; color: #f3f7ef; }
+.hud-task.is-done { border-color: rgba(132, 242, 196, 0.4); background: rgba(8, 34, 38, 0.82); }
+.hud-task.is-done .task-icon { color: var(--mint); background: rgba(132, 242, 196, 0.16); border-color: rgba(132, 242, 196, 0.3); }
+.hud-task.is-done .task-icon svg { display: none; }
+.hud-task.is-done .task-icon::before { content: "→"; font-family: var(--display); font-size: 22px; line-height: 1; font-weight: 700; }
+.hud-right { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 24px); margin-left: auto; flex: 0 0 auto; }
+.hud-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
+.hud-stat strong {
+  font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1; letter-spacing: 0.03em;
+  color: var(--cream); font-variant-numeric: tabular-nums;
+}
+.hud-lives .lives { display: flex; align-items: center; gap: 4px; height: 21px; }
+.life-icon {
+  width: 18px; height: 18px; display: block; fill: var(--coral);
+  filter: drop-shadow(0 0 6px rgba(255, 107, 127, 0.35));
+  transition: transform 0.2s ease, fill 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+}
+.life-icon.is-lost { fill: rgba(215, 240, 236, 0.1); filter: none; transform: scale(0.8); }
+.hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+.icon-btn {
+  width: 38px; height: 38px; display: grid; place-items: center; padding: 0;
+  border: 1px solid rgba(185, 220, 219, 0.18); border-radius: 7px;
+  background: rgba(7, 23, 30, 0.64); color: #dcebe6; cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.16s;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.icon-btn:hover { background: rgba(21, 50, 57, 0.94); border-color: rgba(132, 242, 196, 0.45); color: #fff; transform: translateY(-1px); }
+.icon-btn:active { transform: translateY(0); }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .icon-off { display: none; }
+.sound-btn.is-muted .icon-on { display: none; }
+.sound-btn.is-muted .icon-off { display: block; }
+.sound-btn.is-muted { color: #81999e; }
+.hud-bottom {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 16px 11px;
+  display: flex; justify-content: center; align-items: flex-end; pointer-events: none;
+  background: linear-gradient(0deg, rgba(4, 16, 22, 0.96) 0%, rgba(4, 16, 22, 0.72) 48%, rgba(4, 16, 22, 0) 100%);
+}
+.controls-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; font-size: 11px; color: #90a8ac; }
+.ctrl-chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ctrl-chip kbd { padding: 3px 6px; font-size: 9px; }
+.paper-chip .paper-dot {
+  width: 11px; height: 11px; display: inline-block; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffdf4, #cfc7b1 70%);
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18);
+}
+.cool-track { width: 38px; height: 3px; display: inline-block; margin-left: 2px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; overflow: hidden; }
+.cool-track i { display: block; width: 100%; height: 100%; background: var(--yellow); transform-origin: left center; }
+
+/* ─────────────── Prompt, banner, toast ─────────────── */
+.prompt {
+  position: absolute; left: 50%; bottom: 54px; z-index: 8; transform: translate(-50%, 8px);
+  display: flex; align-items: center; gap: 10px; padding: 7px 15px 7px 8px;
+  border: 1px solid rgba(255, 209, 102, 0.36); border-radius: 8px;
+  background: rgba(7, 21, 28, 0.92); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  color: #fbf5e3; font-size: 13px; font-weight: 600; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.prompt.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.prompt kbd { padding: 6px 9px; font-size: 12px; color: #1e1a0e; background: var(--yellow); border-color: #ffe5a4; border-bottom-color: #a27a2e; }
+.prompt.is-warn { border-color: rgba(255, 107, 127, 0.5); }
+.prompt.is-warn kbd { background: var(--coral); border-color: #ffc0ca; border-bottom-color: #923646; color: #25070c; }
+
+.banner {
+  position: absolute; left: 50%; top: 16%; z-index: 7; width: min(780px, 90vw);
+  transform: translate(-50%, -8px); text-align: center; padding: 16px 28px 18px;
+  opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(4, 17, 23, 0.9) 0%, rgba(4, 17, 23, 0.68) 54%, rgba(4, 17, 23, 0) 78%);
+}
+.banner.show { animation: bannerIn 2.35s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes bannerIn {
+  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.985); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(1.01); }
+}
+.banner-kicker {
+  display: block; margin-bottom: 7px; font-family: var(--display); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--mint);
+}
+.banner-title {
+  display: block; font-family: var(--display); font-size: clamp(36px, 5vw, 66px); font-weight: 700;
+  line-height: 0.9; letter-spacing: 0.015em; text-transform: uppercase; color: var(--cream);
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 0 38px rgba(255, 209, 102, 0.18);
+}
+.banner-sub { display: block; max-width: 600px; margin: 8px auto 0; font-size: 13px; line-height: 1.45; color: #c5d6d5; }
+.banner.is-danger .banner-kicker { color: var(--coral); }
+.banner.is-danger .banner-title { color: var(--coral); text-shadow: 0 5px 0 rgba(0, 0, 0, 0.25), 0 0 44px rgba(255, 107, 127, 0.26); }
+.banner.is-danger .banner-sub { color: #f4b8c2; }
+.banner.is-mint .banner-kicker { color: var(--mint); }
+.banner.is-mint .banner-title { color: var(--mint); text-shadow: 0 5px 0 rgba(0, 0, 0, 0.25), 0 0 44px rgba(132, 242, 196, 0.2); }
+
+.toast {
+  position: absolute; left: 50%; bottom: 108px; z-index: 9; transform: translate(-50%, 6px);
+  padding: 8px 14px; border: 1px solid rgba(132, 242, 196, 0.28); border-radius: 6px;
+  background: rgba(5, 17, 22, 0.93); color: #eaf7f0; font-size: 12px; font-weight: 600; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+body.is-touch .toast { bottom: 120px; }
+
+/* ─────────────── Компас цели на сенсорных экранах ─────────────── */
+.goal-compass { display: none; }
+body.is-touch[data-state="playing"] .goal-compass {
+  display: inline-flex; align-items: center; gap: 8px; position: absolute; z-index: 8;
+  left: 14px; top: 112px; padding: 5px 12px 5px 5px; pointer-events: none;
+  border: 1px solid rgba(255, 209, 102, 0.28); border-radius: 999px;
+  background: rgba(4, 20, 26, 0.82);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.compass-arrow {
+  width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+  border-radius: 50%; color: var(--yellow); background: rgba(255, 209, 102, 0.14);
+  transition: transform 0.1s linear, background 0.2s ease, color 0.2s ease;
+}
+.compass-arrow svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
+.compass-copy { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
+.compass-copy small { font-family: var(--display); font-size: 7px; font-weight: 600; letter-spacing: 0.16em; color: var(--muted); }
+.compass-copy strong { font-family: var(--display); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--cream); white-space: nowrap; }
+.goal-compass.is-exit { border-color: rgba(132, 242, 196, 0.34); }
+.goal-compass.is-exit .compass-arrow { color: var(--mint); background: rgba(132, 242, 196, 0.15); }
+.goal-compass.is-exit .compass-copy strong { color: #c6ffe8; }
+
+/* ─────────────── Touch controls ─────────────── */
+.touch-ui { position: absolute; inset: 0; z-index: 9; display: none; pointer-events: none; }
+body.is-touch[data-state="playing"] .touch-ui { display: block; }
+.touch-move-hint {
+  position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; pointer-events: none;
+  font-family: var(--display); font-size: 9px; font-weight: 600; letter-spacing: 0.15em;
+  color: rgba(196, 226, 221, 0.56); transition: opacity 0.35s ease;
+}
+.touch-ui.has-joysticked .touch-move-hint { opacity: 0; }
+.touch-move-ring {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(132, 242, 196, 0.38); box-shadow: inset 0 0 0 7px rgba(132, 242, 196, 0.04);
+}
+.touch-move-ring::after { content: ""; width: 8px; height: 8px; display: block; border-radius: 50%; background: rgba(132, 242, 196, 0.6); }
+.joystick {
+  position: absolute; width: 112px; height: 112px; border-radius: 50%;
+  border: 1px solid rgba(132, 242, 196, 0.4);
+  background: radial-gradient(circle, rgba(132, 242, 196, 0.1), rgba(4, 19, 25, 0.34));
+  box-shadow: inset 0 0 0 10px rgba(132, 242, 196, 0.03), 0 0 30px rgba(0, 0, 0, 0.22);
+  transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.1s ease; pointer-events: none;
+}
+.joystick.is-active { opacity: 1; }
+.joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: 0; border-radius: 50%;
+  border: 1px solid rgba(132, 242, 196, 0.72); background: rgba(132, 242, 196, 0.2);
+  box-shadow: 0 0 22px rgba(132, 242, 196, 0.22); transform: translate(-50%, -50%);
+}
+.touch-actions {
+  position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 9px; pointer-events: none;
+}
+.touch-btn {
+  position: relative; pointer-events: auto; touch-action: none; padding: 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-family: var(--display); font-size: 8px; font-weight: 600; letter-spacing: 0.08em; line-height: 1;
+  border: 1px solid rgba(188, 224, 221, 0.28); background: rgba(7, 23, 30, 0.78); color: #eaf5ef;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s, transform 0.1s;
+  -webkit-user-select: none; user-select: none;
+}
+.touch-btn:active { transform: scale(0.95); }
+.touch-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.touch-btn span { white-space: nowrap; }
+.touch-small { width: 48px; height: 48px; color: #bfe9df; }
+.touch-small.is-on { background: rgba(35, 118, 104, 0.85); border-color: rgba(132, 242, 196, 0.7); color: #fff; }
+.touch-mid { width: 58px; height: 58px; color: #ffe3a0; border-color: rgba(255, 209, 102, 0.4); overflow: hidden; }
+.touch-main {
+  width: 76px; height: 76px; color: #241b08; border-color: #ffe6ab;
+  background: radial-gradient(circle at 38% 28%, #ffe297, #ffc24d 76%);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.36), 0 0 26px rgba(255, 209, 102, 0.16);
+  font-size: 8.5px;
+}
+.touch-main svg { width: 23px; height: 23px; }
+.touch-main:disabled { opacity: 0.34; filter: saturate(0.3); }
+.touch-cool {
+  position: absolute; left: 9px; right: 9px; bottom: 6px; height: 2px; display: block;
+  background: rgba(255, 255, 255, 0.16); border-radius: 2px; overflow: hidden;
+}
+.touch-cool::after { content: ""; display: block; width: 100%; height: 100%; background: var(--yellow); transform-origin: left; transform: scaleX(var(--ready, 1)); }
+.touch-mid.is-cooling { color: #8c9c9d; border-color: rgba(188, 224, 221, 0.2); }
+
+/* ─────────────── Overlays ─────────────── */
+.overlay {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 24px; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0.24s ease; overflow-y: auto; overscroll-behavior: contain;
+}
+.overlay.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+.overlay-center {
+  background: radial-gradient(ellipse at 50% 45%, rgba(9, 30, 38, 0.78), rgba(2, 11, 16, 0.91));
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+}
+
+/* Menu */
+.overlay-menu {
+  align-items: stretch; justify-content: flex-start; padding: 0; overflow-y: auto;
+  background:
+    linear-gradient(90deg, rgba(4, 14, 20, 0.98) 0%, rgba(4, 14, 20, 0.94) 28%, rgba(4, 14, 20, 0.72) 46%, rgba(4, 14, 20, 0.12) 72%, rgba(4, 14, 20, 0.24) 100%);
+}
+.menu-inner {
+  position: relative; width: 100%; max-width: 1600px; min-height: 100%; margin: 0 auto;
+  padding: clamp(24px, 4.2vw, 68px); display: flex; flex-direction: column; justify-content: center;
+}
+.menu-copy { position: relative; z-index: 2; width: min(770px, 100%); }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0;
+  font-family: var(--display); font-size: 11px; font-weight: 600; letter-spacing: 0.19em;
+  text-transform: uppercase; color: var(--mint); line-height: 1.4;
+}
+.eyebrow::before { content: ""; width: 24px; height: 1px; flex: 0 0 auto; background: currentColor; opacity: 0.7; }
+.eyebrow-dot { display: none; }
+.eyebrow-center { justify-content: center; }
+.eyebrow-center::after { content: ""; width: 24px; height: 1px; flex: 0 0 auto; background: currentColor; opacity: 0.7; }
+
+.logo {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  margin: clamp(12px, 2.2vh, 22px) 0 clamp(14px, 2.5vh, 26px) -0.055em;
+  font-family: var(--display); font-weight: 700; font-size: clamp(76px, 11.2vw, 170px);
+  line-height: 0.78; letter-spacing: -0.045em; text-transform: uppercase; color: var(--cream);
+  text-shadow: 0 5px 0 rgba(0, 0, 0, 0.26);
+}
+.logo-line { display: block; white-space: nowrap; }
+.logo-line-two { color: var(--yellow); text-shadow: 0 5px 0 rgba(0, 0, 0, 0.26), 0 0 50px rgba(255, 209, 102, 0.11); }
+.logo-iz {
+  display: inline-block; margin-right: 0.1em; font-size: 0.4em; line-height: 1; vertical-align: 0.58em;
+  letter-spacing: 0.02em; color: var(--mint); border-bottom: 4px solid currentColor;
+  padding-bottom: 0.07em; transform: rotate(-3deg); text-shadow: none;
+}
+.menu-lead {
+  max-width: 560px; margin: 0 0 clamp(18px, 3vh, 30px);
+  font-size: clamp(15px, 1.3vw, 19px); line-height: 1.6; color: #b9cdd0;
+}
+.menu-cta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 26px; margin-bottom: clamp(18px, 2.8vh, 30px); }
+.menu-progress { display: flex; flex-direction: column; gap: 4px; padding-left: 24px; border-left: 1px solid rgba(188, 224, 221, 0.16); }
+.menu-progress span { font-family: var(--display); font-size: 9px; font-weight: 600; letter-spacing: 0.16em; color: var(--muted); }
+.menu-progress strong { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: 0.03em; color: var(--cream); }
+
+.btn {
+  appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  border: 1px solid transparent; cursor: pointer; font-family: var(--display); font-weight: 700;
+  letter-spacing: 0.085em; text-transform: uppercase; text-align: center;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, color 0.15s ease;
+  -webkit-user-select: none; user-select: none;
+}
+.btn-primary {
+  padding: 18px 27px; font-size: 15px; color: #211a0d;
+  background: linear-gradient(112deg, #ffd166 0%, #ffdf8e 100%);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.3));
+}
+.btn-primary:hover { background: linear-gradient(112deg, #ffe08a 0%, #ffedbb 100%); transform: translateY(-2px); filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.24)) drop-shadow(0 0 22px rgba(255, 209, 102, 0.24)); }
+.btn-primary:active { transform: translateY(1px); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); }
+.btn-primary svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.18s ease; }
+.btn-primary:hover svg { transform: translateX(4px); }
+.btn-secondary {
+  padding: 15px 22px; font-size: 12px; color: #e9fff6; background: rgba(132, 242, 196, 0.07);
+  border-color: rgba(132, 242, 196, 0.32);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+.btn-secondary:hover { background: rgba(132, 242, 196, 0.14); border-color: rgba(132, 242, 196, 0.65); transform: translateY(-1px); }
+.btn-ghost { padding: 11px 18px; font-size: 11px; color: var(--muted); background: transparent; letter-spacing: 0.12em; }
+.btn-ghost:hover { color: var(--cream); }
+
+.floor-picker { width: min(700px, 100%); margin-bottom: clamp(14px, 2.2vh, 26px); }
+.floor-picker-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px;
+  font-family: var(--display); font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--muted);
+}
+.floor-picker-head span:last-child { color: var(--mint); letter-spacing: 0.09em; }
+.floor-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.floor-card {
+  --fc: var(--mint);
+  appearance: none; -webkit-appearance: none; position: relative; min-height: 88px; padding: 11px 13px 10px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; overflow: hidden; text-align: left; cursor: pointer;
+  border: 1px solid rgba(166, 214, 214, 0.16); border-radius: 8px;
+  background: rgba(13, 37, 46, 0.7); color: var(--cream);
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+.floor-card::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: linear-gradient(90deg, var(--fc), transparent 85%); opacity: 0.7; }
+.floor-card:hover:not(:disabled) { background: rgba(22, 49, 57, 0.9); border-color: rgba(255, 209, 102, 0.55); transform: translateY(-2px); }
+.floor-card:active:not(:disabled) { transform: translateY(0); }
+.floor-card:disabled { opacity: 0.42; cursor: not-allowed; filter: saturate(0.5); }
+.fc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--display); font-size: 9px; font-weight: 600; letter-spacing: 0.15em; color: var(--fc); text-transform: uppercase; }
+.fc-state { margin-left: auto; }
+.floor-card strong { display: block; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.05; letter-spacing: 0.02em; color: var(--cream); }
+.floor-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 1.3; color: var(--muted); }
+.fc-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 5px; font-family: var(--display); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #c9dbd8; }
+.fc-best { color: var(--yellow); letter-spacing: 0.06em; }
+.floor-card:disabled .fc-best { color: var(--muted); }
+
+.controls-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px; width: min(720px, 100%);
+  margin-top: 2px; padding-top: 16px; border-top: 1px solid rgba(188, 224, 221, 0.13);
+}
+.control { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.control em { font-style: normal; }
+.controls-touch { display: none; }
+body.is-touch .controls-desktop { display: none !important; }
+body.is-touch .controls-touch { display: flex; }
+
+.menu-footnote {
+  position: absolute; right: clamp(20px, 4vw, 64px); bottom: clamp(18px, 3.4vh, 34px);
+  display: flex; gap: 0; align-items: center; font-family: var(--display); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.15em; text-transform: uppercase; color: rgba(223, 240, 235, 0.46);
+}
+.menu-footnote span + span::before { content: "·"; margin: 0 12px; color: rgba(223, 240, 235, 0.32); }
+.scene-caption {
+  position: absolute; right: clamp(20px, 4vw, 64px); top: clamp(22px, 4vw, 58px);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right;
+  font-family: var(--display); font-size: 10px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase;
+  color: rgba(223, 240, 235, 0.48);
+}
+.scene-status { display: inline-flex; align-items: center; gap: 7px; color: rgba(132, 242, 196, 0.66); }
+.scene-status i { width: 6px; height: 6px; display: block; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); animation: blink 2.1s ease-in-out infinite; }
+@keyframes blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+.modal-card {
+  position: relative; width: min(620px, 100%); margin: auto; padding: clamp(24px, 4vw, 44px);
+  border: 1px solid rgba(190, 223, 220, 0.16); border-radius: 14px; text-align: center;
+  background: linear-gradient(160deg, rgba(18, 46, 55, 0.985), rgba(7, 24, 32, 0.985));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.modal-card::before { content: ""; position: absolute; left: 26px; right: 26px; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--yellow), transparent); opacity: 0.72; }
+.modal-card h2 {
+  margin: 11px 0 13px; font-family: var(--display); font-size: clamp(36px, 5vw, 58px); font-weight: 700;
+  line-height: 0.93; letter-spacing: -0.015em; text-transform: uppercase; color: var(--cream);
+}
+.modal-sub { max-width: 490px; margin: 0 auto; font-size: 14px; line-height: 1.62; color: var(--muted); }
+.modal-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 26px; }
+.modal-actions .btn { width: 100%; }
+.pause-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; margin: 24px 0 4px; text-align: left; }
+.pause-controls div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pause-controls kbd { flex: 0 0 auto; }
+.pause-controls span { font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+.complete-card { width: min(660px, 100%); }
+.complete-grade-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 22px 0 14px; }
+.grade-stamp {
+  flex: 0 0 auto; width: 114px; height: 114px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 3px solid var(--yellow); border-radius: 50%; color: var(--yellow); background: rgba(255, 209, 102, 0.06);
+  box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.08); transform: rotate(-7deg);
+}
+.grade-stamp span { width: 74px; font-family: var(--display); font-size: 8px; font-weight: 600; line-height: 1.3; letter-spacing: 0.12em; text-align: center; }
+.grade-stamp strong { margin-top: 1px; font-family: var(--display); font-size: 50px; font-weight: 700; line-height: 1; }
+.complete-stats, .gameover-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.complete-stats { flex: 1; }
+.complete-stats div, .gameover-facts div {
+  display: flex; flex-direction: column; gap: 5px; padding: 12px 8px; border: 1px solid rgba(185, 220, 219, 0.1);
+  border-radius: 8px; background: rgba(3, 14, 20, 0.42);
+}
+.complete-stats span, .gameover-facts span { font-family: var(--display); font-size: 9px; font-weight: 600; letter-spacing: 0.13em; color: var(--muted); }
+.complete-stats strong, .gameover-facts strong { font-family: var(--display); font-size: 23px; font-weight: 600; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; }
+.complete-best { margin: 12px 0 0; font-family: var(--display); font-size: 10px; font-weight: 600; letter-spacing: 0.13em; color: var(--muted); text-transform: uppercase; }
+.complete-best strong { margin-left: 5px; font-size: 13px; color: var(--mint); }
+.complete-best.is-record strong { color: var(--yellow); }
+.gameover-card h2 { color: #ffd7de; }
+.gameover-card::before { background: linear-gradient(90deg, transparent, var(--coral), transparent); }
+.gameover-facts { margin-top: 24px; }
+
+/* ─────────────── Responsive ─────────────── */
+@media (max-width: 1240px) {
+  .hud-notes { display: none; }
+  .menu-footnote { display: none; }
+  .scene-caption { font-size: 9px; }
+}
+@media (max-width: 1080px) {
+  .overlay-menu {
+    background: linear-gradient(180deg, rgba(4, 14, 20, 0.95) 0%, rgba(4, 14, 20, 0.9) 44%, rgba(4, 14, 20, 0.92) 100%);
+  }
+  .menu-inner { padding: 32px 28px 28px; justify-content: center; }
+  .scene-caption { display: none; }
+  .hud-top { align-items: flex-start; }
+  .hud-task { position: static; transform: none; flex: 1 1 auto; max-width: none; min-width: 0; margin-left: 8px; }
+  .hud-brand { min-width: 0; }
+  .hud-kicker { display: none; }
+}
+@media (max-width: 820px) {
+  .hud-top {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px;
+    padding: 10px 12px 0; align-items: center;
+  }
+  .hud-brand { grid-column: 1; grid-row: 1; }
+  .hud-level { font-size: 19px; white-space: nowrap; }
+  .hud-right { grid-column: 2; grid-row: 1; gap: 12px; }
+  .hud-task { grid-column: 1 / -1; grid-row: 2; margin: 0; padding: 6px 10px 6px 8px; max-width: none; }
+  .hud-task .task-icon { width: 30px; height: 30px; }
+  #hudObjective { font-size: 12px; }
+  .hud-stat strong { font-size: 19px; }
+  .hud-actions { gap: 5px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .hud-bottom { display: none; }
+  .logo { font-size: clamp(66px, 16.5vw, 140px); }
+  .menu-lead { font-size: 15px; }
+  .prompt { bottom: 18px; }
+  body.is-touch .prompt { display: none; }
+  body.is-touch .toast { bottom: 128px; }
+}
+@media (max-width: 700px) {
+  .overlay { padding: 14px; }
+  .overlay-menu { padding: 0; }
+  .menu-inner { padding: 26px 18px max(20px, env(safe-area-inset-bottom)); justify-content: flex-end; }
+  .eyebrow { font-size: 9.5px; letter-spacing: 0.14em; }
+  .logo { margin: 12px 0 14px -0.045em; font-size: clamp(60px, 17.4vw, 112px); }
+  .logo-iz { border-bottom-width: 2px; }
+  .menu-lead { max-width: 100%; margin-bottom: 19px; font-size: 14px; line-height: 1.55; }
+  .menu-cta-row { gap: 16px; margin-bottom: 19px; }
+  .btn-primary { padding: 16px 22px; font-size: 14px; }
+  .menu-progress { padding-left: 16px; }
+  .menu-progress strong { font-size: 20px; }
+  .floor-picker { margin-bottom: 16px; }
+  .floor-picker-head { font-size: 9px; gap: 8px; margin-bottom: 6px; letter-spacing: 0.1em; }
+  .floor-cards { gap: 7px; }
+  .floor-card { min-height: 82px; padding: 10px 10px 9px; gap: 2px; }
+  .floor-card strong { font-size: 14px; }
+  .floor-card small { display: none; }
+  .fc-head { font-size: 8px; letter-spacing: 0.09em; }
+  .fc-foot { flex-direction: column; align-items: flex-start; gap: 2px; padding-top: 4px; font-size: 8px; letter-spacing: 0.08em; }
+  .controls-strip { gap: 7px 13px; padding-top: 13px; }
+  .control { font-size: 10px; gap: 6px; }
+  .control kbd { font-size: 9px; padding: 4px 6px; }
+  .modal-card { padding: 25px 19px 22px; }
+  .modal-card h2 { font-size: 37px; }
+  .modal-sub { font-size: 13px; }
+  .complete-grade-row { flex-direction: column; gap: 14px; margin: 18px 0 12px; }
+  .grade-stamp { width: 96px; height: 96px; }
+  .grade-stamp strong { font-size: 42px; }
+  .complete-stats { width: 100%; }
+  .pause-controls { grid-template-columns: 1fr; gap: 9px; margin-top: 20px; }
+  .modal-actions { margin-top: 20px; }
+  .hud-notes { display: none; }
+  .hud-time { display: none; }
+  .hud-right { gap: 9px; }
+  .hud-level { font-size: 16px; }
+  .hud-lives .hud-caption { display: none; }
+  .hud-lives .lives { height: 19px; }
+  .hud-actions .icon-btn { width: 34px; height: 34px; }
+  .task-head { font-size: 9px; }
+  .toast { max-width: 90vw; white-space: normal; text-align: center; line-height: 1.35; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .overlay-menu {
+    background: linear-gradient(180deg, rgba(4, 14, 20, 0.54) 0%, rgba(4, 14, 20, 0.82) 26%, rgba(4, 14, 20, 0.95) 43%, rgba(4, 14, 20, 0.99) 100%);
+  }
+}
+@media (max-width: 420px) {
+  .floor-card strong { font-size: 12.5px; }
+  .floor-card { padding: 9px 8px 8px; }
+  .fc-state { display: none; }
+  .floor-picker-head span:last-child { font-size: 8px; }
+  .menu-progress span { font-size: 8px; letter-spacing: 0.1em; }
+  .menu-progress { padding-left: 12px; }
+  .hud-level { font-size: 15px; }
+  .hud-task { padding-right: 8px; gap: 7px; }
+  #hudObjective { font-size: 11.5px; }
+  .touch-btn.touch-small { width: 44px; height: 44px; }
+  .touch-btn.touch-mid { width: 54px; height: 54px; }
+  .touch-btn.touch-main { width: 70px; height: 70px; }
+  .touch-actions { gap: 7px; right: 10px; }
+}
+@media (min-width: 901px) and (max-height: 640px) {
+  .menu-inner { padding-top: 16px; padding-bottom: 14px; justify-content: center; }
+  .logo { flex-direction: row; align-items: flex-end; flex-wrap: nowrap; gap: 0.17em; margin: 5px 0 9px; font-size: clamp(46px, 12.5vh, 88px); line-height: 0.8; letter-spacing: -0.04em; }
+  .logo-iz { font-size: 0.35em; margin-right: 0.1em; border-bottom-width: 2px; vertical-align: 0; margin-bottom: 0.1em; transform: rotate(-3deg); }
+  .menu-lead { display: none; }
+  .eyebrow { font-size: 9px; }
+  .menu-cta-row { margin-bottom: 11px; gap: 16px; }
+  .btn-primary { padding: 11px 20px; font-size: 13px; }
+  .menu-progress span { font-size: 8px; }
+  .menu-progress strong { font-size: 18px; }
+  .floor-picker { margin-bottom: 9px; }
+  .floor-picker-head { margin-bottom: 5px; }
+  .floor-cards { gap: 8px; }
+  .floor-card { min-height: 0; padding: 7px 10px 6px; display: block; }
+  .floor-card small { display: none; }
+  .fc-head { margin-bottom: 2px; font-size: 8px; }
+  .floor-card strong { font-size: 14px; }
+  .fc-foot { margin-top: 3px; padding-top: 0; font-size: 8px; }
+  .controls-strip { margin-top: 0; padding-top: 9px; gap: 6px 14px; }
+  .control { font-size: 10px; }
+  .scene-caption { top: 16px; }
+  .banner { top: 15%; }
+  .banner-title { font-size: clamp(36px, 7vw, 62px); }
+  .modal-card { padding-top: 22px; padding-bottom: 20px; }
+  .modal-card h2 { font-size: clamp(30px, 5vw, 44px); margin: 8px 0 9px; }
+  .pause-controls { margin-top: 14px; margin-bottom: 0; }
+  .modal-actions { margin-top: 16px; }
+  .complete-grade-row { margin: 12px 0 9px; }
+  .grade-stamp { width: 88px; height: 88px; }
+  .grade-stamp strong { font-size: 38px; }
+}
+@media (min-width: 568px) and (max-width: 900px) and (max-height: 520px) {
+  .menu-inner { padding: 10px 22px; justify-content: center; }
+  .menu-copy { width: 100%; }
+  .logo { font-size: clamp(40px, 12.5vh, 66px); margin: 3px 0 7px; }
+  .logo-iz { font-size: 0.34em; }
+  .eyebrow { display: none; }
+  .menu-cta-row { margin-bottom: 8px; gap: 14px; }
+  .btn-primary { padding: 10px 18px; font-size: 12px; }
+  .menu-progress { padding-left: 14px; }
+  .floor-picker { margin-bottom: 7px; }
+  .floor-picker-head { margin-bottom: 4px; font-size: 8px; }
+  .floor-card { padding: 5px 9px 5px; }
+  .fc-head { display: none; }
+  .floor-card strong { font-size: 13px; }
+  .fc-foot { margin-top: 2px; font-size: 8px; }
+  .controls-strip { padding-top: 7px; gap: 4px 12px; }
+  .controls-strip .control:nth-child(n+4) { display: none; }
+  .hud-top { padding-top: 7px; row-gap: 5px; }
+  .hud-brand { display: none; }
+  .hud-top { grid-template-columns: 1fr auto; }
+  .hud-task { grid-column: 1; grid-row: 1; }
+  .hud-right { grid-column: 2; grid-row: 1; }
+  .banner { top: 17%; }
+  .banner-sub { display: none; }
+  .banner-title { font-size: 40px; }
+  .banner-kicker { font-size: 9px; margin-bottom: 4px; }
+  .touch-actions { bottom: 9px; right: 12px; gap: 7px; }
+  .goal-compass { top: 68px !important; left: 10px; padding: 3px 9px 3px 4px; gap: 6px; }
+  .compass-arrow { width: 25px; height: 25px; }
+  .compass-arrow svg { width: 14px; height: 14px; }
+  .compass-copy small { display: none; }
+  .touch-move-hint { bottom: 14px; left: 14px; font-size: 8px; }
+  .touch-move-ring { width: 26px; height: 26px; }
+  .touch-move-ring::after { width: 7px; height: 7px; }
+  .touch-btn.touch-small { width: 44px; height: 44px; }
+  .touch-btn.touch-mid { width: 54px; height: 54px; }
+  .touch-btn.touch-main { width: 68px; height: 68px; }
+  .complete-grade-row { flex-direction: row; gap: 12px; }
+  .complete-stats { min-width: 0; }
+  .grade-stamp { width: 84px; height: 84px; }
+  .grade-stamp strong { font-size: 36px; }
+  .pause-controls { grid-template-columns: 1fr 1fr; }
+  .overlay { padding-top: 12px; padding-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .overlay, .btn, .floor-card, .hud { transition-duration: 0.01ms !important; }
+}
+
+</style>
+</head>
+<body data-state="menu">
+<div id="app">
+  <canvas id="game" aria-label="План школы и игровые персонажи"></canvas>
+  <div id="detectVignette" aria-hidden="true"></div>
+  <div id="dangerFlash" aria-hidden="true"></div>
+  <div id="hideFx" aria-hidden="true"></div>
+  <div id="scanlines" aria-hidden="true"></div>
+
+  <div id="hud" class="hud" aria-hidden="true">
+    <div class="hud-top">
+      <div class="hud-brand">
+        <span class="hud-kicker">ПОБЕГ ИЗ ШКОЛЫ</span>
+        <strong id="hudLevel" class="hud-level">ЭТАЖ 1 · ПЕРВЫЙ ЭТАЖ</strong>
+      </div>
+      <div class="hud-task" id="hudTask">
+        <span class="task-icon" id="taskIcon" aria-hidden="true">
+          <svg class="key-svg" viewBox="0 0 24 24"><circle cx="7.5" cy="8" r="4"/><path d="M10.5 11l8.5 8.5M15.5 16l2.2-2.2M18.5 19l2.2-2.2"/></svg>
+        </span>
+        <div class="task-copy">
+          <span class="hud-caption">ЦЕЛЬ</span>
+          <strong id="hudObjective">Найди ключ и выберись из школы</strong>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat hud-time"><span class="hud-caption">ВРЕМЯ</span><strong id="hudTime">00:00</strong></div>
+        <div class="hud-stat hud-notes"><span class="hud-caption">ШПАРГАЛКИ</span><strong id="hudNotes">0/3</strong></div>
+        <div class="hud-stat hud-lives"><span class="hud-caption">ШАНСЫ</span><div id="hudLives" class="lives"></div></div>
+        <div class="hud-actions">
+          <button id="soundBtn" class="icon-btn sound-btn" type="button" aria-label="Выключить звук" title="Звук (M)">
+            <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>
+            <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
+          </button>
+          <button id="pauseBtn" class="icon-btn" type="button" aria-label="Пауза" title="Пауза (P / Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div class="controls-line controls-desktop" id="controlsLine">
+        <span class="ctrl-chip"><kbd>WASD</kbd> бежать</span>
+        <span class="ctrl-chip"><kbd>SHIFT</kbd> красться</span>
+        <span class="ctrl-chip"><kbd>E</kbd> действие</span>
+        <span class="ctrl-chip paper-chip"><span class="paper-dot" aria-hidden="true"></span><kbd>ЛКМ</kbd> бумажный шарик<span class="cool-track"><i id="paperFill"></i></span></span>
+        <span class="ctrl-chip"><kbd>P</kbd> пауза</span>
+      </div>
+    </div>
+    <div id="goalCompass" class="goal-compass" aria-hidden="true">
+      <span class="compass-arrow" id="compassArrow">
+        <svg viewBox="0 0 24 24"><path d="M12 2.8 19 20l-7-3.8L5 20 12 2.8Z"/></svg>
+      </span>
+      <span class="compass-copy"><small>ЦЕЛЬ</small><strong id="compassLabel">К КЛЮЧУ</strong></span>
+    </div>
+  </div>
+
+  <div id="prompt" class="prompt" role="status" aria-live="polite"><kbd>E</kbd><span id="promptText">Действие</span></div>
+
+  <div id="banner" class="banner" role="status" aria-live="polite">
+    <span id="bannerKicker" class="banner-kicker"></span>
+    <strong id="bannerTitle" class="banner-title"></strong>
+    <span id="bannerSub" class="banner-sub"></span>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="touchUI" class="touch-ui" aria-hidden="true">
+    <div class="touch-move-hint" aria-hidden="true"><span class="touch-move-ring"></span><span>ДВИЖЕНИЕ</span></div>
+    <div id="joystick" class="joystick"><span id="joyKnob" class="joy-knob"></span></div>
+    <div class="touch-actions">
+      <button id="sneakBtn" class="touch-btn touch-small" type="button" aria-label="Идти тихо">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c2-1 4-2 6-5l3-6 3 2-2 5 4 1-1 3-5 1-3 3-5-4Z"/></svg>
+        <span>ТИХО</span>
+      </button>
+      <button id="throwBtn" class="touch-btn touch-mid" type="button" aria-label="Бросить бумажный шарик">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7-4 7 4-1 8-6 4-7-4V8Z"/><path d="M5 8l6 4 8-4M11 12v8"/></svg>
+        <span>ШАРИК</span>
+        <i class="touch-cool" id="throwCool"></i>
+      </button>
+      <button id="interactBtn" class="touch-btn touch-main" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V5a2 2 0 1 1 4 0v5V4a2 2 0 1 1 4 0v7V7a2 2 0 1 1 4 0v9c0 3-2 5-5 5h-2c-3 0-5-2-7-5l-2-3a2 2 0 0 1 3-2l1 1Z"/></svg>
+        <span id="interactBtnText">ДЕЙСТВИЕ</span>
+      </button>
+    </div>
+  </div>
+
+  <section id="menu" class="overlay overlay-menu is-open" aria-labelledby="menuTitle">
+    <div class="menu-inner">
+      <div class="menu-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> СМЕНА ЗАКОНЧЕНА · 16:20</p>
+        <h1 id="menuTitle" class="logo">
+          <span class="logo-line">ПОБЕГ</span>
+          <span class="logo-line logo-line-two"><span class="logo-iz">ИЗ</span> ШКОЛЫ</span>
+        </h1>
+        <p class="menu-lead">Уроки кончились. Двери — нет. Найди ключ, отвлеки учителей бумажными шариками и свали через запасной выход.</p>
+        <div class="menu-cta-row">
+          <button id="startBtn" class="btn btn-primary" type="button">
+            <span id="startBtnText">НАЧАТЬ ПОБЕГ</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="menu-progress" aria-live="polite">
+            <span>ПРОЙДЕНО ЭТАЖЕЙ</span>
+            <strong id="menuProgress">0 / 3</strong>
+          </div>
+        </div>
+        <div class="floor-picker">
+          <div class="floor-picker-head"><span>ВЫБЕРИ ЭТАЖ</span><span id="floorHint">открыто: 1 из 3</span></div>
+          <div id="floorCards" class="floor-cards"></div>
+        </div>
+        <div class="controls-strip controls-desktop" id="controlsDesktop">
+          <span class="control"><kbd>W A S D</kbd><em>бежать</em></span>
+          <span class="control"><kbd>SHIFT</kbd><em>красться</em></span>
+          <span class="control"><kbd>E</kbd><em>действие</em></span>
+          <span class="control"><kbd>ЛКМ</kbd><em>шарик</em></span>
+          <span class="control"><kbd>P</kbd><em>пауза</em></span>
+        </div>
+        <div class="controls-strip controls-touch" id="controlsTouch">
+          <span class="control"><kbd>СЛЕВА</kbd><em>джойстик</em></span>
+          <span class="control"><kbd>СПРАВА</kbd><em>кнопки действий</em></span>
+          <span class="control"><em>Бросок — автоматический</em></span>
+        </div>
+      </div>
+      <div class="menu-footnote" aria-hidden="true">
+        <span>3 этажа</span><span>3 ключа</span><span>0 родителей в курсе</span>
+      </div>
+      <div class="scene-caption" aria-hidden="true">
+        <span class="scene-tag">ПЛАН ШКОЛЫ · НОЧНАЯ СМЕНА</span>
+        <span class="scene-status"><i></i> СВЯЗЬ С УЧИТЕЛЬСКОЙ ПЕРЕХВАЧЕНА</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="overlay overlay-center" aria-labelledby="pauseTitle" aria-hidden="true">
+    <div class="modal-card pause-card">
+      <p class="eyebrow eyebrow-center">СИГНАЛ ЗАМОРОЖЕН</p>
+      <h2 id="pauseTitle">Тихая пауза</h2>
+      <p class="modal-sub">Переведи дыхание. Учителя тоже не двигаются.</p>
+      <div class="pause-controls">
+        <div><kbd>W A S D</kbd><span>бежать по школе</span></div>
+        <div><kbd>SHIFT</kbd><span>красться — заметят позже</span></div>
+        <div><kbd>E</kbd><span>ключ · шкафчик · выход</span></div>
+        <div><kbd>ЛКМ / ПРОБЕЛ</kbd><span>бросить шарик и отвлечь учителя</span></div>
+      </div>
+      <div class="modal-actions">
+        <button id="resumeBtn" class="btn btn-primary" type="button">ПРОДОЛЖИТЬ</button>
+        <button id="restartBtn" class="btn btn-secondary" type="button">НАЧАТЬ ЭТАЖ ЗАНОВО</button>
+        <button id="quitBtn" class="btn btn-ghost" type="button">ВЫЙТИ В МЕНЮ</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="completeScreen" class="overlay overlay-center" aria-labelledby="completeTitle" aria-hidden="true">
+    <div class="modal-card complete-card">
+      <p class="eyebrow eyebrow-center" id="completeKicker">ЭТАЖ ПРОЙДЕН</p>
+      <h2 id="completeTitle">Свобода!</h2>
+      <p class="modal-sub" id="completeSub"></p>
+      <div class="complete-grade-row">
+        <div class="grade-stamp"><span>ОЦЕНКА ЗА ПОБЕГ</span><strong id="gradeValue">5</strong></div>
+        <div class="complete-stats">
+          <div><span>ВРЕМЯ</span><strong id="completeTime">00:00</strong></div>
+          <div><span>ШПАРГАЛКИ</span><strong id="completeNotes">3/3</strong></div>
+          <div><span>ПОЙМАН</span><strong id="completeCaught">0</strong></div>
+        </div>
+      </div>
+      <p class="complete-best"><span id="completeBestLabel">ЛУЧШЕЕ ВРЕМЯ ЭТАЖА</span> <strong id="completeBest">00:00</strong></p>
+      <div class="modal-actions">
+        <button id="completePrimaryBtn" class="btn btn-primary" type="button">СЛЕДУЮЩИЙ ЭТАЖ</button>
+        <button id="completeSecondaryBtn" class="btn btn-secondary" type="button">В МЕНЮ</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameOverScreen" class="overlay overlay-center" aria-labelledby="gameOverTitle" aria-hidden="true">
+    <div class="modal-card gameover-card">
+      <p class="eyebrow eyebrow-center">ДНЕВНИК ЗАПОЛНЕН. ПЛОХО.</p>
+      <h2 id="gameOverTitle">Остался на второй год</h2>
+      <p class="modal-sub" id="gameOverSub">Учителя снова тебя поймали. Но школа ещё не видела твоего лучшего побега.</p>
+      <div class="gameover-facts">
+        <div><span>ЭТАЖ</span><strong id="goLevel">1</strong></div>
+        <div><span>ШПАРГАЛКИ</span><strong id="goNotes">0/3</strong></div>
+        <div><span>ВРЕМЯ</span><strong id="goTime">00:00</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="retryBtn" class="btn btn-primary" type="button">ПОПРОБОВАТЬ СНОВА</button>
+        <button id="toMenuBtn" class="btn btn-secondary" type="button">В МЕНЮ</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Карты школы: 40 × 24 клетки по 32 px. Данные используют общие помощники и работают и в браузере, и в Node. */
+(function () {
+  'use strict';
+
+  const T = 32;
+  const COLS = 40;
+  const ROWS = 24;
+  const WORLD_W = COLS * T;
+  const WORLD_H = ROWS * T;
+
+  const DEFAULT_ROOM_COLOR = '#6ed7e8';
+
+  function wallRow(gaps) {
+    const row = Array(COLS).fill('#');
+    for (const c of gaps) row[c] = '.';
+    return row.join('');
+  }
+
+  function buildRows(def) {
+    const rows = ['#'.repeat(COLS)];
+    for (const parts of def.topRows) rows.push('#' + parts.join('#') + '#');
+    rows.push(wallRow(def.topGaps));
+    for (let i = 0; i < 4; i++) {
+      const corridor = Array(COLS - 2).fill('.');
+      if (i === 0) for (const c of def.lockers) corridor[c - 1] = 'L';
+      rows.push('#' + corridor.join('') + '#');
+    }
+    rows.push(wallRow(def.bottomGaps));
+    for (const parts of def.bottomRows) rows.push('#' + parts.join('#') + '#');
+    rows.push('#'.repeat(COLS));
+    return rows;
+  }
+
+  function makeRoom(meta, widths, index, side) {
+    let c = 1;
+    for (let i = 0; i < index; i++) c += widths[i] + 1;
+    return {
+      name: meta.name,
+      color: meta.color || DEFAULT_ROOM_COLOR,
+      side,
+      c,
+      r: side === 'top' ? 1 : 15,
+      w: widths[index],
+      h: 8,
+      px: c * T,
+      py: (side === 'top' ? 1 : 15) * T,
+      pw: widths[index] * T,
+      ph: 8 * T,
+    };
+  }
+
+  function buildLevelData(def) {
+    const rows = buildRows(def);
+    if (rows.length !== ROWS) throw new Error('level ' + def.id + ': rows=' + rows.length);
+    rows.forEach((row, i) => {
+      if (row.length !== COLS) throw new Error('level ' + def.id + ': row ' + i + ' length=' + row.length);
+    });
+
+    const grid = rows.map((row) => Array.from(row, (ch) => (ch === '.' ? 0 : 1)));
+    const rooms = [];
+    def.roomTop.forEach((meta, i) => rooms.push(makeRoom(meta, def.topWidths, i, 'top')));
+    def.roomBottom.forEach((meta, i) => rooms.push(makeRoom(meta, def.bottomWidths, i, 'bottom')));
+
+    const lockerTiles = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (rows[r][c] === 'L') lockerTiles.push({ c, r, x: (c + 0.5) * T, y: (r + 0.5) * T });
+      }
+    }
+
+    const get = (c, r) => {
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return '#';
+      return rows[r][c];
+    };
+
+    const ensureFloor = (c, r, label) => {
+      if (get(c, r) !== '.') throw new Error('level ' + def.id + ': ' + label + ' (' + c + ',' + r + ') = "' + get(c, r) + '"');
+    };
+
+    ensureFloor(def.start[0], def.start[1], 'start');
+    ensureFloor(def.key[0], def.key[1], 'key');
+    def.notes.forEach((n, i) => ensureFloor(n[0], n[1], 'note ' + i));
+    def.teachers.forEach((t) => t.route.forEach((p, i) => ensureFloor(p.c, p.r, t.name + ' route ' + i)));
+
+    const exitTiles = [];
+    for (let i = 0; i < def.exit.span; i++) {
+      const c = def.exit.c + i;
+      const r = def.exit.r;
+      if (get(c, r) !== '#') throw new Error('level ' + def.id + ': exit tile (' + c + ',' + r + ') is not wall');
+      exitTiles.push({ c, r });
+    }
+    const exitInfo = Object.assign({}, def.exit, {
+      tiles: exitTiles,
+      x: (def.exit.c + def.exit.span / 2) * T,
+      y: (def.exit.r + 0.5) * T,
+      px: def.exit.c * T,
+      py: def.exit.r * T,
+      pw: def.exit.span * T,
+      ph: T,
+      interiorX: def.exit.side === 'bottom' ? (def.exit.c + def.exit.span / 2) * T : (def.exit.c - 0.5) * T,
+      interiorY: def.exit.side === 'bottom' ? (def.exit.r - 0.5) * T : (def.exit.r + 0.5) * T,
+    });
+
+    return Object.assign({}, def, {
+      rows,
+      grid,
+      rooms,
+      lockerTiles,
+      exit: exitInfo,
+      startPoint: { x: (def.start[0] + 0.5) * T, y: (def.start[1] + 0.5) * T },
+      keyPoint: { x: (def.key[0] + 0.5) * T, y: (def.key[1] + 0.5) * T },
+      notePoints: def.notes.map((n) => ({ x: (n[0] + 0.5) * T, y: (n[1] + 0.5) * T })),
+    });
+  }
+
+  const RAW_LEVELS = [
+    {
+      id: 1,
+      title: 'ПЕРВЫЙ ЭТАЖ',
+      short: '1 ЭТАЖ',
+      tagline: 'Тихий час. Почти.',
+      story: 'Ты задержался после уроков. Пора домой.',
+      introKicker: 'ПОСЛЕДНИЙ ЗВОНОК ПРОЗВЕНЕЛ',
+      introSub: 'Найди ключ, обойди учителей и выйди через запасной выход.',
+      par: 55,
+      topWidths: [6, 7, 9, 6, 6],
+      bottomWidths: [6, 7, 9, 6, 6],
+      roomTop: [
+        { name: 'МАТЕМАТИКА', color: '#65c8ff' },
+        { name: 'РУССКИЙ ЯЗЫК', color: '#ff9d7d' },
+        { name: 'БИБЛИОТЕКА', color: '#b698ff' },
+        { name: 'ТРУД', color: '#ffd166' },
+        { name: 'АКТОВЫЙ ЗАЛ', color: '#ff8ab8' },
+      ],
+      roomBottom: [
+        { name: 'СТОЛОВАЯ', color: '#ffb15a' },
+        { name: 'ГАРДЕРОБ', color: '#5bd7c8' },
+        { name: 'СПОРТЗАЛ', color: '#8ce28c' },
+        { name: 'МЕДПУНКТ', color: '#ff8da1' },
+        { name: 'РАЗДЕВАЛКА', color: '#6ccbe0' },
+      ],
+      topRows: [
+        ['......', '.......', '.........', '......', '......'],
+        ['D.D.D.', 'D.D.D.D', 'SSSS.SSSS', 'D.D.D.', 'SSSSSS'],
+        ['......', '.......', '.........', '......', '......'],
+        ['D.D.D.', 'D.D.D.D', '.DD...DD.', 'D.D.D.', '......'],
+        ['......', '.......', '.........', '......', '......'],
+        ['D.D.D.', 'D.D.D.D', '.........', 'D.D.D.', '..D..D'],
+        ['......', '.......', '.........', '......', '......'],
+        ['S....S', 'S.....S', 'SSS...SSS', 'S....S', 'P....P'],
+      ],
+      bottomRows: [
+        ['......', '.......', 'S.......S', '......', '......'],
+        ['D.D.D.', 'S.....S', '.........', 'D.D.D.', 'S....S'],
+        ['......', '.......', '.........', '......', '......'],
+        ['D.D.D.', '.......', '.........', 'D.D.D.', '......'],
+        ['......', '.......', '.........', '......', 'D.D.D.'],
+        ['D.D.D.', 'S.....S', '..S...S..', 'S....S', '......'],
+        ['......', '.......', '.........', '......', 'S....S'],
+        ['SSSS.S', 'SSS.SSS', 'S.......S', 'S....S', 'S....S'],
+      ],
+      topGaps: [4, 11, 19, 20, 29, 36],
+      bottomGaps: [4, 11, 19, 20, 29, 35],
+      lockers: [1, 2, 8, 9, 15, 16, 26, 27, 33, 34],
+      start: [11, 19],
+      key: [29, 3],
+      keyName: 'Ключ от запасного выхода',
+      keyRoom: 'КАБИНЕТ ТРУДА',
+      objective: 'Найди ключ в кабинете труда',
+      objectiveAfter: 'Беги к запасному выходу в раздевалке',
+      exit: { c: 39, r: 18, span: 1, side: 'right', label: 'ЗАПАСНОЙ ВЫХОД' },
+      notes: [[1, 1], [23, 7], [22, 21]],
+      startText: 'Ты в гардеробе. Куртка уже на тебе.',
+      teachers: [
+        {
+          name: 'Марья Ивановна', color: '#ff6f83', hair: '#d8d2c4', speed: 92, chaseSpeed: 150,
+          vision: 235, half: 0.58, wait: 1.1,
+          route: [{ c: 3, r: 11 }, { c: 22, r: 11 }, { c: 22, r: 12 }, { c: 3, r: 12 }],
+        },
+        {
+          name: 'Зоя Петровна', color: '#ffa65c', hair: '#855a44', speed: 86, chaseSpeed: 142,
+          vision: 222, half: 0.56, wait: 1.0,
+          route: [{ c: 37, r: 11 }, { c: 27, r: 11 }, { c: 27, r: 12 }, { c: 37, r: 12 }],
+        },
+      ],
+    },
+    {
+      id: 2,
+      title: 'ВТОРОЙ ЭТАЖ',
+      short: '2 ЭТАЖ',
+      tagline: 'Пахнет химией и неприятностями.',
+      story: 'Ключ от пожарной лестницы заперт в библиотеке. Там точно кто-то есть.',
+      introKicker: 'ЭТАЖ 2 · ОСТОРОЖНО, РАЗЛИВЫ',
+      introSub: 'Забери ключ в библиотеке и доберись до пожарной лестницы.',
+      par: 78,
+      topWidths: [9, 10, 9, 7],
+      bottomWidths: [8, 10, 9, 8],
+      roomTop: [
+        { name: 'ФИЗИКА', color: '#65c8ff' },
+        { name: 'ХИМИЯ', color: '#ff93bd' },
+        { name: 'ИНФОРМАТИКА', color: '#9d97ff' },
+        { name: 'БИБЛИОТЕКА', color: '#ffd166' },
+      ],
+      roomBottom: [
+        { name: 'СТОЛОВАЯ', color: '#ffb15a' },
+        { name: 'АКТОВЫЙ ЗАЛ', color: '#ff8ab8' },
+        { name: 'УЧИТЕЛЬСКАЯ', color: '#89d9c8' },
+        { name: 'ЛЕСТНИЦА', color: '#83d38d' },
+      ],
+      topRows: [
+        ['.........', '..........', '.........', '.......'],
+        ['D.D...D.D', 'S........S', 'D.D...D.D', 'SSS.SSS'],
+        ['.........', '..........', '.........', '.......'],
+        ['D.D...D.D', '.DD..DD...', 'D.D...D.D', '.D...D.'],
+        ['.........', '..........', '.........', '.......'],
+        ['D.D...D.D', '.DD..DD...', 'D.D...D.D', '.D...D.'],
+        ['.........', '..........', '.........', '.......'],
+        ['S.......S', '.S......S.', 'S.......S', 'S.....S'],
+      ],
+      bottomRows: [
+        ['........', 'S........S', '.........', '........'],
+        ['D.D.D.D.', '..........', 'S.......S', '........'],
+        ['........', '..DD..DD..', '.........', '........'],
+        ['D.D.D.D.', '..........', 'D.D...D.D', '........'],
+        ['........', '..DD..DD..', '.........', '........'],
+        ['D.D.D.D.', '..........', 'D.D...D.D', '........'],
+        ['........', 'S........S', '.........', '........'],
+        ['SSSS.SSS', 'S........S', 'S.......S', '........'],
+      ],
+      topGaps: [5, 15, 26, 35],
+      bottomGaps: [4, 14, 15, 25, 34],
+      lockers: [2, 3, 12, 13, 18, 19, 28, 29, 37, 38],
+      start: [4, 20],
+      key: [35, 3],
+      keyName: 'Ключ от пожарной лестницы',
+      keyRoom: 'БИБЛИОТЕКЕ',
+      objective: 'Найди ключ в библиотеке на втором этаже',
+      objectiveAfter: 'Беги к пожарной лестнице',
+      exit: { c: 39, r: 20, span: 1, side: 'right', label: 'ПОЖАРНАЯ ЛЕСТНИЦА' },
+      notes: [[8, 21], [18, 20], [36, 21]],
+      startText: 'Ты в столовой. Пахнет компотом и свободой.',
+      teachers: [
+        {
+          name: 'Ольга Львовна', color: '#ff6f83', hair: '#cf9362', speed: 100, chaseSpeed: 155,
+          vision: 240, half: 0.6, wait: 0.9,
+          route: [{ c: 3, r: 11 }, { c: 18, r: 11 }, { c: 18, r: 12 }, { c: 3, r: 12 }],
+        },
+        {
+          name: 'Инна Робертовна', color: '#ff7ca8', hair: '#5b3f50', speed: 95, chaseSpeed: 150,
+          vision: 220, half: 0.56, wait: 0.8,
+          route: [{ c: 12, r: 3 }, { c: 12, r: 7 }, { c: 19, r: 7 }, { c: 19, r: 3 }],
+        },
+        {
+          name: 'Клара Семёновна', color: '#ffa65c', hair: '#d4d6e6', speed: 78, chaseSpeed: 128,
+          vision: 200, half: 0.58, wait: 1.5,
+          route: [{ c: 34, r: 3 }, { c: 34, r: 7 }, { c: 36, r: 7 }, { c: 36, r: 3 }],
+        },
+        {
+          name: 'Игорь Борисович', color: '#ff8a5c', hair: '#4b3b32', speed: 105, chaseSpeed: 162,
+          vision: 225, half: 0.64, wait: 0.8,
+          route: [{ c: 28, r: 11 }, { c: 37, r: 11 }, { c: 37, r: 12 }, { c: 28, r: 12 }],
+        },
+      ],
+    },
+    {
+      id: 3,
+      title: 'ТРЕТИЙ ЭТАЖ',
+      short: '3 ЭТАЖ',
+      tagline: 'Директор уже ждёт. Не подведи.',
+      story: 'Ключ директора открывает главный выход. Осталось только не попасться.',
+      introKicker: 'ЭТАЖ 3 · ГЛАВНЫЙ ПРИЗ',
+      introSub: 'Возьми ключ директора и открой главный выход в фойе.',
+      par: 95,
+      topWidths: [8, 9, 9, 9],
+      bottomWidths: [8, 10, 9, 8],
+      roomTop: [
+        { name: 'АЛГЕБРА', color: '#65c8ff' },
+        { name: 'ГЕОМЕТРИЯ', color: '#ff9d7d' },
+        { name: 'КАБИНЕТ ДИРЕКТОРА', color: '#ff7798' },
+        { name: 'УЧИТЕЛЬСКАЯ', color: '#b698ff' },
+      ],
+      roomBottom: [
+        { name: 'СТОЛОВАЯ', color: '#ffb15a' },
+        { name: 'ФОЙЕ', color: '#5bd7c8' },
+        { name: 'МУЗЕЙ', color: '#9a97ff' },
+        { name: 'СПОРТЗАЛ', color: '#86dd8f' },
+      ],
+      topRows: [
+        ['........', '.........', '.........', '.........'],
+        ['D.D.D.D.', 'D.D...D.D', 'SSS...SSS', 'D.D...D.D'],
+        ['........', '.........', '.........', '.........'],
+        ['D.D.D.D.', 'D.D...D.D', '.D.....D.', 'D.D...D.D'],
+        ['........', '.........', '.........', '.........'],
+        ['D.D.D.D.', 'D.D...D.D', '.D.....D.', 'D.D...D.D'],
+        ['........', '.........', '.........', '.........'],
+        ['S......S', 'S.......S', 'S.......S', 'S.......S'],
+      ],
+      bottomRows: [
+        ['........', '..........', '.........', '........'],
+        ['D.D.D.D.', 'S........S', 'D..D.D..D', 'S......S'],
+        ['........', '..........', '.........', '........'],
+        ['D.D.D.D.', '..DD..DD..', 'D..D.D..D', '........'],
+        ['........', '..........', '.........', '........'],
+        ['D.D.D.D.', 'S........S', 'D..D.D..D', 'S......S'],
+        ['........', '..........', '.........', '........'],
+        ['SSSS.SSS', '..........', 'S.......S', '........'],
+      ],
+      topGaps: [4, 14, 24, 34],
+      bottomGaps: [4, 14, 15, 25, 34],
+      lockers: [1, 2, 7, 8, 11, 12, 17, 18, 27, 28, 31, 32, 37, 38],
+      start: [14, 19],
+      key: [24, 3],
+      keyName: 'Ключ директора',
+      keyRoom: 'КАБИНЕТЕ ДИРЕКТОРА',
+      objective: 'Возьми ключ в кабинете директора',
+      objectiveAfter: 'Беги к главному выходу в фойе',
+      exit: { c: 14, r: 23, span: 2, side: 'bottom', label: 'ГЛАВНЫЙ ВЫХОД' },
+      notes: [[1, 7], [38, 3], [32, 21]],
+      startText: 'Ты в фойе. Главный выход прямо за спиной. Но он заперт.',
+      teachers: [
+        {
+          name: 'Валентин Сергеевич', color: '#e0526f', hair: '#d5d4dc', skin: '#e6b89a',
+          speed: 104, chaseSpeed: 175, vision: 280, half: 0.68, wait: 1.0, director: true,
+          route: [{ c: 34, r: 11 }, { c: 24, r: 11 }, { c: 24, r: 5 }, { c: 26, r: 5 }, { c: 18, r: 11 }, { c: 34, r: 12 }],
+        },
+        {
+          name: 'Ольга Львовна', color: '#ff6f83', hair: '#cf9362', speed: 102, chaseSpeed: 158,
+          vision: 240, half: 0.6, wait: 0.9,
+          route: [{ c: 3, r: 11 }, { c: 14, r: 11 }, { c: 14, r: 12 }, { c: 3, r: 12 }],
+        },
+        {
+          name: 'Аркадий Фёдорович', color: '#ff86b3', hair: '#d7d1c0', speed: 94, chaseSpeed: 150,
+          vision: 225, half: 0.56, wait: 1.0,
+          route: [{ c: 11, r: 3 }, { c: 11, r: 7 }, { c: 17, r: 7 }, { c: 17, r: 3 }],
+        },
+        {
+          name: 'Игорь Борисович', color: '#ff8a5c', hair: '#4b3b32', speed: 108, chaseSpeed: 165,
+          vision: 225, half: 0.62, wait: 0.8,
+          route: [{ c: 32, r: 17 }, { c: 37, r: 17 }, { c: 37, r: 21 }, { c: 32, r: 21 }],
+        },
+      ],
+    },
+  ];
+
+  const LEVELS = RAW_LEVELS.map(buildLevelData);
+
+  const api = { T, COLS, ROWS, WORLD_W, WORLD_H, LEVELS, buildLevelData };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.SchoolLevels = api;
+})();
+
+</script>
+<script>
+/* ПОБЕГ ИЗ ШКОЛЫ — игровой движок. Чистый JavaScript + Canvas 2D + Web Audio, без внешних библиотек. */
+(function () {
+  'use strict';
+
+  const SL = window.SchoolLevels;
+  const { T, COLS, ROWS, WORLD_W, WORLD_H, LEVELS } = SL;
+  const TAU = Math.PI * 2;
+  const $ = (id) => document.getElementById(id);
+
+  // ─────────────────────────── Утилиты ───────────────────────────
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtTime = (seconds) => {
+    const s = Math.max(0, Math.floor(seconds));
+    return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+  };
+  const normAngle = (a) => {
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    return a;
+  };
+  const angleDiff = (a, b) => normAngle(a - b);
+  const angleLerp = (a, b, t) => a + normAngle(b - a) * clamp(t, 0, 1);
+  const setText = (el, value) => {
+    const v = String(value);
+    if (el._txt !== v) { el._txt = v; el.textContent = v; }
+  };
+
+  const rgbCache = new Map();
+  function hexRgb(hex) {
+    let v = rgbCache.get(hex);
+    if (v) return v;
+    const h = hex.replace('#', '');
+    const s = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    v = { r: parseInt(s.slice(0, 2), 16), g: parseInt(s.slice(2, 4), 16), b: parseInt(s.slice(4, 6), 16) };
+    rgbCache.set(hex, v);
+    return v;
+  }
+  function rgba(hex, a) {
+    const c = hexRgb(hex);
+    return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a.toFixed(4) + ')';
+  }
+  const mixHex = (a, b, t) => {
+    const ca = hexRgb(a), cb = hexRgb(b);
+    const h = (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0');
+    return '#' + h(lerp(ca.r, cb.r, t)) + h(lerp(ca.g, cb.g, t)) + h(lerp(ca.b, cb.b, t));
+  };
+
+  // ─────────────────────────── Сохранения ───────────────────────────
+  const STORE = {
+    unlocked: 'schoolEscape.unlocked.v1',
+    times: 'schoolEscape.times.v1',
+    muted: 'schoolEscape.muted.v1',
+  };
+  const storeGet = (k, fallback = '') => { try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (e) { return fallback; } };
+  const storeSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* приватный режим — просто играем без сохранения */ } };
+
+  function loadProgress() {
+    let unlocked = 1;
+    try { unlocked = clamp(parseInt(storeGet(STORE.unlocked, '1'), 10) || 1, 1, 3); } catch (e) { unlocked = 1; }
+    let times = {};
+    try {
+      const parsed = JSON.parse(storeGet(STORE.times, '{}'));
+      if (parsed && typeof parsed === 'object') {
+        for (const id of [1, 2, 3]) {
+          const v = Number(parsed[id]);
+          if (Number.isFinite(v) && v > 0) times[id] = v;
+        }
+      }
+    } catch (e) { times = {}; }
+    return { unlocked, times };
+  }
+  let progress = loadProgress();
+  const saveProgress = () => {
+    storeSet(STORE.unlocked, progress.unlocked);
+    try { storeSet(STORE.times, JSON.stringify(progress.times)); } catch (e) { /* ignore */ }
+  };
+
+  // ─────────────────────────── Звук ───────────────────────────
+  const sound = {
+    ctx: null, master: null, sfxBus: null, musicBus: null, noiseBuf: null,
+    enabled: storeGet(STORE.muted, '0') !== '1',
+    musicOn: false, beat: 0, nextBeat: 0, musicLevel: 0.85,
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        const ac = new AC();
+        const master = ac.createGain();
+        master.gain.value = this.enabled ? 0.9 : 0;
+        master.connect(ac.destination);
+        const sfx = ac.createGain(); sfx.gain.value = 0.75; sfx.connect(master);
+        const music = ac.createGain(); music.gain.value = 0.5; music.connect(master);
+        const len = Math.floor(ac.sampleRate * 1.6);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        this.ctx = ac; this.master = master; this.sfxBus = sfx; this.musicBus = music; this.noiseBuf = buf;
+        if (ac.state === 'suspended') ac.resume().catch(() => {});
+      } catch (e) {
+        this.ctx = null;
+      }
+    },
+
+    setEnabled(v) {
+      this.enabled = !!v;
+      storeSet(STORE.muted, this.enabled ? '0' : '1');
+      if (this.enabled) this.init();
+      if (this.ctx && this.master) {
+        const t = this.ctx.currentTime;
+        try {
+          this.master.gain.cancelScheduledValues(t);
+          this.master.gain.setTargetAtTime(this.enabled ? 0.9 : 0, t, 0.02);
+        } catch (e) { this.master.gain.value = this.enabled ? 0.9 : 0; }
+      }
+    },
+
+    tone(opt) {
+      if (!this.ctx || !this.enabled) return;
+      try {
+        const ac = this.ctx;
+        const t = ac.currentTime + (opt.when || 0) + 0.005;
+        const dur = Math.max(0.025, opt.dur || 0.1);
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = opt.type || 'sine';
+        const f0 = Math.max(20, opt.freq || 440);
+        const f1 = Math.max(20, opt.end === undefined ? f0 : opt.end);
+        osc.frequency.setValueAtTime(f0, t);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        const vol = Math.max(0.0002, opt.vol || 0.05);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.025, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(opt.bus === 'music' ? this.musicBus : this.sfxBus);
+        osc.start(t);
+        osc.stop(t + dur + 0.04);
+      } catch (e) { /* звук — не критичная часть */ }
+    },
+
+    noise(opt) {
+      if (!this.ctx || !this.enabled || !this.noiseBuf) return;
+      try {
+        const ac = this.ctx;
+        const t = ac.currentTime + (opt.when || 0) + 0.005;
+        const dur = Math.max(0.025, opt.dur || 0.1);
+        const src = ac.createBufferSource();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+        const flt = ac.createBiquadFilter();
+        flt.type = opt.type || 'lowpass';
+        flt.Q.value = opt.q === undefined ? 0.8 : opt.q;
+        const f0 = Math.max(30, opt.f0 || 1000);
+        const f1 = Math.max(30, opt.f1 === undefined ? f0 : opt.f1);
+        flt.frequency.setValueAtTime(f0, t);
+        if (f1 !== f0) flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        const g = ac.createGain();
+        const vol = Math.max(0.0002, opt.vol || 0.05);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(flt); flt.connect(g);
+        g.connect(opt.bus === 'music' ? this.musicBus : this.sfxBus);
+        src.start(t);
+        src.stop(t + dur + 0.04);
+      } catch (e) { /* ignore */ }
+    },
+
+    click() { this.tone({ freq: 520, end: 640, dur: 0.065, type: 'triangle', vol: 0.055 }); },
+    paper() {
+      this.noise({ dur: 0.11, vol: 0.07, type: 'bandpass', f0: 1300, f1: 2700, q: 1.2 });
+      this.tone({ freq: 380, end: 700, dur: 0.09, type: 'triangle', vol: 0.045 });
+    },
+    poof() {
+      this.noise({ dur: 0.09, vol: 0.045, type: 'highpass', f0: 2200 });
+      this.tone({ freq: 210, end: 150, dur: 0.07, type: 'sine', vol: 0.035 });
+    },
+    key() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone({ freq: f, dur: 0.2, type: 'triangle', vol: 0.075, when: i * 0.075 }));
+      this.noise({ dur: 0.08, vol: 0.035, type: 'highpass', f0: 5000, when: 0.2 });
+    },
+    note() { this.tone({ freq: 880, end: 1174.66, dur: 0.14, type: 'sine', vol: 0.055 }); },
+    locked() {
+      this.tone({ freq: 170, end: 115, dur: 0.085, type: 'square', vol: 0.04 });
+      this.tone({ freq: 170, end: 115, dur: 0.085, type: 'square', vol: 0.04, when: 0.13 });
+    },
+    alert() {
+      this.tone({ freq: 660, end: 880, dur: 0.11, type: 'square', vol: 0.038 });
+      this.tone({ freq: 880, end: 660, dur: 0.11, type: 'square', vol: 0.038, when: 0.12 });
+    },
+    caught() {
+      this.noise({ dur: 0.28, vol: 0.13, type: 'lowpass', f0: 800, f1: 130 });
+      this.tone({ freq: 210, end: 74, dur: 0.34, type: 'sawtooth', vol: 0.075 });
+      this.tone({ freq: 285, end: 100, dur: 0.26, type: 'triangle', vol: 0.055, when: 0.08 });
+    },
+    hide() {
+      this.tone({ freq: 300, end: 170, dur: 0.12, type: 'triangle', vol: 0.045 });
+      this.noise({ dur: 0.07, vol: 0.03, type: 'highpass', f0: 1700 });
+    },
+    unhide() {
+      this.tone({ freq: 170, end: 300, dur: 0.12, type: 'triangle', vol: 0.045 });
+      this.noise({ dur: 0.07, vol: 0.03, type: 'highpass', f0: 1700 });
+    },
+    complete() {
+      [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.075, when: i * 0.105 });
+      });
+      this.noise({ dur: 0.18, vol: 0.04, type: 'highpass', f0: 4500, when: 0.22 });
+    },
+    gameOverJingle() {
+      [329.63, 293.66, 261.63, 196, 164.81].forEach((f, i) => {
+        this.tone({ freq: f, dur: 0.34, type: 'sawtooth', vol: 0.035, when: i * 0.2 });
+        this.tone({ freq: f / 2, dur: 0.34, type: 'triangle', vol: 0.045, when: i * 0.2 });
+      });
+    },
+
+    startMusic() {
+      this.musicOn = true;
+      this.beat = 0;
+      this.nextBeat = 0;
+      this.init();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    },
+    stopMusic() { this.musicOn = false; },
+
+    updateMusic() {
+      if (!this.ctx || !this.musicOn || !this.enabled || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (!this.nextBeat || this.nextBeat < now - 0.25) this.nextBeat = now + 0.04;
+      const stepDur = 60 / 106 / 2;
+      let safety = 0;
+      while (this.nextBeat < now + 0.12 && safety++ < 4) {
+        this.musicStep(this.beat, this.nextBeat);
+        this.beat++;
+        this.nextBeat += stepDur;
+      }
+    },
+
+    musicStep(i, t) {
+      const s = i % 8;
+      const bar = Math.floor(i / 8) % 4;
+      const roots = [110, 87.31, 65.41, 98];
+      const chords = [
+        [220, 261.63, 329.63],
+        [174.61, 220, 261.63],
+        [261.63, 329.63, 392],
+        [196, 246.94, 293.66],
+      ];
+      const root = roots[bar];
+      // Мягкая барабанная петля.
+      if (s === 0 || s === 4) {
+        this.tone({ freq: 128, end: 42, dur: 0.19, type: 'sine', vol: s === 0 ? 0.21 : 0.17, when: t - this.ctx.currentTime, bus: 'music' });
+      }
+      if (s === 7) this.tone({ freq: 95, end: 45, dur: 0.11, type: 'sine', vol: 0.085, when: t - this.ctx.currentTime, bus: 'music' });
+      if (s % 2 === 1) this.noise({ dur: 0.032, vol: 0.018, type: 'highpass', f0: 6500, when: t - this.ctx.currentTime, bus: 'music' });
+      if (s === 2 || s === 6) this.noise({ dur: 0.07, vol: 0.032, type: 'bandpass', f0: 1800, f1: 1300, q: 0.9, when: t - this.ctx.currentTime, bus: 'music' });
+      // Бас и аккорды.
+      if (s === 0 || s === 2 || s === 4 || s === 6) {
+        this.tone({ freq: root, end: root, dur: 0.2, type: 'triangle', vol: 0.075, when: t - this.ctx.currentTime, bus: 'music' });
+      }
+      if (s === 0) {
+        for (const f of chords[bar]) {
+          this.tone({ freq: f, dur: 2.15, type: 'sine', vol: 0.025, when: t - this.ctx.currentTime, bus: 'music' });
+        }
+      }
+      // Тихий мелодичный пунктир, чтобы школа не казалась пустой.
+      if (i >= 8 && s % 2 === 1) {
+        const note = chords[bar][(s + bar) % 3] * 2;
+        this.tone({ freq: note, end: note * 0.97, dur: 0.19, type: 'triangle', vol: 0.016, when: t - this.ctx.currentTime, bus: 'music' });
+      }
+    },
+  };
+
+  // ─────────────────────────── Ссылки на интерфейс ───────────────────────────
+  const ui = {
+    canvas: $('game'), detectVignette: $('detectVignette'), dangerFlash: $('dangerFlash'), hideFx: $('hideFx'),
+    hud: $('hud'), hudLevel: $('hudLevel'), hudTask: $('hudTask'), hudObjective: $('hudObjective'),
+    hudTime: $('hudTime'), hudNotes: $('hudNotes'), hudLives: $('hudLives'), soundBtn: $('soundBtn'), pauseBtn: $('pauseBtn'),
+    paperFill: $('paperFill'), prompt: $('prompt'), promptText: $('promptText'),
+    banner: $('banner'), bannerKicker: $('bannerKicker'), bannerTitle: $('bannerTitle'), bannerSub: $('bannerSub'), toast: $('toast'),
+    goalCompass: $('goalCompass'), compassArrow: $('compassArrow'), compassLabel: $('compassLabel'),
+    touchUI: $('touchUI'), joystick: $('joystick'), joyKnob: $('joyKnob'), sneakBtn: $('sneakBtn'), throwBtn: $('throwBtn'),
+    throwCool: $('throwCool'), interactBtn: $('interactBtn'), interactBtnText: $('interactBtnText'),
+    menu: $('menu'), menuProgress: $('menuProgress'), floorHint: $('floorHint'), floorCards: $('floorCards'), startBtn: $('startBtn'),
+    pauseScreen: $('pauseScreen'), resumeBtn: $('resumeBtn'), restartBtn: $('restartBtn'), quitBtn: $('quitBtn'),
+    completeScreen: $('completeScreen'), completeKicker: $('completeKicker'), completeTitle: $('completeTitle'), completeSub: $('completeSub'),
+    gradeValue: $('gradeValue'), completeTime: $('completeTime'), completeNotes: $('completeNotes'), completeCaught: $('completeCaught'),
+    completeBestLabel: $('completeBestLabel'), completeBest: $('completeBest'), completePrimaryBtn: $('completePrimaryBtn'), completeSecondaryBtn: $('completeSecondaryBtn'),
+    gameOverScreen: $('gameOverScreen'), gameOverSub: $('gameOverSub'), goLevel: $('goLevel'), goNotes: $('goNotes'), goTime: $('goTime'),
+    retryBtn: $('retryBtn'), toMenuBtn: $('toMenuBtn'),
+  };
+  ui.completeBestLine = ui.completeBest.parentElement;
+  const ctx = ui.canvas.getContext('2d', { alpha: false });
+  const overlays = [ui.menu, ui.pauseScreen, ui.completeScreen, ui.gameOverScreen];
+
+  // ─────────────────────────── Состояние ───────────────────────────
+  let mode = 'menu';
+  let currentLevel = 1;
+  let lvl = null;
+  let player = null;
+  let teachers = [];
+  let wads = [];
+  let notes = [];
+  let particles = [];
+  let rings = [];
+  let floaters = [];
+  let lives = 3;
+  let runTime = 0;
+  let caughtCount = 0;
+  let keyCollected = false;
+  let hiddenLocker = null;
+  let interaction = null;
+  let dangerFlash = 0;
+  let detectTarget = 0;
+  let detectHud = 0;
+  let caughtTimer = 0;
+  let lastAlertSound = -10;
+  let toastTimeout = 0;
+  let tipTimeout = 0;
+  let debugFreeze = false;
+
+  let W = 0, H = 0, DPR = 1, time = 0, lastFrame = 0;
+  let bgCache = null;
+  let debugEvents = [];
+
+  const input = {
+    keys: new Set(),
+    mouse: { x: 0, y: 0, seen: false },
+    isTouch: false,
+    sneakToggle: false,
+    joy: { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 },
+  };
+
+  const camera = {
+    x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1, full: true, top: 84, bottom: 72, side: 20,
+    originX: 0, originY: 0,
+  };
+
+  const THROW_COOLDOWN = 2.3;
+  const NOISE_RADIUS = 380;
+  const PLAYER_VISUAL_R = 15.5;
+  const TEACHER_VISUAL_FACTOR = 1.35;
+  const DEBUG = new URLSearchParams(location.search).has('debug');
+  const debugLog = (type, data) => { if (DEBUG) { debugEvents.push(Object.assign({ type, t: Math.round(time * 100) / 100 }, data || {})); if (debugEvents.length > 300) debugEvents.shift(); } };
+
+  // ─────────────────────────── Canvas-помощники ───────────────────────────
+  function roundRectPath(g, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+  function rr(g, x, y, w, h, r, fill, stroke, lineWidth) {
+    roundRectPath(g, x, y, w, h, r);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = lineWidth || 1; g.stroke(); }
+  }
+
+  const glowCache = new Map();
+  function getGlow(hex) {
+    let c = glowCache.get(hex);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, rgba(hex, 0.95));
+    gr.addColorStop(0.22, rgba(hex, 0.55));
+    gr.addColorStop(0.52, rgba(hex, 0.16));
+    gr.addColorStop(1, rgba(hex, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    glowCache.set(hex, c);
+    return c;
+  }
+  function drawGlow(g, hex, x, y, radius, alpha) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = alpha === undefined ? 1 : alpha;
+    g.drawImage(getGlow(hex), x - radius, y - radius, radius * 2, radius * 2);
+    g.restore();
+  }
+
+  // ─────────────────────────── Кэш статической карты ───────────────────────────
+  const MAP_RES = 2;
+
+  function buildMapCanvas(level) {
+    const c = document.createElement('canvas');
+    c.width = WORLD_W * MAP_RES;
+    c.height = WORLD_H * MAP_RES;
+    const g = c.getContext('2d');
+    g.scale(MAP_RES, MAP_RES);
+    g.fillStyle = '#0d2832';
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Тёплые и холодные пятна классов.
+    for (const room of level.rooms) {
+      g.fillStyle = rgba(room.color, 0.105);
+      g.fillRect(room.px, room.py, room.pw, room.ph);
+      g.fillStyle = rgba(room.color, 0.035);
+      g.fillRect(room.px, room.py, room.pw, 20);
+    }
+
+    // Плитка и разметка пола.
+    g.save();
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(205, 238, 232, 0.035)';
+    for (let x = T; x < WORLD_W; x += T) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, WORLD_H); g.stroke(); }
+    for (let y = T; y < WORLD_H; y += T) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(WORLD_W, y + 0.5); g.stroke(); }
+    g.fillStyle = 'rgba(205, 238, 232, 0.1)';
+    for (let x = T * 2; x < WORLD_W; x += T * 4) {
+      for (let y = T * 2; y < WORLD_H; y += T * 4) g.fillRect(x - 1, y - 1, 2, 2);
+    }
+    g.strokeStyle = 'rgba(255, 215, 120, 0.11)';
+    g.lineWidth = 2;
+    g.setLineDash([11, 15]);
+    g.beginPath(); g.moveTo(T, 12 * T); g.lineTo(WORLD_W - T, 12 * T); g.stroke();
+    g.restore();
+
+    // Особые покрытия: лестница и спортзал.
+    for (const room of level.rooms) {
+      if (room.name === 'ЛЕСТНИЦА') {
+        g.save();
+        g.strokeStyle = 'rgba(230, 245, 235, 0.075)';
+        g.lineWidth = 1;
+        for (let y = room.py + 30; y < room.py + room.ph - 10; y += 17) {
+          g.beginPath(); g.moveTo(room.px + 30, y); g.lineTo(room.px + room.pw - 30, y); g.stroke();
+        }
+        g.strokeStyle = 'rgba(132, 242, 196, 0.16)';
+        g.lineWidth = 2;
+        g.beginPath(); g.moveTo(room.px + 30, room.py + 30); g.lineTo(room.px + 30, room.py + room.ph - 14); g.stroke();
+        g.beginPath(); g.moveTo(room.px + room.pw - 30, room.py + 30); g.lineTo(room.px + room.pw - 30, room.py + room.ph - 14); g.stroke();
+        g.restore();
+      }
+      if (room.name === 'СПОРТЗАЛ') {
+        g.save();
+        g.strokeStyle = 'rgba(255, 231, 176, 0.09)';
+        g.lineWidth = 2;
+        g.strokeRect(room.px + 22, room.py + 36, room.pw - 44, room.ph - 54);
+        g.beginPath(); g.moveTo(room.px + room.pw / 2, room.py + 36); g.lineTo(room.px + room.pw / 2, room.py + room.ph - 18); g.stroke();
+        g.beginPath(); g.arc(room.px + room.pw / 2, room.py + room.ph / 2 + 9, 38, 0, TAU); g.stroke();
+        g.restore();
+      }
+    }
+
+    // Названия кабинетов.
+    g.save();
+    g.textBaseline = 'top';
+    g.font = '700 11px Bahnschrift, "Arial Narrow", Arial, sans-serif';
+    for (const room of level.rooms) {
+      const tw = Math.min(room.pw - 16, g.measureText(room.name).width + 14);
+      const lx = room.px + (room.pw - tw) / 2;
+      rr(g, lx, room.py + 4, tw, 18, 4, 'rgba(3, 17, 23, 0.66)', rgba(room.color, 0.3), 1);
+      g.fillStyle = rgba(room.color, 0.98);
+      g.fillText(room.name, lx + 7, room.py + 8);
+    }
+    g.restore();
+
+    // Пол, мебель, шкафчики и растения.
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = level.rows[r][c];
+        if (ch === '#') continue;
+        const x = c * T, y = r * T;
+        if (ch === 'D') drawDeskTile(g, x, y);
+        else if (ch === 'S') drawShelfTile(g, x, y);
+        else if (ch === 'L') drawLockerTile(g, x, y);
+        else if (ch === 'P') drawPlantTile(g, x, y);
+      }
+    }
+
+    // Стены (кроме дверных проёмов выхода).
+    const exitSet = new Set(level.exit.tiles.map((t) => t.c + ',' + t.r));
+    const isWall = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && level.rows[r][c] === '#' && !exitSet.has(c + ',' + r);
+    g.save();
+    // мягкая тень под стенами
+    g.fillStyle = 'rgba(0, 8, 12, 0.42)';
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (isWall(c, r)) g.fillRect(c * T + 2, r * T + 4, T, T);
+    }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!isWall(c, r)) continue;
+      const x = c * T, y = r * T;
+      g.fillStyle = '#9cb6b3';
+      g.fillRect(x, y, T, T);
+      // лёгкая неоднородность мела
+      g.fillStyle = (c + r) % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(3,25,30,0.035)';
+      g.fillRect(x, y, T, T);
+      // тонкий шов
+      g.strokeStyle = 'rgba(7, 30, 35, 0.16)';
+      g.lineWidth = 1;
+      g.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      // светлая верхняя кромка открытых стен
+      if (!isWall(c, r - 1)) { g.fillStyle = 'rgba(255, 255, 247, 0.38)'; g.fillRect(x, y, T, 3); }
+      if (!isWall(c, r + 1)) { g.fillStyle = 'rgba(13, 43, 48, 0.4)'; g.fillRect(x, y + T - 3, T, 3); }
+      if (!isWall(c - 1, r)) { g.fillStyle = 'rgba(255, 255, 247, 0.15)'; g.fillRect(x, y, 2, T); }
+      if (!isWall(c + 1, r)) { g.fillStyle = 'rgba(6, 28, 34, 0.17)'; g.fillRect(x + T - 2, y, 2, T); }
+    }
+    g.restore();
+
+    drawExitStatic(g, level);
+    drawExitSign(g, level);
+    return c;
+  }
+
+  function drawDeskTile(g, x, y) {
+    g.save();
+    rr(g, x + 5, y + 9, T - 8, T - 12, 4, 'rgba(0, 7, 11, 0.34)', null, 0);
+    rr(g, x + 3, y + 5, T - 6, T - 13, 4, '#b77b48', '#593a25', 1.2);
+    rr(g, x + 5, y + 6, T - 10, 4, 2, 'rgba(255, 237, 199, 0.3)', null, 0);
+    g.fillStyle = 'rgba(247, 241, 222, 0.68)';
+    g.fillRect(x + 7, y + 12, 7, 5);
+    g.fillRect(x + T - 15, y + 14, 7, 4);
+    g.fillStyle = '#5d3e2a';
+    g.fillRect(x + 8, y + 22, 3, 4);
+    g.fillRect(x + T - 11, y + 22, 3, 4);
+    g.restore();
+  }
+
+  function drawShelfTile(g, x, y) {
+    g.save();
+    rr(g, x + 4, y + 5, T - 6, T - 7, 3, 'rgba(0, 7, 11, 0.34)', null, 0);
+    rr(g, x + 3, y + 3, T - 6, T - 6, 3, '#355767', '#17323d', 1.2);
+    rr(g, x + 5, y + 5, T - 10, 9, 1.5, '#1e3c48', null, 0);
+    rr(g, x + 5, y + 16, T - 10, 10, 1.5, '#1e3c48', null, 0);
+    const books = ['#ffd166', '#ff8f85', '#84f2c4', '#a99aff', '#f5edda'];
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = books[(i + Math.floor(x / T)) % books.length];
+      g.globalAlpha = 0.82;
+      g.fillRect(x + 7 + i * 3.3, y + 7, 2.2, 6);
+      g.fillRect(x + 8 + i * 3.4, y + 18 + (i % 2), 2.2, 6);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255, 243, 215, 0.46)';
+    g.fillRect(x + T - 8, y + 9, 2, 2);
+    g.fillRect(x + T - 8, y + 21, 2, 2);
+    g.restore();
+  }
+
+  function drawLockerTile(g, x, y) {
+    g.save();
+    rr(g, x + 3, y + 4, T - 4, T - 5, 4, 'rgba(0, 7, 11, 0.34)', null, 0);
+    const grad = g.createLinearGradient(x, y, x + T, y + T);
+    grad.addColorStop(0, '#2b9199'); grad.addColorStop(1, '#155764');
+    rr(g, x + 2, y + 2, T - 5, T - 5, 4, grad, '#0c3640', 1.2);
+    g.strokeStyle = 'rgba(7, 34, 41, 0.55)'; g.lineWidth = 1.3;
+    g.beginPath(); g.moveTo(x + 9, y + 10); g.lineTo(x + 21, y + 10); g.stroke();
+    g.beginPath(); g.moveTo(x + 9, y + 14); g.lineTo(x + 21, y + 14); g.stroke();
+    g.beginPath(); g.moveTo(x + 9, y + 18); g.lineTo(x + 21, y + 18); g.stroke();
+    g.fillStyle = '#ffe3a2';
+    g.beginPath(); g.arc(x + T - 10, y + T / 2 + 1, 1.7, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(188, 255, 246, 0.35)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x + 6, y + 6); g.lineTo(x + T - 9, y + 6); g.stroke();
+    g.restore();
+  }
+
+  function drawPlantTile(g, x, y) {
+    g.save();
+    g.fillStyle = 'rgba(0, 7, 11, 0.32)';
+    g.beginPath(); g.ellipse(x + T / 2 + 2, y + T / 2 + 5, 12, 9, 0, 0, TAU); g.fill();
+    g.fillStyle = '#9a5d42';
+    g.beginPath(); g.arc(x + T / 2, y + T / 2 + 3, 9, 0, TAU); g.fill();
+    g.fillStyle = '#5e3a2b';
+    g.beginPath(); g.arc(x + T / 2, y + T / 2 + 2, 5.5, 0, TAU); g.fill();
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU + 0.35;
+      const px = x + T / 2 + Math.cos(a) * 7, py = y + T / 2 + Math.sin(a) * 5;
+      g.fillStyle = i % 2 ? '#4e9d6b' : '#74c98a';
+      g.beginPath(); g.ellipse(px, py, 7, 4, a, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#9ee4a1';
+    g.beginPath(); g.arc(x + T / 2 - 1, y + T / 2 - 3, 3.2, 0, TAU); g.fill();
+    g.restore();
+  }
+
+  function drawExitStatic(g, level) {
+    const ex = level.exit;
+    g.save();
+    if (ex.side === 'right') {
+      rr(g, ex.px + 4, ex.py + 3, 24, T - 6, 4, '#08232a', 'rgba(132,242,196,0.9)', 1.8);
+      g.strokeStyle = 'rgba(132,242,196,0.32)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(ex.px + 13, ex.py + 8); g.lineTo(ex.px + 13, ex.py + T - 8); g.stroke();
+      g.fillStyle = '#84f2c4'; g.fillRect(ex.px + 24, ex.py + T / 2 - 2, 2, 4);
+    } else {
+      rr(g, ex.px + 3, ex.py + 4, ex.pw - 6, T - 7, 4, '#08232a', 'rgba(132,242,196,0.9)', 1.8);
+      g.strokeStyle = 'rgba(132,242,196,0.32)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(ex.x, ex.py + 8); g.lineTo(ex.x, ex.py + T - 8); g.stroke();
+      g.fillStyle = '#84f2c4'; g.fillRect(ex.x - 13, ex.py + T / 2 - 2, 2, 4); g.fillRect(ex.x + 11, ex.py + T / 2 - 2, 2, 4);
+    }
+    g.restore();
+  }
+
+  function drawExitSign(g, level) {
+    const ex = level.exit;
+    g.save();
+    g.font = '700 9px Bahnschrift, "Arial Narrow", Arial, sans-serif';
+    g.textBaseline = 'middle';
+    if (ex.side === 'right') {
+      const w = 76, x = ex.px - w - 10, y = ex.y - 10;
+      rr(g, x, y, w, 20, 5, 'rgba(5, 23, 29, 0.82)', 'rgba(132,242,196,0.32)', 1);
+      g.fillStyle = '#9af5ce'; g.textAlign = 'center';
+      g.fillText('ВЫХОД →', x + w / 2, y + 10.5);
+    } else {
+      const w = 92, x = ex.x - w / 2, y = ex.py - 27;
+      rr(g, x, y, w, 20, 5, 'rgba(5, 23, 29, 0.82)', 'rgba(132,242,196,0.32)', 1);
+      g.fillStyle = '#9af5ce'; g.textAlign = 'center';
+      g.fillText('↓ ВЫХОД ↓', ex.x, y + 10.5);
+    }
+    g.restore();
+  }
+
+  function buildBackground() {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * DPR));
+    c.height = Math.max(1, Math.round(H * DPR));
+    const g = c.getContext('2d');
+    g.scale(DPR, DPR);
+    const base = g.createLinearGradient(0, 0, W, H);
+    base.addColorStop(0, '#081c25');
+    base.addColorStop(0.55, '#05151d');
+    base.addColorStop(1, '#07131c');
+    g.fillStyle = base;
+    g.fillRect(0, 0, W, H);
+
+    const glow1 = g.createRadialGradient(W * 0.82, H * 0.08, 0, W * 0.82, H * 0.08, Math.max(W, H) * 0.64);
+    glow1.addColorStop(0, 'rgba(69, 179, 180, 0.13)');
+    glow1.addColorStop(0.55, 'rgba(32, 96, 111, 0.04)');
+    glow1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = glow1; g.fillRect(0, 0, W, H);
+    const glow2 = g.createRadialGradient(W * 0.08, H * 0.94, 0, W * 0.08, H * 0.94, Math.max(W, H) * 0.55);
+    glow2.addColorStop(0, 'rgba(255, 143, 125, 0.07)');
+    glow2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = glow2; g.fillRect(0, 0, W, H);
+
+    const cell = 42;
+    g.lineWidth = 1;
+    for (let x = 0.5; x < W; x += cell) {
+      const major = Math.round(x / cell) % 4 === 0;
+      g.strokeStyle = major ? 'rgba(146, 207, 202, 0.075)' : 'rgba(146, 207, 202, 0.035)';
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    }
+    for (let y = 0.5; y < H; y += cell) {
+      const major = Math.round(y / cell) % 4 === 0;
+      g.strokeStyle = major ? 'rgba(146, 207, 202, 0.075)' : 'rgba(146, 207, 202, 0.035)';
+      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+    }
+    // Шумовые точки, будто бумажный план лежит на столе.
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = 'rgba(221, 241, 229, ' + rand(0.025, 0.07).toFixed(3) + ')';
+      g.fillRect(rand(W), rand(H), rand(1, 2.2), rand(1, 2.2));
+    }
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, 'rgba(1, 7, 11, 0.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    return c;
+  }
+
+  // ─────────────────────────── Камера ───────────────────────────
+  function getLayout() {
+    const full = W >= 1900 && H >= 1080 && W / H >= 1.3;
+    if (full) return { full: true, top: 70, bottom: 54, side: 18 };
+    if (input.isTouch) {
+      if (W > H && H <= 560) return { full: false, top: 64, bottom: 8, side: 4 };
+      if (W <= 700) return { full: false, top: 108, bottom: 16, side: 6 };
+      return { full: false, top: 92, bottom: 16, side: 10 };
+    }
+    if (W <= 820) return { full: false, top: 94, bottom: 64, side: 8 };
+    return { full: false, top: 76, bottom: 54, side: 14 };
+  }
+
+  function updateCamera(dt, snap) {
+    const L = getLayout();
+    const availW = W - L.side * 2;
+    const availH = Math.max(80, H - L.top - L.bottom);
+    camera.top = L.top; camera.bottom = L.bottom; camera.side = L.side;
+    camera.full = L.full;
+    if (L.full) {
+      camera.zoom = Math.min(availW / WORLD_W, availH / WORLD_H);
+      camera.x = WORLD_W / 2; camera.y = WORLD_H / 2;
+    } else {
+      const base = Math.min(availW / 860, availH / 500);
+      camera.zoom = clamp(base, W < H ? 0.8 : 0.68, 1.32);
+      const tx = player ? player.x : WORLD_W / 2;
+      const ty = player ? player.y : WORLD_H / 2;
+      if (snap || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) {
+        camera.x = tx; camera.y = ty;
+      } else {
+        const k = 1 - Math.exp(-7.5 * Math.max(0, dt));
+        camera.x += (tx - camera.x) * k;
+        camera.y += (ty - camera.y) * k;
+      }
+      const halfW = availW / (2 * camera.zoom);
+      const halfH = availH / (2 * camera.zoom);
+      camera.x = halfW * 2 >= WORLD_W ? WORLD_W / 2 : clamp(camera.x, halfW, WORLD_W - halfW);
+      camera.y = halfH * 2 >= WORLD_H ? WORLD_H / 2 : clamp(camera.y, halfH, WORLD_H - halfH);
+    }
+    camera.originX = W / 2 - camera.x * camera.zoom;
+    camera.originY = L.top + availH / 2 - camera.y * camera.zoom;
+  }
+  function screenToWorld(sx, sy) {
+    return { x: (sx - camera.originX) / camera.zoom, y: (sy - camera.originY) / camera.zoom };
+  }
+  function worldToScreen(wx, wy) {
+    return { x: wx * camera.zoom + camera.originX, y: wy * camera.zoom + camera.originY };
+  }
+
+  // ─────────────────────────── Коллизии и поиск пути ───────────────────────────
+  function isFloor(c, r) {
+    return c >= 0 && r >= 0 && c < COLS && r < ROWS && lvl.grid[r][c] === 0;
+  }
+  function tileOfPoint(x, y) {
+    return { c: clamp(Math.floor(x / T), 0, COLS - 1), r: clamp(Math.floor(y / T), 0, ROWS - 1) };
+  }
+  function tileCenter(c, r) {
+    return { x: (c + 0.5) * T, y: (r + 0.5) * T };
+  }
+  function collides(x, y, r) {
+    if (x - r < 0 || y - r < 0 || x + r > WORLD_W || y + r > WORLD_H) return true;
+    const c0 = Math.max(0, Math.floor((x - r) / T)), c1 = Math.min(COLS - 1, Math.floor((x + r) / T));
+    const r0 = Math.max(0, Math.floor((y - r) / T)), r1 = Math.min(ROWS - 1, Math.floor((y + r) / T));
+    for (let rr0 = r0; rr0 <= r1; rr0++) {
+      for (let cc0 = c0; cc0 <= c1; cc0++) {
+        if (lvl.grid[rr0][cc0] === 0) continue;
+        const nx = clamp(x, cc0 * T, (cc0 + 1) * T);
+        const ny = clamp(y, rr0 * T, (rr0 + 1) * T);
+        const dx = x - nx, dy = y - ny;
+        if (dx * dx + dy * dy < r * r - 0.001) return true;
+      }
+    }
+    return false;
+  }
+  function solidPoint(x, y) {
+    const c = Math.floor(x / T), r = Math.floor(y / T);
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
+    return lvl.grid[r][c] !== 0;
+  }
+  function moveCircle(ent, dx, dy, r) {
+    const total = Math.hypot(dx, dy);
+    if (total <= 0.0001) return;
+    const steps = Math.max(1, Math.ceil(total / 5));
+    const sx = dx / steps, sy = dy / steps;
+    for (let i = 0; i < steps; i++) {
+      if (!collides(ent.x + sx, ent.y, r)) ent.x += sx;
+      if (!collides(ent.x, ent.y + sy, r)) ent.y += sy;
+    }
+  }
+  function hasLOS(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const d = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(d / 6));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (solidPoint(x1 + dx * t, y1 + dy * t)) return false;
+    }
+    return true;
+  }
+  function rayCast(x, y, angle, maxDist) {
+    const cs = Math.cos(angle), sn = Math.sin(angle);
+    const step = 5;
+    for (let d = step; d < maxDist; d += step) {
+      if (solidPoint(x + cs * d, y + sn * d)) return Math.max(0, d - step * 0.55);
+    }
+    return maxDist;
+  }
+
+  function findPath(sc, sr, gc, gr) {
+    if (!isFloor(sc, sr) || !isFloor(gc, gr)) return [];
+    if (sc === gc && sr === gr) return [];
+    const N = COLS * ROWS;
+    const start = sr * COLS + sc, goal = gr * COLS + gc;
+    const gScore = new Float32Array(N).fill(Infinity);
+    const came = new Int32Array(N).fill(-1);
+    const closed = new Uint8Array(N);
+    const heap = [];
+    const push = (node) => {
+      heap.push(node);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p].f <= heap[i].f) break;
+        const tmp = heap[p]; heap[p] = heap[i]; heap[i] = tmp; i = p;
+      }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1, r = l + 1;
+          let sm = i;
+          if (l < heap.length && heap[l].f < heap[sm].f) sm = l;
+          if (r < heap.length && heap[r].f < heap[sm].f) sm = r;
+          if (sm === i) break;
+          const tmp = heap[sm]; heap[sm] = heap[i]; heap[i] = tmp; i = sm;
+        }
+      }
+      return top;
+    };
+    const h = (idx) => {
+      const c = idx % COLS, r = Math.floor(idx / COLS);
+      const dx = Math.abs(c - gc), dy = Math.abs(r - gr);
+      return (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy);
+    };
+    gScore[start] = 0;
+    push({ i: start, f: h(start) });
+    const dirs = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+    let guard = 0;
+    while (heap.length && guard++ < 5000) {
+      const node = pop();
+      const idx = node.i;
+      if (closed[idx]) continue;
+      closed[idx] = 1;
+      if (idx === goal) break;
+      const c = idx % COLS, r = Math.floor(idx / COLS);
+      for (const [dc, dr, cost] of dirs) {
+        const nc = c + dc, nr = r + dr;
+        if (!isFloor(nc, nr)) continue;
+        if (dc !== 0 && dr !== 0) {
+          if (!isFloor(c + dc, r) || !isFloor(c, r + dr)) continue;
+        }
+        const ni = nr * COLS + nc;
+        if (closed[ni]) continue;
+        const tentative = gScore[idx] + cost;
+        if (tentative < gScore[ni] - 1e-6) {
+          gScore[ni] = tentative;
+          came[ni] = idx;
+          push({ i: ni, f: tentative + h(ni) });
+        }
+      }
+    }
+    if (came[goal] === -1) return [];
+    const path = [];
+    let cur = goal;
+    while (cur !== start && cur !== -1) {
+      path.push({ c: cur % COLS, r: Math.floor(cur / COLS) });
+      cur = came[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  // ─────────────────────────── Интерфейс и оверлеи ───────────────────────────
+  const FLOOR_COLORS = ['#84f2c4', '#68cfff', '#ffd166'];
+
+  function blurActive() {
+    const el = document.activeElement;
+    if (el && typeof el.blur === 'function') el.blur();
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.body.dataset.state = next;
+    ui.hud.classList.toggle('is-visible', next !== 'menu');
+    ui.hud.setAttribute('aria-hidden', next === 'menu' ? 'true' : 'false');
+    ui.touchUI.setAttribute('aria-hidden', String(!(input.isTouch && next === 'playing')));
+    if (next !== 'playing') { ui.joystick.classList.remove('is-active'); }
+  }
+
+  function openOverlay(name, focusEl) {
+    const target = name ? ui[name] : null;
+    for (const el of overlays) {
+      const on = el === target;
+      el.classList.toggle('is-open', on);
+      el.setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    if (target) {
+      ui.hud.setAttribute('aria-hidden', 'true');
+      if (focusEl) {
+        requestAnimationFrame(() => {
+          if (target.classList.contains('is-open')) {
+            try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+          }
+        });
+      }
+    } else {
+      ui.hud.setAttribute('aria-hidden', mode === 'menu' ? 'true' : 'false');
+      blurActive();
+    }
+  }
+
+  function showBanner(kicker, title, sub, theme) {
+    ui.bannerKicker.textContent = kicker || '';
+    ui.bannerTitle.textContent = title || '';
+    ui.bannerSub.textContent = sub || '';
+    ui.banner.classList.remove('show', 'is-danger', 'is-mint');
+    if (theme === 'danger') ui.banner.classList.add('is-danger');
+    else if (theme === 'mint') ui.banner.classList.add('is-mint');
+    void ui.banner.offsetWidth;
+    if (title) ui.banner.classList.add('show');
+  }
+  function hideBanner() { ui.banner.classList.remove('show'); }
+
+  function showToast(text, ms) {
+    ui.toast.textContent = text;
+    ui.toast.classList.add('is-visible');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => ui.toast.classList.remove('is-visible'), ms || 1800);
+  }
+  function hideToast() { clearTimeout(toastTimeout); ui.toast.classList.remove('is-visible'); }
+
+  function updateSoundButtons() {
+    document.querySelectorAll('.sound-btn').forEach((btn) => {
+      btn.classList.toggle('is-muted', !sound.enabled);
+      btn.setAttribute('aria-label', sound.enabled ? 'Выключить звук' : 'Включить звук');
+    });
+  }
+  function toggleSound() {
+    const next = !sound.enabled;
+    sound.setEnabled(next);
+    updateSoundButtons();
+    if (next) sound.click();
+    if (mode !== 'menu') showToast(next ? 'ЗВУК ВКЛЮЧЁН' : 'ЗВУК ВЫКЛЮЧЕН', 1200);
+  }
+
+  function completedFloors() {
+    return [1, 2, 3].filter((id) => Number.isFinite(progress.times[id]) && progress.times[id] > 0).length;
+  }
+
+  function renderMenuProgress() {
+    const done = completedFloors();
+    setText(ui.menuProgress, done + ' / 3');
+    setText(ui.floorHint, 'открыто: ' + progress.unlocked + ' из 3');
+    ui.floorCards.innerHTML = LEVELS.map((lv) => {
+      const unlocked = lv.id <= progress.unlocked;
+      const best = progress.times[lv.id];
+      const bestText = best ? 'ЛУЧШЕЕ ' + fmtTime(best) : '—';
+      const label = 'Этаж ' + lv.id + ': ' + lv.title + (unlocked ? '' : ', закрыт');
+      return '<button type="button" class="floor-card" data-level="' + lv.id + '" style="--fc:' + FLOOR_COLORS[lv.id - 1] + '"' + (unlocked ? '' : ' disabled') + ' aria-label="' + label + '">' +
+        '<span class="fc-head"><span>ЭТАЖ 0' + lv.id + '</span><span class="fc-state">' + (unlocked ? 'ОТКРЫТ' : 'ЗАКРЫТ') + '</span></span>' +
+        '<strong>' + lv.title + '</strong>' +
+        '<small>' + lv.tagline + '</small>' +
+        '<span class="fc-foot"><span class="fc-best">' + bestText + '</span><span>' + (unlocked ? 'ВЫБРАТЬ →' : 'ЗАКРЫТО') + '</span></span>' +
+        '</button>';
+    }).join('');
+  }
+
+  // ─────────────────────────── Ввод ───────────────────────────
+  function isTouchPointer(e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; }
+
+  function enableTouchMode() {
+    if (input.isTouch) return;
+    input.isTouch = true;
+    document.body.classList.add('is-touch');
+    input.mouse.seen = false;
+    if (W > 0) updateCamera(0, true);
+  }
+
+  function clearInput() {
+    input.keys.clear();
+    input.sneakToggle = false;
+    ui.sneakBtn.classList.remove('is-on');
+    endJoystick();
+  }
+
+  function getMoveVector() {
+    let x = 0, y = 0;
+    const k = input.keys;
+    if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) x += 1;
+    if (k.has('KeyW') || k.has('ArrowUp')) y -= 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) y += 1;
+    if (input.joy.active) { x += input.joy.dx; y += input.joy.dy; }
+    const len = Math.hypot(x, y);
+    if (len < 0.08) return { x: 0, y: 0, len: 0 };
+    if (len > 1) return { x: x / len, y: y / len, len: 1 };
+    return { x, y, len };
+  }
+  function isSneaking() {
+    return input.sneakToggle || input.keys.has('ShiftLeft') || input.keys.has('ShiftRight');
+  }
+
+  function startJoystick(e) {
+    const j = input.joy;
+    ui.touchUI.classList.add('has-joysticked');
+    j.active = true; j.id = e.pointerId; j.ox = e.clientX; j.oy = e.clientY; j.dx = 0; j.dy = 0;
+    ui.joystick.classList.add('is-active');
+    ui.joystick.style.left = e.clientX + 'px';
+    ui.joystick.style.top = e.clientY + 'px';
+    ui.joyKnob.style.transform = 'translate(-50%, -50%)';
+    try { ui.canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  }
+  function moveJoystick(e) {
+    const j = input.joy;
+    if (!j.active || j.id !== e.pointerId) return;
+    let dx = e.clientX - j.ox, dy = e.clientY - j.oy;
+    const len = Math.hypot(dx, dy), max = 42;
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    j.dx = dx / max; j.dy = dy / max;
+    ui.joyKnob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+  }
+  function endJoystick(pointerId) {
+    const j = input.joy;
+    if (pointerId !== undefined && j.id !== pointerId) return;
+    j.active = false; j.id = null; j.dx = 0; j.dy = 0;
+    ui.joystick.classList.remove('is-active');
+    ui.joyKnob.style.transform = 'translate(-50%, -50%)';
+  }
+
+  function computeAimAngle() {
+    if (!player) return 0;
+    if (!input.isTouch && input.mouse.seen) {
+      const m = screenToWorld(input.mouse.x, input.mouse.y);
+      return Math.atan2(m.y - player.y, m.x - player.x);
+    }
+    // На телефоне и при автонаведении — ближайший учитель в зоне видимости.
+    let best = null, bestScore = Infinity;
+    for (const t of teachers) {
+      const d = Math.hypot(t.x - player.x, t.y - player.y);
+      if (d > 430) continue;
+      const los = hasLOS(player.x, player.y, t.x, t.y);
+      if (!los && d > 150) continue;
+      const score = d - (los ? 95 : 0);
+      if (score < bestScore) { bestScore = score; best = t; }
+    }
+    if (best) return Math.atan2(best.y - player.y, best.x - player.x);
+    if (player.moving && player.moveAngle !== undefined) return player.moveAngle;
+    return player.facing;
+  }
+
+  // ─────────────────────────── Создание уровня и персонажей ───────────────────────────
+  function makePlayer(level) {
+    return {
+      x: level.startPoint.x, y: level.startPoint.y, vx: 0, vy: 0, r: 10.5,
+      speed: 192, sneakSpeed: 106, facing: -Math.PI / 2, moveAngle: -Math.PI / 2, aim: -Math.PI / 2,
+      moving: false, sneak: false, walkPhase: 0, invuln: 1.25, throwCooldown: 0,
+      hidden: false, hidePos: null,
+    };
+  }
+
+  function makeTeacher(def, index) {
+    const a = def.route[0], b = def.route[1 % def.route.length];
+    const p = tileCenter(a.c, a.r), q = tileCenter(b.c, b.r);
+    const facing = Math.atan2(q.y - p.y, q.x - p.x);
+    return {
+      def, index, name: def.name, color: def.color, hair: def.hair || '#d8d2c4', skin: def.skin || '#efc29f',
+      director: !!def.director, x: p.x, y: p.y, r: def.director ? 15 : 13,
+      baseSpeed: def.speed, chaseSpeed: def.chaseSpeed, visionRange: def.vision, halfAngle: def.half, waitDefault: def.wait || 1,
+      route: def.route, routeIndex: 1 % def.route.length, waitTimer: def.wait || 1, waitBaseFacing: facing, facing,
+      path: [], pathGoalKey: null, arrived: false, state: 'patrol', detect: 0, lastSeen: null, noiseTarget: null,
+      investigateTimer: 0, investigateFacing: facing, searchTimer: 0, searchFacing: facing, chaseRecompute: 0,
+      bob: rand(0, TAU),
+    };
+  }
+
+  function resetTeacher(t) {
+    const a = t.route[0], b = t.route[1 % t.route.length];
+    const p = tileCenter(a.c, a.r), q = tileCenter(b.c, b.r);
+    const facing = Math.atan2(q.y - p.y, q.x - p.x);
+    t.x = p.x; t.y = p.y; t.facing = facing; t.routeIndex = 1 % t.route.length;
+    t.waitTimer = t.waitDefault; t.waitBaseFacing = facing;
+    t.path = []; t.pathGoalKey = null; t.arrived = false; t.state = 'patrol'; t.detect = 0;
+    t.lastSeen = null; t.noiseTarget = null; t.investigateTimer = 0; t.investigateFacing = facing;
+    t.searchTimer = 0; t.searchFacing = facing; t.chaseRecompute = 0;
+  }
+
+  function renderLives() {
+    const heart = '<svg class="life-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.7C-.6 7.8 6.1.4 12 5.8 17.9.4 24.6 7.8 19.8 12.7L12 20.3Z"/></svg>';
+    let html = '';
+    for (let i = 0; i < 3; i++) html += heart.replace('class="life-icon"', 'class="life-icon' + (i < lives ? '' : ' is-lost') + '"');
+    ui.hudLives.innerHTML = html;
+    ui.hudLives.setAttribute('aria-label', 'Осталось шансов: ' + lives);
+  }
+
+  function startLevel(n) {
+    const num = clamp(parseInt(n, 10) || 1, 1, 3);
+    currentLevel = num;
+    lvl = LEVELS[num - 1];
+    sound.init();
+    clearInput();
+    input.mouse.seen = false;
+    player = makePlayer(lvl);
+    teachers = lvl.teachers.map(makeTeacher);
+    notes = lvl.notePoints.map((p, i) => ({ x: p.x, y: p.y, index: i, collected: false, phase: i * 1.8 }));
+    wads = []; particles = []; rings = []; floaters = [];
+    lives = 3; runTime = 0; caughtCount = 0; keyCollected = false; hiddenLocker = null; interaction = null;
+    dangerFlash = 0; detectTarget = 0; detectHud = 0; caughtTimer = 0; debugFreeze = false;
+    ui.hideFx.classList.remove('is-visible');
+    ui.touchUI.classList.remove('has-joysticked');
+    ui.detectVignette.style.opacity = '0';
+    ui.dangerFlash.style.opacity = '0';
+    hideToast(); hideBanner();
+    renderLives();
+    setMode('playing');
+    openOverlay(null);
+    updateCamera(0, true);
+    updateHud(0);
+    updateInteractionUI();
+    sound.startMusic();
+    showBanner(lvl.introKicker, lvl.title, lvl.introSub, 'mint');
+    clearTimeout(tipTimeout);
+    if (currentLevel === 1) {
+      tipTimeout = setTimeout(() => {
+        if (mode === 'playing' && currentLevel === 1) showToast('Подсказка: шарик отвлекает, шкафчик прячет.', 3000);
+      }, 3200);
+    }
+    debugLog('startLevel', { level: currentLevel });
+  }
+
+  function goMenu() {
+    clearInput();
+    sound.stopMusic();
+    clearTimeout(tipTimeout);
+    hideBanner(); hideToast();
+    ui.hideFx.classList.remove('is-visible');
+    ui.prompt.classList.remove('is-visible');
+    ui.detectVignette.style.opacity = '0';
+    ui.dangerFlash.style.opacity = '0';
+    sound.click();
+    player = null; teachers = []; wads = []; notes = []; particles = []; rings = []; floaters = [];
+    lvl = null; keyCollected = false; hiddenLocker = null; interaction = null; dangerFlash = 0; detectTarget = 0; detectHud = 0;
+    setMode('menu');
+    renderMenuProgress();
+    openOverlay('menu', ui.startBtn);
+    debugLog('menu', {});
+  }
+
+  function pauseGame() {
+    if (mode !== 'playing') return;
+    clearInput();
+    sound.stopMusic();
+    sound.click();
+    setMode('paused');
+    openOverlay('pauseScreen', ui.resumeBtn);
+    debugLog('pause', {});
+  }
+  function resumeGame() {
+    if (mode !== 'paused') return;
+    setMode('playing');
+    openOverlay(null);
+    clearInput();
+    sound.startMusic();
+    debugLog('resume', {});
+  }
+
+  function respawnPlayer() {
+    clearInput();
+    player.hidden = false; hiddenLocker = null; player.hidePos = null;
+    ui.hideFx.classList.remove('is-visible');
+    player.x = lvl.startPoint.x; player.y = lvl.startPoint.y; player.vx = 0; player.vy = 0;
+    player.facing = -Math.PI / 2; player.moveAngle = -Math.PI / 2; player.moving = false;
+    player.invuln = 1.25; player.throwCooldown = 0; player.sneak = false;
+    wads = []; particles = []; rings = []; floaters = [];
+    teachers.forEach(resetTeacher);
+    dangerFlash = 0; detectTarget = 0; detectHud = 0; caughtTimer = 0; interaction = null;
+    ui.dangerFlash.style.opacity = '0';
+    setMode('playing');
+    openOverlay(null);
+    updateCamera(0, true);
+    sound.startMusic();
+    showBanner('ТАК, ТИХО', 'ЕЩЁ ПОПЫТКА', keyCollected ? 'Ключ остаётся у тебя. Учителя возвращаются на места.' : 'Учителя возвращаются на места. Попробуй другой маршрут.', 'mint');
+    updateHud(0);
+    updateInteractionUI();
+    debugLog('respawn', { lives });
+  }
+
+  function finishGameOver() {
+    setMode('gameover');
+    clearInput();
+    ui.dangerFlash.style.opacity = '0';
+    setText(ui.goLevel, lvl.id);
+    setText(ui.goTime, fmtTime(runTime));
+    setText(ui.goNotes, notes.filter((n) => n.collected).length + '/' + notes.length);
+    setText(ui.gameOverSub, lvl.id === 1
+      ? 'Первый блин комом. Учителя уже расслабились — самое время повторить.'
+      : lvl.id === 2
+        ? 'Второй этаж оказался с характером. Зато теперь ты знаешь все их привычки.'
+        : 'Директор снова тебя перехитрил. Но главный выход всё ещё ждёт своего героя.');
+    openOverlay('gameOverScreen', ui.retryBtn);
+    sound.gameOverJingle();
+    debugLog('gameover', { level: lvl.id });
+  }
+
+  function triggerCaught(t) {
+    if (mode !== 'playing' || !player || player.hidden || player.invuln > 0) return;
+    lives = Math.max(0, lives - 1);
+    caughtCount++;
+    caughtTimer = 1.25;
+    player.hidden = false; hiddenLocker = null;
+    clearInput();
+    ui.prompt.classList.remove('is-visible');
+    ui.interactBtn.disabled = true;
+    setMode('caught');
+    dangerFlash = 1; detectTarget = 1;
+    sound.stopMusic();
+    sound.caught();
+    ui.hideFx.classList.remove('is-visible');
+    addRing(player.x, player.y, '#ff6b7f', 118, 0.55, 4);
+    addRing(player.x, player.y, '#ffd8dd', 64, 0.35, 2.5);
+    spawnBurst(player.x, player.y, 26, ['#ff6b7f', '#ffd4da', '#ffd166', '#f7f0dd'], 55, 230, 0.7, 3);
+    addFloater(player.x, player.y - 28, 'ПОПАЛСЯ!', '#ffe0e4', 16);
+    if (t) {
+      t.state = 'chase'; t.detect = 1; t.arrived = false;
+      t.facing = Math.atan2(player.y - t.y, player.x - t.x);
+    }
+    renderLives();
+    showBanner(lives > 0 ? 'ПОЙМАН!' : 'ВСЕ ШАНСЫ ПОТРАЧЕНЫ', lives > 0 ? '−1 ШАНС' : 'КОНЕЦ СМЕНЫ', lives > 0 ? 'Учитель уже ведёт тебя обратно. Попробуй ещё раз.' : 'Похоже, сегодня не твой день.', 'danger');
+    debugLog('caught', { lives, teacher: t ? t.name : '?' });
+  }
+
+  function completeLevel() {
+    if (mode !== 'playing') return;
+    const found = notes.filter((n) => n.collected).length;
+    let grade = 5;
+    if (caughtCount > 0) grade--;
+    if (runTime > lvl.par) grade--;
+    if (found < notes.length) grade--;
+    grade = clamp(grade, 2, 5);
+    const prevBest = progress.times[lvl.id];
+    const isNew = !prevBest || runTime < prevBest;
+    if (isNew) progress.times[lvl.id] = Math.round(runTime * 100) / 100;
+    const nextUnlock = Math.min(3, lvl.id + 1);
+    if (progress.unlocked < nextUnlock) progress.unlocked = nextUnlock;
+    saveProgress();
+
+    setMode('complete');
+    clearInput();
+    ui.prompt.classList.remove('is-visible');
+    ui.interactBtn.disabled = true;
+    sound.stopMusic();
+    sound.complete();
+    ui.hideFx.classList.remove('is-visible');
+    dangerFlash = 0; detectTarget = 0;
+    addRing(player.x, player.y, '#84f2c4', 130, 0.8, 3);
+    addRing(player.x, player.y, '#ffd166', 220, 1.05, 2.2);
+    spawnBurst(player.x, player.y, 42, ['#84f2c4', '#ffd166', '#ff8fb7', '#f7f0dd', '#68cfff'], 70, 300, 1.15, 3.5);
+    addFloater(player.x, player.y - 30, 'СВОБОДА!', '#fff2c4', 18);
+
+    const final = lvl.id === 3;
+    setText(ui.completeKicker, final ? 'ПОБЕГ УДАЛСЯ · ФИНИШ' : 'ЭТАЖ ' + lvl.id + ' ПРОЙДЕН');
+    setText(ui.completeTitle, final ? 'СВОБОДА!' : 'Этаж очищен!');
+    setText(ui.completeSub, final
+      ? 'Ты вышел за ворота. Домашка подождёт до понедельника.'
+      : lvl.id === 1
+        ? 'Первый этаж позади. Наверху кто-то очень громко шуршит...'
+        : 'Второй этаж позади. Остался последний рывок.');
+    setText(ui.gradeValue, grade);
+    setText(ui.completeTime, fmtTime(runTime));
+    setText(ui.completeNotes, found + '/' + notes.length);
+    setText(ui.completeCaught, caughtCount);
+    setText(ui.completeBestLabel, isNew ? 'НОВЫЙ РЕКОРД ЭТАЖА' : 'ЛУЧШЕЕ ВРЕМЯ ЭТАЖА');
+    setText(ui.completeBest, fmtTime(progress.times[lvl.id]));
+    ui.completeBestLine.classList.toggle('is-record', isNew);
+    setText(ui.completePrimaryBtn, final ? 'СЫГРАТЬ ЕЩЁ РАЗ' : 'СЛЕДУЮЩИЙ ЭТАЖ →');
+    setText(ui.completeSecondaryBtn, 'В МЕНЮ');
+    openOverlay('completeScreen', ui.completePrimaryBtn);
+    debugLog('complete', { level: lvl.id, time: Math.round(runTime * 100) / 100, grade, notes: found });
+  }
+
+  // ─────────────────────────── Эффекты ───────────────────────────
+  function addRing(x, y, color, maxR, life, width) {
+    rings.push({ x, y, color, maxR, life, maxLife: life, width: width || 2.5, startR: 4 });
+    if (rings.length > 40) rings.shift();
+  }
+  function addFloater(x, y, text, color, size) {
+    floaters.push({ x, y, text, color: color || '#fff1c3', size: size || 14, life: 0.95, maxLife: 0.95, vy: -28 });
+    if (floaters.length > 30) floaters.shift();
+  }
+  function spawnBurst(x, y, count, colors, speedMin, speedMax, life, size) {
+    if (particles.length > 520) return;
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, TAU), sp = rand(speedMin || 30, speedMax || 150);
+      const lf = life || 0.5;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: lf * rand(0.55, 1.1), maxLife: lf, size: (size || 2.5) * rand(0.6, 1.35),
+        color: pick(colors), drag: rand(2.1, 3.4), gravity: 0,
+      });
+    }
+  }
+  function updateEffects(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles[i] = particles[particles.length - 1]; particles.pop(); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const damp = Math.exp(-p.drag * dt);
+      p.vx *= damp; p.vy = p.vy * damp + p.gravity * dt;
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].life -= dt;
+      if (rings[i].life <= 0) rings.splice(i, 1);
+    }
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.life -= dt; f.y += f.vy * dt; f.vy *= Math.exp(-1.8 * dt);
+      if (f.life <= 0) floaters.splice(i, 1);
+    }
+  }
+
+  // ─────────────────────────── Предметы и взаимодействия ───────────────────────────
+  function nearestFloorCell(c, r) {
+    if (isFloor(c, r)) return { c, r };
+    let best = null, bd = Infinity;
+    for (let rad = 1; rad <= 5; rad++) {
+      for (let dc = -rad; dc <= rad; dc++) {
+        for (let dr = -rad; dr <= rad; dr++) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== rad) continue;
+          if (!isFloor(c + dc, r + dr)) continue;
+          const d = dc * dc + dr * dr;
+          if (d < bd) { bd = d; best = { c: c + dc, r: r + dr }; }
+        }
+      }
+      if (best) return best;
+    }
+    return { c: clamp(c, 1, COLS - 2), r: clamp(r, 1, ROWS - 2) };
+  }
+
+  function computeInteraction() {
+    if (!player || !lvl) return null;
+    if (player.hidden) {
+      return { type: 'leaveLocker', text: 'Выйти из шкафчика', short: 'ВЫЙТИ', locker: hiddenLocker, dist: 0 };
+    }
+    const cands = [];
+    const de = Math.hypot(player.x - lvl.exit.x, player.y - lvl.exit.y);
+    if (de < 68) {
+      cands.push({
+        type: keyCollected ? 'exit' : 'exitLocked',
+        text: keyCollected ? 'Открыть выход: ' + lvl.exit.label : 'Выход заперт — сначала найди ключ',
+        short: keyCollected ? 'ОТКРЫТЬ' : 'ЗАПЕРТО', warn: !keyCollected, dist: de - 9,
+      });
+    }
+    if (!keyCollected) {
+      const dk = Math.hypot(player.x - lvl.keyPoint.x, player.y - lvl.keyPoint.y);
+      if (dk < 45) cands.push({ type: 'key', text: 'Забрать: ' + lvl.keyName, short: 'ВЗЯТЬ', dist: dk - 4 });
+    }
+    let bestLocker = null, bd = 55;
+    for (const l of lvl.lockerTiles) {
+      const d = Math.hypot(player.x - l.x, player.y - l.y);
+      if (d < bd) { bd = d; bestLocker = l; }
+    }
+    if (bestLocker) cands.push({ type: 'locker', text: 'Спрятаться в шкафчик', short: 'В ШКАФ', locker: bestLocker, dist: bd });
+    cands.sort((a, b) => a.dist - b.dist);
+    return cands[0] || null;
+  }
+
+  function updateInteractionUI() {
+    interaction = computeInteraction();
+    const visible = mode === 'playing' && !!interaction;
+    if (visible && !input.isTouch) {
+      setText(ui.promptText, interaction.text);
+      ui.prompt.classList.add('is-visible');
+      ui.prompt.classList.toggle('is-warn', !!interaction.warn);
+    } else {
+      ui.prompt.classList.remove('is-visible');
+    }
+    const showBtn = visible;
+    ui.interactBtn.disabled = !showBtn;
+    setText(ui.interactBtnText, showBtn ? (interaction.short || 'ДЕЙСТВИЕ') : 'ДЕЙСТВИЕ');
+  }
+
+  function enterLocker(locker) {
+    if (!locker || player.hidden) return;
+    hiddenLocker = locker;
+    player.hidden = true;
+    player.hidePos = { x: player.x, y: player.y };
+    player.vx = 0; player.vy = 0; player.moving = false;
+    endJoystick();
+    ui.hideFx.classList.add('is-visible');
+    sound.hide();
+    addRing(locker.x, locker.y, '#84f2c4', 44, 0.35, 2);
+    spawnBurst(locker.x, locker.y, 6, ['#bfe8e3', '#84f2c4'], 15, 55, 0.35, 1.8);
+    updateInteractionUI();
+    debugLog('hide', {});
+  }
+  function exitLocker() {
+    if (!player || !player.hidden) return;
+    const pos = player.hidePos;
+    player.hidden = false; hiddenLocker = null;
+    if (pos) { player.x = pos.x; player.y = pos.y; }
+    player.invuln = Math.max(player.invuln, 0.55);
+    ui.hideFx.classList.remove('is-visible');
+    sound.unhide();
+    updateInteractionUI();
+    debugLog('unhide', {});
+  }
+  function collectKey() {
+    if (keyCollected) return;
+    keyCollected = true;
+    addRing(lvl.keyPoint.x, lvl.keyPoint.y, '#ffd166', 78, 0.55, 3);
+    spawnBurst(lvl.keyPoint.x, lvl.keyPoint.y, 24, ['#ffd166', '#fff1c3', '#ffb75f'], 45, 190, 0.8, 3);
+    addFloater(lvl.keyPoint.x, lvl.keyPoint.y - 26, 'КЛЮЧ!', '#ffe08a', 17);
+    sound.key();
+    showToast(lvl.keyName + ' у тебя!', 2300);
+    updateHud(0);
+    debugLog('key', { level: currentLevel });
+  }
+  function collectNote(n) {
+    if (n.collected) return;
+    n.collected = true;
+    const count = notes.filter((x) => x.collected).length;
+    addRing(n.x, n.y, '#68cfff', 48, 0.42, 2.4);
+    spawnBurst(n.x, n.y, 10, ['#e8f8ff', '#68cfff', '#ffffff'], 20, 85, 0.45, 2);
+    addFloater(n.x, n.y - 16, 'ШПАРГАЛКА', '#c6edff', 11);
+    sound.note();
+    showToast('Шпаргалка ' + count + ' из ' + notes.length, 1250);
+    updateHud(0);
+    debugLog('note', { count });
+  }
+  function interact() {
+    if (mode !== 'playing' || !player) return;
+    updateInteractionUI();
+    const it = interaction;
+    if (!it) return;
+    if (it.type === 'key') collectKey();
+    else if (it.type === 'locker') enterLocker(it.locker);
+    else if (it.type === 'leaveLocker') exitLocker();
+    else if (it.type === 'exit') completeLevel();
+    else if (it.type === 'exitLocked') {
+      sound.locked();
+      showToast('Заперто. Сначала найди ключ.', 1700);
+    }
+  }
+
+  function throwWad() {
+    if (mode !== 'playing' || !player || player.hidden || player.throwCooldown > 0) return;
+    const angle = computeAimAngle();
+    player.facing = angle;
+    const speed = 560;
+    wads.push({
+      x: player.x + Math.cos(angle) * 15, y: player.y + Math.sin(angle) * 15,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle,
+      traveled: 0, maxDist: 272, landed: false, life: 0, spin: rand(0, TAU),
+    });
+    player.throwCooldown = THROW_COOLDOWN;
+    spawnBurst(player.x + Math.cos(angle) * 17, player.y + Math.sin(angle) * 17, 3, ['#f7f0dd', '#ffe4ac'], 12, 44, 0.28, 1.8);
+    sound.paper();
+    updateHud(0);
+    debugLog('throw', {});
+  }
+
+  function landWad(w) {
+    if (w.landed) return;
+    w.landed = true; w.vx = 0; w.vy = 0; w.life = 2.3;
+    addRing(w.x, w.y, '#ffe3a0', 168, 0.64, 3);
+    addRing(w.x, w.y, '#ffe3a0', 76, 0.42, 2.4);
+    spawnBurst(w.x, w.y, 10, ['#ffe3a0', '#f7f0dd', '#ffd166'], 25, 100, 0.5, 2.4);
+    sound.poof();
+    for (const t of teachers) {
+      if (t.state === 'chase') continue;
+      const d = Math.hypot(t.x - w.x, t.y - w.y);
+      if (d <= NOISE_RADIUS) distractTeacher(t, w.x, w.y);
+    }
+    debugLog('noise', { x: Math.round(w.x), y: Math.round(w.y) });
+  }
+  function updateWads(dt) {
+    for (let i = wads.length - 1; i >= 0; i--) {
+      const w = wads[i];
+      if (w.landed) {
+        w.life -= dt;
+        if (w.life <= 0) wads.splice(i, 1);
+        continue;
+      }
+      const total = Math.hypot(w.vx, w.vy);
+      let moveLeft = Math.min(total * dt, w.maxDist - w.traveled);
+      let landed = false;
+      while (moveLeft > 0.01) {
+        const step = Math.min(4, moveLeft);
+        const nx = w.x + Math.cos(w.angle) * step, ny = w.y + Math.sin(w.angle) * step;
+        if (collides(nx, ny, 2.8)) { landed = true; break; }
+        w.x = nx; w.y = ny; w.traveled += step; moveLeft -= step;
+        w.spin += dt * 8;
+      }
+      if (w.traveled >= w.maxDist - 0.05) landed = true;
+      if (landed) landWad(w);
+    }
+  }
+
+  // ─────────────────────────── Учителя ───────────────────────────
+  function getTeacherVision(t) {
+    const chase = t.state === 'chase';
+    return { range: t.visionRange * (chase ? 1.08 : 1), half: t.halfAngle * (chase ? 1.12 : 1) };
+  }
+
+  function setTeacherGoal(t, c, r) {
+    if (!isFloor(c, r)) { t.path = []; t.pathGoalKey = null; t.arrived = true; return false; }
+    const key = c + ',' + r;
+    if (t.pathGoalKey === key) return true;
+    const from = tileOfPoint(t.x, t.y);
+    t.path = findPath(from.c, from.r, c, r);
+    t.pathGoalKey = key;
+    t.arrived = false;
+    return true;
+  }
+
+  function advanceTeacher(t, dt, speed) {
+    if (t.arrived) return true;
+    if (!t.path || t.path.length === 0) { t.arrived = true; t.pathGoalKey = null; return true; }
+    let budget = speed * Math.max(0, dt);
+    let guard = 0;
+    while (budget > 0.0001 && t.path.length > 0 && guard++ < 8) {
+      const n = t.path[0];
+      const tx = (n.c + 0.5) * T, ty = (n.r + 0.5) * T;
+      const dx = tx - t.x, dy = ty - t.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.06) { t.path.shift(); continue; }
+      const dirx = dx / d, diry = dy / d;
+      t.facing = angleLerp(t.facing, Math.atan2(diry, dirx), 1 - Math.exp(-11 * dt));
+      const step = Math.min(budget, d);
+      const bx = t.x, by = t.y;
+      moveCircle(t, dirx * step, diry * step, t.r);
+      const moved = Math.hypot(t.x - bx, t.y - by);
+      budget -= step;
+      if (step >= d - 0.02 && moved >= Math.min(step, 1) * 0.6) {
+        t.x = tx; t.y = ty; t.path.shift();
+      } else if (moved < 0.04 && step > 0.1) {
+        // неожиданное препятствие — перестроим маршрут в следующем кадре
+        t.path = []; t.pathGoalKey = null; t.arrived = false;
+        break;
+      }
+    }
+    if (t.path.length === 0) { t.arrived = true; t.pathGoalKey = null; return true; }
+    return false;
+  }
+
+  function startChase(t) {
+    t.state = 'chase'; t.detect = 1; t.lostTimer = 2.8;
+    t.lastSeen = { x: player.x, y: player.y };
+    t.path = []; t.pathGoalKey = null; t.arrived = false; t.chaseRecompute = 0;
+    t.investigateTimer = 0; t.searchTimer = 0; t.noiseTarget = null;
+    if (time - lastAlertSound > 0.32) { lastAlertSound = time; sound.alert(); }
+    for (const o of teachers) {
+      if (o === t || o.state === 'chase') continue;
+      const od = Math.hypot(o.x - t.x, o.y - t.y);
+      if (od < 230) {
+        o.detect = Math.max(o.detect, 0.55);
+        o.lastSeen = { x: player.x, y: player.y };
+        if (o.state === 'patrol' && hasLOS(o.x, o.y, t.x, t.y)) {
+          o.state = 'investigate'; o.noiseTarget = { x: player.x, y: player.y };
+          o.investigateTimer = 0; o.investigateFacing = o.facing;
+          o.arrived = false; o.path = []; o.pathGoalKey = null; o.waitTimer = 0;
+        }
+      }
+    }
+    debugLog('chaseStart', { name: t.name });
+  }
+
+  function resumePatrol(t) {
+    t.state = 'patrol'; t.detect = 0; t.waitTimer = 0; t.waitBaseFacing = t.facing;
+    t.path = []; t.pathGoalKey = null; t.arrived = false; t.noiseTarget = null; t.lastSeen = null;
+    t.investigateTimer = 0; t.searchTimer = 0; t.chaseRecompute = 0;
+  }
+
+  function distractTeacher(t, x, y) {
+    if (t.state === 'chase') return;
+    t.state = 'investigate'; t.detect = 0; t.noiseTarget = { x, y };
+    t.investigateTimer = 0; t.investigateFacing = t.facing;
+    t.arrived = false; t.path = []; t.pathGoalKey = null; t.waitTimer = 0; t.lastSeen = null;
+    debugLog('distract', { name: t.name });
+  }
+
+  function updateTeachers(dt) {
+    if (debugFreeze) { detectTarget = 0; return; }
+    let maxDetect = 0;
+    for (const t of teachers) {
+      const v = getTeacherVision(t);
+      const dx = player.x - t.x, dy = player.y - t.y;
+      const d = Math.hypot(dx, dy) || 0.0001;
+      let visible = false;
+      if (!player.hidden) {
+        const ang = Math.atan2(dy, dx);
+        const diff = Math.abs(angleDiff(ang, t.facing));
+        if (d < v.range && diff <= v.half && hasLOS(t.x, t.y, player.x, player.y)) visible = true;
+        else if (d < 28 && hasLOS(t.x, t.y, player.x, player.y)) visible = true; // заметит, если стоять вплотную
+      }
+
+      if (t.state === 'chase') {
+        if (visible) {
+          t.lastSeen = { x: player.x, y: player.y };
+          t.lostTimer = 2.8;
+        } else {
+          t.lostTimer -= dt;
+          if (t.lostTimer <= 0) {
+            t.state = 'search'; t.searchTimer = 2.3; t.searchFacing = t.facing;
+            t.arrived = false; t.path = []; t.pathGoalKey = null;
+          }
+        }
+        maxDetect = 1;
+      } else {
+        if (visible) {
+          const near = 1 - clamp(d / v.range, 0, 1);
+          let rate = (0.6 + 1.55 * near) * (player.sneak ? 0.62 : 1);
+          if (t.state === 'investigate' || t.state === 'search') rate *= 1.15;
+          t.detect = Math.min(1, t.detect + dt * rate);
+          t.lastSeen = { x: player.x, y: player.y };
+        } else if (t.state === 'search') {
+          t.detect = Math.max(0.22, t.detect - dt * 0.25);
+        } else {
+          t.detect = Math.max(0, t.detect - dt * (t.state === 'patrol' ? 0.55 : 0.35));
+        }
+        maxDetect = Math.max(maxDetect, t.detect * (t.state === 'patrol' ? 0.7 : 0.9));
+        if (t.detect >= 1) { startChase(t); maxDetect = 1; visible = true; }
+      }
+
+      if (t.state === 'patrol') {
+        if (t.waitTimer > 0) {
+          t.waitTimer -= dt;
+          t.facing = t.waitBaseFacing + Math.sin((t.waitDefault - Math.max(0, t.waitTimer)) * 2.2) * 0.52;
+        } else {
+          const wp = t.route[t.routeIndex];
+          setTeacherGoal(t, wp.c, wp.r);
+          if (advanceTeacher(t, dt, t.baseSpeed)) {
+            t.waitTimer = t.waitDefault; t.waitBaseFacing = t.facing;
+            t.routeIndex = (t.routeIndex + 1) % t.route.length;
+            t.pathGoalKey = null; t.arrived = false;
+          }
+        }
+      } else if (t.state === 'investigate') {
+        if (!t.arrived) {
+          const cell = nearestFloorCell(tileOfPoint(t.noiseTarget.x, t.noiseTarget.y).c, tileOfPoint(t.noiseTarget.x, t.noiseTarget.y).r);
+          setTeacherGoal(t, cell.c, cell.r);
+          if (advanceTeacher(t, dt, t.baseSpeed * 1.3)) {
+            t.arrived = true; t.investigateTimer = 4.2; t.investigateFacing = t.facing;
+          }
+        } else {
+          t.investigateTimer -= dt;
+          t.facing = t.investigateFacing + Math.sin((4.2 - t.investigateTimer) * 2.4) * 1.1;
+          if (t.investigateTimer <= 0) resumePatrol(t);
+        }
+      } else if (t.state === 'search') {
+        if (!t.arrived) {
+          const tgt = t.lastSeen || { x: t.x, y: t.y };
+          const cell = nearestFloorCell(tileOfPoint(tgt.x, tgt.y).c, tileOfPoint(tgt.x, tgt.y).r);
+          setTeacherGoal(t, cell.c, cell.r);
+          if (advanceTeacher(t, dt, t.baseSpeed * 1.12)) {
+            t.arrived = true; t.searchTimer = 2.3; t.searchFacing = t.facing;
+          }
+        } else {
+          t.searchTimer -= dt;
+          t.facing = t.searchFacing + (2.3 - Math.max(0, t.searchTimer)) * 1.55;
+          if (t.searchTimer <= 0) resumePatrol(t);
+        }
+      } else if (t.state === 'chase') {
+        const tgt = visible ? player : (t.lastSeen || player);
+        const cell = nearestFloorCell(tileOfPoint(tgt.x, tgt.y).c, tileOfPoint(tgt.x, tgt.y).r);
+        setTeacherGoal(t, cell.c, cell.r);
+        advanceTeacher(t, dt, t.chaseSpeed);
+        if (t.arrived) {
+          const look = visible ? { x: player.x, y: player.y } : (t.lastSeen || tgt);
+          t.facing = angleLerp(t.facing, Math.atan2(look.y - t.y, look.x - t.x), 1 - Math.exp(-10 * dt));
+        }
+      }
+
+      if (mode !== 'playing') return;
+
+      // Проверка поимки после движения.
+      const cd = Math.hypot(player.x - t.x, player.y - t.y);
+      if (!player.hidden && player.invuln <= 0 && cd < t.r + player.r * 0.82) {
+        triggerCaught(t);
+        return;
+      }
+    }
+
+    // Учителя не проходят друг сквозь друга.
+    for (let i = 0; i < teachers.length; i++) {
+      for (let j = i + 1; j < teachers.length; j++) {
+        const a = teachers[i], b = teachers[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy), min = a.r + b.r - 2;
+        if (d > 0.01 && d < min) {
+          const push = (min - d) * 0.5, nx = dx / d, ny = dy / d;
+          moveCircle(a, -nx * push, -ny * push, a.r);
+          moveCircle(b, nx * push, ny * push, b.r);
+        }
+      }
+    }
+    detectTarget = player.hidden ? 0 : maxDetect;
+  }
+
+  // ─────────────────────────── Обновление игрока и кадра ───────────────────────────
+  function updatePlayer(dt) {
+    const p = player;
+    p.invuln = Math.max(0, p.invuln - dt);
+    p.throwCooldown = Math.max(0, p.throwCooldown - dt);
+    if (p.hidden) { p.vx = 0; p.vy = 0; p.moving = false; p.sneak = false; return; }
+    const mv = getMoveVector();
+    p.sneak = isSneaking();
+    const speed = p.sneak ? p.sneakSpeed : p.speed;
+    p.vx = mv.x * speed; p.vy = mv.y * speed;
+    p.moving = mv.len > 0.05;
+    if (p.moving) {
+      p.moveAngle = Math.atan2(mv.y, mv.x);
+      moveCircle(p, p.vx * dt, p.vy * dt, p.r);
+      p.walkPhase += dt * (p.sneak ? 7.2 : 11.2);
+    }
+    p.aim = computeAimAngle();
+    p.facing = angleLerp(p.facing, p.aim, 1 - Math.exp(-19 * dt));
+    for (const n of notes) {
+      if (!n.collected && Math.hypot(p.x - n.x, p.y - n.y) < 18) collectNote(n);
+    }
+  }
+
+  function updateHud(dt) {
+    if (!lvl || !player) return;
+    setText(ui.hudLevel, 'ЭТАЖ ' + lvl.id + ' · ' + lvl.title);
+    setText(ui.hudObjective, keyCollected ? lvl.objectiveAfter : lvl.objective);
+    ui.hudTask.classList.toggle('is-done', keyCollected);
+    setText(ui.hudTime, fmtTime(runTime));
+    const noteCount = notes.reduce((n, item) => n + (item.collected ? 1 : 0), 0);
+    setText(ui.hudNotes, noteCount + '/' + notes.length);
+    const ready = 1 - clamp(player.throwCooldown / THROW_COOLDOWN, 0, 1);
+    ui.paperFill.style.transform = 'scaleX(' + ready.toFixed(3) + ')';
+    ui.throwCool.style.setProperty('--ready', ready.toFixed(3));
+    ui.throwBtn.classList.toggle('is-cooling', ready < 0.999);
+    if (input.isTouch) {
+      const target = keyCollected ? lvl.exit : lvl.keyPoint;
+      const angle = Math.atan2(target.y - player.y, target.x - player.x);
+      ui.compassArrow.style.transform = 'rotate(' + (angle * 180 / Math.PI + 90).toFixed(1) + 'deg)';
+      setText(ui.compassLabel, keyCollected ? 'К ВЫХОДУ' : 'К КЛЮЧУ');
+      ui.goalCompass.classList.toggle('is-exit', keyCollected);
+    }
+  }
+
+  function updateGame(dt) {
+    runTime += dt;
+    detectTarget = 0;
+    updatePlayer(dt);
+    if (mode !== 'playing') return;
+    updateWads(dt);
+    updateTeachers(dt);
+    if (mode !== 'playing') return;
+    updateEffects(dt);
+    updateInteractionUI();
+    updateHud(dt);
+  }
+
+  function updateGlobalFx(dt) {
+    dangerFlash = Math.max(0, dangerFlash - dt * 2.6);
+    ui.dangerFlash.style.opacity = dangerFlash > 0.004 ? String(clamp(dangerFlash * 0.88, 0, 0.9)) : '0';
+    const target = mode === 'playing' ? detectTarget : 0;
+    detectHud += (target - detectHud) * (1 - Math.exp(-8 * dt));
+    ui.detectVignette.style.opacity = detectHud > 0.01 ? String(clamp(detectHud * 0.6, 0, 0.7)) : '0';
+    const hide = !!(player && player.hidden && mode === 'playing');
+    if (ui.hideFx.classList.contains('is-visible') !== hide) ui.hideFx.classList.toggle('is-visible', hide);
+  }
+
+  // ─────────────────────────── Отрисовка мира ───────────────────────────
+  function drawMapLayer(g) {
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(lvl.mapCanvas, 0, 0, WORLD_W, WORLD_H);
+  }
+
+  function drawExitWorld(g) {
+    const ex = lvl.exit;
+    if (keyCollected) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 4.6);
+      drawGlow(g, '#84f2c4', ex.x, ex.y, 65, 0.24 + 0.14 * pulse);
+      g.save();
+      g.strokeStyle = rgba('#84f2c4', 0.35 + 0.28 * pulse);
+      g.lineWidth = 2;
+      rr(g, ex.px - 1, ex.py - 1, ex.pw + 2, ex.ph + 2, 5, null, rgba('#84f2c4', 0.45 + 0.3 * pulse), 2);
+      g.fillStyle = rgba('#b8ffdf', 0.88 + 0.12 * pulse);
+      g.strokeStyle = rgba('#b8ffdf', 0.9);
+      g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
+      const bob = Math.sin(time * 4) * 2.2;
+      if (ex.side === 'right') {
+        const ax = ex.x - 9 + bob;
+        g.beginPath(); g.moveTo(ax - 5, ex.y - 5); g.lineTo(ax, ex.y); g.lineTo(ax - 5, ex.y + 5); g.stroke();
+      } else {
+        const ay = ex.y - 13 + bob;
+        g.beginPath(); g.moveTo(ex.x - 5, ay); g.lineTo(ex.x, ay + 5); g.lineTo(ex.x + 5, ay); g.stroke();
+      }
+      g.restore();
+    } else {
+      // Маленький замок на двери.
+      g.save();
+      g.translate(ex.x, ex.y);
+      g.fillStyle = 'rgba(7,22,28,0.88)';
+      g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill();
+      g.strokeStyle = rgba('#ffb7c2', 0.78); g.lineWidth = 1.8; g.lineCap = 'round';
+      g.beginPath(); g.arc(0, -2, 3.6, Math.PI, 0); g.stroke();
+      rr(g, -5, -1.5, 10, 8.5, 2, rgba('#ffb7c2', 0.86), null, 0);
+      g.fillStyle = '#4d2630'; g.beginPath(); g.arc(0, 2.3, 1.2, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+
+  function drawKeyWorld(g) {
+    if (keyCollected) return;
+    const k = lvl.keyPoint;
+    const bob = Math.sin(time * 3) * 2.4;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.7 + 0.7);
+    drawGlow(g, '#ffd166', k.x, k.y + bob, 42, 0.42 + pulse * 0.14);
+    g.save();
+    g.strokeStyle = rgba('#ffd166', 0.42 + pulse * 0.26);
+    g.lineWidth = 1.7;
+    g.beginPath(); g.ellipse(k.x, k.y + 9, 16 + pulse * 3, 6 + pulse, 0, 0, TAU); g.stroke();
+    g.translate(k.x, k.y + bob - 2);
+    g.rotate(Math.sin(time * 1.9) * 0.26);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(64, 42, 10, 0.45)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(-6 + 1.3, 1.7, 5, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(-1 + 1.3, 1.7); g.lineTo(13 + 1.3, 1.7); g.stroke();
+    g.beginPath(); g.moveTo(7 + 1.3, 1.7); g.lineTo(7 + 1.3, 6.4); g.moveTo(11 + 1.3, 1.7); g.lineTo(11 + 1.3, 6.4); g.stroke();
+    g.strokeStyle = '#ffe7a4'; g.lineWidth = 3.3;
+    g.beginPath(); g.arc(-6, 0, 5, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(-1, 0); g.lineTo(13, 0); g.stroke();
+    g.beginPath(); g.moveTo(7, 0); g.lineTo(7, 4.7); g.moveTo(11, 0); g.lineTo(11, 4.7); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(-6, 0, 3, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+    g.restore();
+  }
+
+  function drawNotesWorld(g) {
+    for (const n of notes) {
+      if (n.collected) continue;
+      const bob = Math.sin(time * 2.6 + n.phase) * 1.8;
+      drawGlow(g, '#68cfff', n.x, n.y + bob, 24, 0.32);
+      g.save();
+      g.translate(n.x, n.y + bob);
+      g.rotate(Math.sin(time * 1.3 + n.phase) * 0.22 - 0.12);
+      g.fillStyle = 'rgba(0,7,11,.36)'; g.fillRect(-7.5, -5.5, 15, 16);
+      rr(g, -7.5, -7, 15, 14, 2, '#f6f0df', '#b7b5a8', 0.8);
+      g.fillStyle = '#68cfff'; g.fillRect(-9.5, -5, 4, 2.6);
+      g.strokeStyle = 'rgba(36,68,82,.55)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-4.5, -3); g.lineTo(4.5, -3); g.moveTo(-4.5, -0.2); g.lineTo(3, -0.2); g.moveTo(-4.5, 2.6); g.lineTo(1, 2.6); g.stroke();
+      g.fillStyle = '#67b8dc'; g.beginPath(); g.moveTo(7.5, 7); g.lineTo(2.5, 7); g.lineTo(7.5, 2); g.closePath(); g.fill();
+      g.restore();
+    }
+  }
+
+  function drawLockerHighlights(g) {
+    let tile = null, a = 0.55;
+    if (player.hidden && hiddenLocker) { tile = hiddenLocker; a = 0.55 + 0.3 * Math.sin(time * 4); }
+    else if (interaction && interaction.type === 'locker' && interaction.locker) { tile = interaction.locker; a = 0.65 + 0.25 * Math.sin(time * 5); }
+    if (!tile) return;
+    g.save();
+    g.strokeStyle = rgba('#9affd4', a); g.lineWidth = 2;
+    rr(g, tile.c * T - 1, tile.r * T - 1, T + 2, T + 2, 5, null, rgba('#9affd4', a), 2);
+    if (player.hidden) {
+      // Пара глаз, выглядывающих из щели шкафчика.
+      const blink = Math.sin(time * 1.7) > -0.94 ? 1 : 0.1;
+      g.fillStyle = '#fff4da';
+      g.beginPath(); g.ellipse(tile.x - 3.6, tile.y - 1, 2.3, 2 * blink, 0, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(tile.x + 3.6, tile.y - 1, 2.3, 2 * blink, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1e2934';
+      g.beginPath(); g.arc(tile.x - 3.2, tile.y - 1, 0.9, 0, TAU); g.fill();
+      g.beginPath(); g.arc(tile.x + 4, tile.y - 1, 0.9, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawRings(g) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const r of rings) {
+      const p = clamp(1 - r.life / r.maxLife, 0, 1);
+      const rad = lerp(r.startR, r.maxR, 1 - Math.pow(1 - p, 3));
+      const a = clamp(r.life / r.maxLife, 0, 1);
+      g.strokeStyle = rgba(r.color, a * 0.8);
+      g.lineWidth = Math.max(0.7, r.width * (0.38 + a * 0.62));
+      g.beginPath(); g.arc(r.x, r.y, rad, 0, TAU); g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawVisionCones(g) {
+    for (const t of teachers) {
+      const v = getTeacherVision(t);
+      let color = '#ffe08a', alpha = 0.13, edge = 0.5;
+      if (t.state === 'chase') { color = '#ff6478'; alpha = 0.19; edge = 0.8; }
+      else if (t.detect > 0.18 || t.state === 'investigate' || t.state === 'search') { color = '#ffbb5c'; alpha = 0.15 + Math.min(0.08, t.detect * 0.08); edge = 0.62; }
+      const rays = 16;
+      const ends = [];
+      g.save();
+      g.beginPath();
+      g.moveTo(t.x, t.y);
+      for (let i = 0; i <= rays; i++) {
+        const a = t.facing - v.half + (v.half * 2) * (i / rays);
+        const d = rayCast(t.x, t.y, a, v.range);
+        const px = t.x + Math.cos(a) * d, py = t.y + Math.sin(a) * d;
+        g.lineTo(px, py);
+        if (i === 0 || i === rays) ends.push([px, py]);
+      }
+      g.closePath();
+      const grad = g.createRadialGradient(t.x, t.y, t.r * 0.6, t.x, t.y, v.range);
+      grad.addColorStop(0, rgba(color, alpha));
+      grad.addColorStop(0.58, rgba(color, alpha * 0.56));
+      grad.addColorStop(1, rgba(color, 0));
+      g.fillStyle = grad;
+      g.fill();
+      g.strokeStyle = rgba(color, edge * 0.55);
+      g.lineWidth = 1.25;
+      g.beginPath();
+      g.moveTo(t.x, t.y); g.lineTo(ends[0][0], ends[0][1]);
+      g.moveTo(t.x, t.y); g.lineTo(ends[1][0], ends[1][1]);
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawWads(g) {
+    for (const w of wads) {
+      if (w.landed) {
+        const a = clamp(w.life / 2.3, 0, 1);
+        const pulse = 0.5 + 0.5 * Math.sin(time * 14 + w.spin);
+        g.save(); g.globalAlpha = a;
+        drawGlow(g, '#ffe3a0', w.x, w.y, 20, 0.25 + pulse * 0.18);
+        g.translate(w.x, w.y); g.rotate(w.spin);
+        g.fillStyle = '#f5efdd';
+        g.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const ang = i / 7 * TAU, rr0 = i % 2 ? 4.3 : 6.1;
+          if (i === 0) g.moveTo(Math.cos(ang) * rr0, Math.sin(ang) * rr0);
+          else g.lineTo(Math.cos(ang) * rr0, Math.sin(ang) * rr0);
+        }
+        g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(112,96,68,.45)'; g.lineWidth = 0.9;
+        g.beginPath(); g.moveTo(-2.4, -1.5); g.lineTo(1.5, 1.8); g.moveTo(2.2, -2.6); g.lineTo(-1.2, 1.3); g.stroke();
+        g.restore();
+      } else {
+        g.save();
+        g.fillStyle = 'rgba(0,7,11,.28)';
+        g.beginPath(); g.ellipse(w.x + 4, w.y + 6, 6.5, 4.2, 0.3, 0, TAU); g.fill();
+        drawGlow(g, '#fff3cc', w.x, w.y, 22, 0.32);
+        g.translate(w.x, w.y); g.rotate(w.spin);
+        g.fillStyle = '#f9f3e2'; g.strokeStyle = '#a79f8a'; g.lineWidth = 1;
+        g.beginPath(); g.arc(0, 0, 5.6, 0, TAU); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(118,105,80,.55)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(-3, -1); g.quadraticCurveTo(0, -3.5, 3, -1); g.moveTo(-2.7, 2); g.quadraticCurveTo(0, 0, 2.8, 2.2); g.stroke();
+        g.restore();
+      }
+    }
+  }
+
+  function drawPerson(g, x, y, r, facing, o) {
+    g.save();
+    g.fillStyle = 'rgba(0, 7, 11, 0.42)';
+    g.beginPath(); g.ellipse(x + 1.5, y + r * 0.7, r * 1.08, r * 0.62, 0, 0, TAU); g.fill();
+    g.translate(x, y);
+    g.rotate(facing);
+
+    if (o.player) {
+      // Рюкзак.
+      rr(g, -r * 1.14, -r * 0.72, r * 0.72, r * 1.44, r * 0.28, o.backpack, o.backpackDark, 1.4);
+      g.strokeStyle = 'rgba(3, 38, 43, 0.65)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(-r * 0.73, -r * 0.52); g.quadraticCurveTo(-r * 0.96, 0, -r * 0.73, r * 0.52); g.stroke();
+      rr(g, -r * 0.66, -r * 0.24, r * 0.22, r * 0.48, r * 0.08, 'rgba(255,255,255,.23)', null, 0);
+    } else {
+      // Портфель/планшет учителя.
+      rr(g, -r * 1.02, -r * 0.48, r * 0.5, r * 0.96, r * 0.17, o.backpack, o.backpackDark, 1.2);
+      g.fillStyle = 'rgba(246, 238, 216, 0.8)';
+      g.fillRect(-r * 0.85, -r * 0.27, r * 0.23, r * 0.19);
+      g.strokeStyle = 'rgba(8, 33, 39, 0.45)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-r * 0.77, -r * 0.22); g.lineTo(-r * 0.68, r * 0.22); g.stroke();
+    }
+
+    // Туловище.
+    g.beginPath();
+    g.ellipse(0, 0, r * 0.93, r * 0.93, 0, 0, TAU);
+    g.fillStyle = o.body; g.fill();
+    g.strokeStyle = o.bodyDark; g.lineWidth = 1.8; g.stroke();
+
+    // Лацканы/шнурок.
+    if (o.lanyard) {
+      g.fillStyle = 'rgba(246, 239, 220, 0.92)';
+      g.fillRect(-r * 0.04, -r * 0.58, r * 0.4, r * 0.15);
+      g.fillRect(-r * 0.04, r * 0.43, r * 0.4, r * 0.15);
+      g.fillStyle = '#84f2c4'; g.beginPath(); g.arc(r * 0.31, 0, r * 0.14, 0, TAU); g.fill();
+    } else {
+      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(-r * 0.2, -r * 0.55); g.lineTo(-r * 0.2, r * 0.55); g.stroke();
+    }
+    if (o.director) {
+      g.fillStyle = '#ffe08b';
+      g.beginPath(); g.arc(r * 0.04, -r * 0.64, r * 0.11, 0, TAU); g.fill();
+      g.beginPath(); g.arc(r * 0.04, r * 0.64, r * 0.11, 0, TAU); g.fill();
+    }
+
+    // Руки.
+    const swing = o.moving ? Math.sin((o.walkPhase || 0)) * r * 0.13 : 0;
+    g.fillStyle = o.bodyDark;
+    g.beginPath(); g.ellipse(r * 0.04 + swing, -r * 0.86, r * 0.28, r * 0.22, -0.25, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(r * 0.04 - swing, r * 0.86, r * 0.28, r * 0.22, 0.25, 0, TAU); g.fill();
+    g.fillStyle = o.skin;
+    g.beginPath(); g.arc(r * 0.24 + swing, -r * 0.88, r * 0.17, 0, TAU); g.fill();
+    g.beginPath(); g.arc(r * 0.24 - swing, r * 0.88, r * 0.17, 0, TAU); g.fill();
+
+    // Пучок на затылке.
+    if (o.bun) {
+      g.fillStyle = o.hair;
+      g.beginPath(); g.arc(-r * 0.5, 0, r * 0.3, 0, TAU); g.fill();
+    }
+
+    // Голова: волосы сзади, лицо чуть впереди.
+    g.fillStyle = o.hair;
+    g.beginPath(); g.arc(r * 0.02, 0, r * 0.63, 0, TAU); g.fill();
+    g.fillStyle = o.skin;
+    g.beginPath(); g.ellipse(r * 0.29, 0, r * 0.48, r * 0.5, 0, 0, TAU); g.fill();
+
+    if (o.player) {
+      // Задорный вихор.
+      g.fillStyle = o.hair;
+      g.beginPath();
+      g.moveTo(r * 0.02, -r * 0.34);
+      g.quadraticCurveTo(r * 0.22, -r * 0.56, r * 0.48, -r * 0.32);
+      g.quadraticCurveTo(r * 0.25, -r * 0.36, r * 0.1, -r * 0.16);
+      g.closePath(); g.fill();
+    }
+    if (o.director) {
+      // Седые виски директора.
+      g.fillStyle = 'rgba(226, 226, 234, 0.94)';
+      g.beginPath(); g.ellipse(r * 0.06, -r * 0.54, r * 0.27, r * 0.16, -0.45, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(r * 0.06, r * 0.54, r * 0.27, r * 0.16, 0.45, 0, TAU); g.fill();
+    }
+
+    if (o.glasses) {
+      g.strokeStyle = 'rgba(252, 246, 227, 0.94)'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(r * 0.57, -r * 0.24, r * 0.19, 0, TAU); g.stroke();
+      g.beginPath(); g.arc(r * 0.57, r * 0.24, r * 0.19, 0, TAU); g.stroke();
+      g.beginPath(); g.moveTo(r * 0.57, -r * 0.06); g.lineTo(r * 0.57, r * 0.06); g.stroke();
+      g.fillStyle = '#28222c';
+      g.beginPath(); g.arc(r * 0.62, -r * 0.24, r * 0.065, 0, TAU); g.fill();
+      g.beginPath(); g.arc(r * 0.62, r * 0.24, r * 0.065, 0, TAU); g.fill();
+    } else {
+      g.fillStyle = '#2c242e';
+      g.beginPath(); g.arc(r * 0.57, -r * 0.2, r * 0.09, 0, TAU); g.fill();
+      g.beginPath(); g.arc(r * 0.57, r * 0.2, r * 0.09, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.7)';
+      g.beginPath(); g.arc(r * 0.605, -r * 0.23, r * 0.026, 0, TAU); g.fill();
+      g.beginPath(); g.arc(r * 0.605, r * 0.17, r * 0.026, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawTeachers(g) {
+    for (const t of teachers) {
+      const vr = t.r * TEACHER_VISUAL_FACTOR;
+      if (t.state === 'chase' || t.detect > 0.05) {
+        g.save();
+        g.strokeStyle = rgba(t.state === 'chase' ? '#ff6b7f' : '#ffd166', t.state === 'chase' ? 0.55 + 0.2 * Math.sin(time * 9) : 0.3 + t.detect * 0.3);
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(t.x, t.y, vr + 5.5, 0, TAU); g.stroke();
+        g.restore();
+      }
+      const bodyDark = mixHex(t.color, '#190b19', 0.42);
+      drawPerson(g, t.x, t.y, vr, t.facing, {
+        player: false, body: t.color, bodyDark,
+        skin: t.skin, hair: t.hair, glasses: true, lanyard: true, satchel: true,
+        bun: !t.director && (t.index % 2 === 0 || t.name === 'Клара Семёновна'),
+        director: t.director,
+        backpack: '#384c58', backpackDark: '#192e3a',
+        moving: (t.path && t.path.length > 0), walkPhase: time * (t.state === 'chase' ? 13 : 8) + t.bob,
+      });
+    }
+  }
+
+  function drawPlayerWorld(g) {
+    if (player.hidden) return;
+    let alpha = 1;
+    if (player.invuln > 0 && mode === 'playing') {
+      alpha = (Math.sin(time * 26) > 0.1) ? 0.95 : 0.48;
+    }
+    g.save();
+    g.globalAlpha = alpha;
+    drawPerson(g, player.x, player.y, PLAYER_VISUAL_R, player.facing, {
+      player: true, body: '#ffd166', bodyDark: '#98691f', skin: '#f1c39b', hair: '#382c3c',
+      backpack: '#1b9e96', backpackDark: '#0b6068', glasses: false, lanyard: false,
+      moving: player.moving, walkPhase: player.walkPhase,
+    });
+    g.restore();
+    // Тихий шаг: едва заметные штрихи у ног.
+    if (player.sneak && player.moving) {
+      g.save();
+      g.globalAlpha = 0.3;
+      g.fillStyle = '#bfeee4';
+      for (let i = 0; i < 2; i++) {
+        g.beginPath();
+        g.arc(player.x - Math.cos(player.moveAngle) * (17 + i * 7), player.y - Math.sin(player.moveAngle) * (17 + i * 7) + 3, 1.4, 0, TAU);
+        g.fill();
+      }
+      g.restore();
+    }
+    // Маленький указатель направления броска на сенсорном экране.
+    if (input.isTouch && mode === 'playing') {
+      const ax = player.x + Math.cos(player.aim) * 36, ay = player.y + Math.sin(player.aim) * 36;
+      const sx = Math.cos(player.aim), sy = Math.sin(player.aim);
+      g.save();
+      g.strokeStyle = 'rgba(247, 240, 221, 0.62)'; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(ax - sx * 3 - sy * 4, ay - sy * 3 + sx * 4);
+      g.lineTo(ax + sx * 3, ay + sy * 3);
+      g.lineTo(ax - sx * 3 + sy * 4, ay - sy * 3 - sx * 4);
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawParticles(g) {
+    if (!particles.length) return;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const p of particles) {
+      const k = clamp(p.life / p.maxLife, 0, 1);
+      const s = p.size * (0.55 + k * 0.7);
+      g.globalAlpha = Math.min(1, k * 1.35);
+      g.drawImage(getGlow(p.color), p.x - s * 3.5, p.y - s * 3.5, s * 7, s * 7);
+    }
+    g.restore();
+  }
+
+  function drawFloaters(g) {
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    for (const f of floaters) {
+      const k = clamp(f.life / f.maxLife, 0, 1);
+      const a = k < 0.3 ? k / 0.3 : 1;
+      g.globalAlpha = a;
+      g.font = '700 ' + f.size + 'px Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif';
+      g.lineWidth = 4;
+      g.strokeStyle = 'rgba(4, 17, 23, 0.82)';
+      g.strokeText(f.text, f.x, f.y);
+      g.fillStyle = f.color;
+      g.fillText(f.text, f.x, f.y);
+    }
+    g.restore();
+  }
+
+  function drawBubble(g, x, y, text, color, scale) {
+    g.save();
+    g.translate(x, y);
+    g.scale(scale || 1, scale || 1);
+    const pulse = 0.5 + 0.5 * Math.sin(time * 10);
+    g.fillStyle = 'rgba(5, 18, 24, 0.92)';
+    g.strokeStyle = rgba(color, 0.9);
+    g.lineWidth = 1.8;
+    g.beginPath(); g.arc(0, 0, 9.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(5, 18, 24, 0.92)';
+    g.beginPath(); g.moveTo(-4, 8); g.lineTo(0, 14); g.lineTo(4, 8); g.closePath(); g.fill();
+    g.strokeStyle = rgba(color, 0.8); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(-4, 8.3); g.lineTo(0, 14); g.lineTo(4, 8.3); g.stroke();
+    g.fillStyle = color;
+    g.font = '700 14px Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 0, 0.5);
+    if (text === '!') {
+      g.globalAlpha = 0.35 + pulse * 0.3;
+      g.strokeStyle = color; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 13 + pulse * 2, 0, TAU); g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawTeacherIcons(g) {
+    for (const t of teachers) {
+      const vr = t.r * TEACHER_VISUAL_FACTOR;
+      // Полоса накопления подозрения.
+      if (t.state !== 'chase' && t.detect > 0.025) {
+        const a = -Math.PI / 2;
+        g.save();
+        g.lineCap = 'round';
+        g.strokeStyle = 'rgba(5, 18, 24, 0.55)'; g.lineWidth = 3.5;
+        g.beginPath(); g.arc(t.x, t.y, vr + 5.5, a, a + TAU); g.stroke();
+        g.strokeStyle = rgba('#ffd166', 0.92); g.lineWidth = 3.2;
+        g.beginPath(); g.arc(t.x, t.y, vr + 5.5, a, a + TAU * clamp(t.detect, 0, 1)); g.stroke();
+        g.restore();
+      }
+      if (t.state === 'chase') drawBubble(g, t.x, t.y - vr - 23, '!', '#ff7b8e', 1.08 + 0.07 * Math.sin(time * 11));
+      else if (t.state === 'investigate' || t.state === 'search' || t.detect > 0.2) drawBubble(g, t.x, t.y - vr - 23, '?', '#ffd166', 1.05);
+    }
+  }
+
+  function drawReticle() {
+    if (input.isTouch || mode !== 'playing' || !input.mouse.seen || !player || player.hidden) return;
+    const x = input.mouse.x, y = input.mouse.y;
+    const ready = player.throwCooldown <= 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(time * 0.45);
+    ctx.strokeStyle = ready ? '#f8f1de' : '#80989b';
+    ctx.fillStyle = ready ? '#ffd166' : '#80989b';
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = ready ? 0.95 : 0.55;
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16); ctx.stroke();
+    }
+    ctx.rotate(-time * 0.45);
+    ctx.beginPath(); ctx.arc(0, 0, 1.9, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMinimap() {
+    if (camera.full || input.isTouch || !lvl || !player) return;
+    const w = 174, h = 124, x = 16, y = H - 16 - h;
+    const mx = x + 9, my = y + 22, mw = w - 18, mh = mw * WORLD_H / WORLD_W;
+    ctx.save();
+    rr(ctx, x, y, w, h, 9, 'rgba(4, 17, 23, 0.88)', 'rgba(186, 224, 220, 0.22)', 1);
+    ctx.fillStyle = 'rgba(132, 242, 196, 0.85)';
+    ctx.font = '600 9px Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText('ПЛАН ШКОЛЫ · ЭТАЖ ' + lvl.id, mx, y + 8);
+    ctx.save();
+    roundRectPath(ctx, mx, my, mw, mh, 3);
+    ctx.clip();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(lvl.mapCanvas, mx, my, mw, mh);
+    ctx.globalAlpha = 1;
+    // Текущая область камеры.
+    const z = camera.zoom;
+    const vx = (0 - camera.originX) / z, vy = (camera.top - camera.originY) / z;
+    const vw = W / z, vh = (H - camera.top - camera.bottom) / z;
+    ctx.strokeStyle = 'rgba(247, 240, 221, 0.45)'; ctx.lineWidth = 1;
+    ctx.strokeRect(mx + vx / WORLD_W * mw, my + vy / WORLD_H * mh, vw / WORLD_W * mw, vh / WORLD_H * mh);
+    const px = (wx) => mx + wx / WORLD_W * mw;
+    const py = (wy) => my + wy / WORLD_H * mh;
+    // Учителя.
+    for (const t of teachers) {
+      ctx.fillStyle = t.state === 'chase' ? '#ff5f78' : (t.detect > 0.3 || t.state === 'investigate' || t.state === 'search') ? '#ffbd5c' : '#ff8d9d';
+      ctx.beginPath(); ctx.arc(px(t.x), py(t.y), t.state === 'chase' ? 2.6 : 2, 0, TAU); ctx.fill();
+    }
+    // Ключ и выход.
+    if (!keyCollected) {
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.moveTo(px(lvl.keyPoint.x), py(lvl.keyPoint.y) - 3.2); ctx.lineTo(px(lvl.keyPoint.x) + 3.2, py(lvl.keyPoint.y)); ctx.lineTo(px(lvl.keyPoint.x), py(lvl.keyPoint.y) + 3.2); ctx.lineTo(px(lvl.keyPoint.x) - 3.2, py(lvl.keyPoint.y)); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = keyCollected ? '#84f2c4' : '#7f999d';
+    ctx.fillRect(px(lvl.exit.x) - 3, py(lvl.exit.y) - 3, 6, 6);
+    // Несобранные шпаргалки.
+    for (const n of notes) if (!n.collected) {
+      ctx.fillStyle = '#74d5ff'; ctx.fillRect(px(n.x) - 1.4, py(n.y) - 1.4, 2.8, 2.8);
+    }
+    // Игрок.
+    const ppx = px(player.x), ppy = py(player.y);
+    ctx.fillStyle = player.hidden ? '#a8c3c0' : '#ffe38a';
+    ctx.beginPath(); ctx.arc(ppx, ppy, 3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#081a21'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawMenuScene(t) {
+    const demo = LEVELS[Math.max(0, Math.min(2, progress.unlocked - 1))];
+    if (W < 900) {
+      // На вертикальном телефоне показываем верхний фрагмент плана как фоновую иллюстрацию.
+      if (H > W + 100) {
+        const sc = (W * 1.26) / WORLD_W;
+        const dw = WORLD_W * sc, dh = WORLD_H * sc;
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.135);
+        ctx.rotate(-0.045 + Math.sin(t * 0.16) * 0.006);
+        roundRectPath(ctx, -dw / 2, -dh / 2, dw, dh, 15);
+        ctx.clip();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(demo.mapCanvas, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      }
+      return;
+    }
+    if (W < 1180 || H < 560) return;
+    const menuPad = clamp(24, W * 0.042, 68);
+    const maxBoardW = Math.min(W * 0.43, W - menuPad - 700 - 70);
+    const scale = Math.min(maxBoardW / WORLD_W, (H * 0.82) / WORLD_H);
+    const boardW = WORLD_W * scale + 44, boardH = WORLD_H * scale + 44;
+    const cx = W - 20 - boardW / 2, cy = H * 0.515;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.035 + Math.sin(t * 0.16) * 0.007);
+    // Лист с планом школы.
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+    ctx.shadowBlur = 58;
+    ctx.shadowOffsetY = 24;
+    rr(ctx, -boardW / 2, -boardH / 2, boardW, boardH, 17, 'rgba(7, 25, 33, 0.95)', 'rgba(191, 226, 221, 0.18)', 1.5);
+    ctx.restore();
+    ctx.scale(scale, scale);
+    ctx.translate(-WORLD_W / 2, -WORLD_H / 2);
+    ctx.globalAlpha = 0.94;
+    ctx.drawImage(demo.mapCanvas, 0, 0, WORLD_W, WORLD_H);
+    ctx.globalAlpha = 1;
+
+    // Живые маркеры на плане: учителя и ученик.
+    const span = 560;
+    const runX = 680 + ((t * 42) % span);
+    const runDir = runX < 960 ? 1 : -1;
+    const tx = 700 + ((t * 30 + 180) % 520);
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    // конус учителя
+    const ang = Math.sin(t * 0.5) * 0.2 + (tx < 880 ? 0.1 : Math.PI - 0.1);
+    ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+    ctx.beginPath(); ctx.moveTo(tx, 368); ctx.arc(tx, 368, 115, ang - 0.48, ang + 0.48); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.4)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(tx, 368); ctx.lineTo(tx + Math.cos(ang - 0.48) * 115, 368 + Math.sin(ang - 0.48) * 115);
+    ctx.moveTo(tx, 368); ctx.lineTo(tx + Math.cos(ang + 0.48) * 115, 368 + Math.sin(ang + 0.48) * 115); ctx.stroke();
+    ctx.fillStyle = '#ff8a76'; ctx.beginPath(); ctx.arc(tx, 368, 12, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#fff0df'; ctx.lineWidth = 2.4; ctx.stroke();
+    // ученик, снующий по коридору
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(runX, 398, 10, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#072028'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#f7f0dd'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(runX, 398); ctx.lineTo(runX + runDir * 26, 398); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.restore();
+
+    // Бумажный скотч на углах листа.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.035 + Math.sin(t * 0.16) * 0.007);
+    const top = -boardH / 2, left = -boardW / 2, right = boardW / 2;
+    ctx.fillStyle = 'rgba(255, 224, 150, 0.38)';
+    for (const [px, py, rot] of [[left + 26, top + 6, -0.25], [right - 26, top + 6, 0.24]]) {
+      ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.fillRect(-26, -7, 52, 15); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#041016';
+    ctx.fillRect(0, 0, W, H);
+    if (bgCache) ctx.drawImage(bgCache, 0, 0, W, H);
+    if (mode === 'menu' || !lvl || !player) {
+      drawMenuScene(time);
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(camera.originX, camera.originY);
+    ctx.scale(camera.zoom, camera.zoom);
+    drawMapLayer(ctx);
+    drawExitWorld(ctx);
+    drawKeyWorld(ctx);
+    drawNotesWorld(ctx);
+    drawLockerHighlights(ctx);
+    drawRings(ctx);
+    drawVisionCones(ctx);
+    drawWads(ctx);
+    drawTeachers(ctx);
+    drawPlayerWorld(ctx);
+    drawParticles(ctx);
+    drawFloaters(ctx);
+    drawTeacherIcons(ctx);
+    ctx.restore();
+
+    if (mode !== 'menu') drawMinimap();
+    drawReticle();
+  }
+
+  // ─────────────────────────── Размер окна, события, запуск ───────────────────────────
+  function resize() {
+    W = Math.max(300, window.innerWidth);
+    H = Math.max(300, window.innerHeight);
+    DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    ui.canvas.width = Math.round(W * DPR);
+    ui.canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bgCache = buildBackground();
+    if (!input.isTouch && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) enableTouchMode();
+    if (player && mode !== 'menu') updateCamera(0, true);
+    if (mode === 'menu' && document.activeElement === ui.canvas) blurActive();
+  }
+
+  function onKeyDown(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const code = e.code;
+    if (mode === 'playing') {
+      if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') e.preventDefault();
+      input.keys.add(code);
+      if (e.repeat) return;
+      if (code === 'Space') throwWad();
+      else if (code === 'KeyE') interact();
+      else if (code === 'KeyP' || code === 'Escape') pauseGame();
+      else if (code === 'KeyM') toggleSound();
+      return;
+    }
+    if (e.repeat) return;
+    if (code === 'KeyM') { toggleSound(); return; }
+    if (mode === 'paused') {
+      if (code === 'Escape' || code === 'KeyP') { e.preventDefault(); resumeGame(); }
+      return;
+    }
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'BUTTON') return;
+    if (code === 'Enter' || code === 'Space') {
+      if (mode === 'menu') { e.preventDefault(); sound.init(); sound.click(); startLevel(1); }
+      else if (mode === 'gameover') { e.preventDefault(); sound.init(); startLevel(currentLevel); }
+      else if (mode === 'complete' && lvl) {
+        e.preventDefault();
+        if (lvl.id < 3) startLevel(lvl.id + 1); else goMenu();
+      }
+    }
+  }
+
+  function bindEvents() {
+    ui.startBtn.addEventListener('click', () => { sound.init(); sound.click(); startLevel(1); });
+    ui.floorCards.addEventListener('click', (e) => {
+      const btn = e.target.closest ? e.target.closest('.floor-card') : null;
+      if (!btn || btn.disabled) return;
+      sound.init(); sound.click();
+      startLevel(parseInt(btn.dataset.level, 10) || 1);
+    });
+    ui.resumeBtn.addEventListener('click', () => { sound.click(); resumeGame(); });
+    ui.restartBtn.addEventListener('click', () => { sound.click(); startLevel(currentLevel); });
+    ui.quitBtn.addEventListener('click', () => { goMenu(); });
+    ui.completePrimaryBtn.addEventListener('click', () => {
+      sound.click();
+      if (mode !== 'complete' || !lvl) return;
+      if (lvl.id < 3) startLevel(lvl.id + 1); else startLevel(1);
+    });
+    ui.completeSecondaryBtn.addEventListener('click', () => { goMenu(); });
+    ui.retryBtn.addEventListener('click', () => { sound.click(); startLevel(currentLevel); });
+    ui.toMenuBtn.addEventListener('click', () => { goMenu(); });
+    ui.pauseBtn.addEventListener('click', () => { pauseGame(); ui.pauseBtn.blur(); });
+    ui.soundBtn.addEventListener('click', () => { toggleSound(); ui.soundBtn.blur(); });
+
+    ui.interactBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') interact(); });
+    ui.throwBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') throwWad(); });
+    ui.sneakBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (mode !== 'playing') return;
+      input.sneakToggle = !input.sneakToggle;
+      ui.sneakBtn.classList.toggle('is-on', input.sneakToggle);
+    });
+
+    ui.canvas.addEventListener('pointerdown', (e) => {
+      if (isTouchPointer(e)) {
+        enableTouchMode();
+        if (mode === 'playing' && e.clientX <= W * 0.62 && player && !player.hidden && !input.joy.active) {
+          startJoystick(e);
+        }
+        e.preventDefault();
+        return;
+      }
+      if (e.button === 0) {
+        input.mouse.x = e.clientX; input.mouse.y = e.clientY; input.mouse.seen = true;
+        if (mode === 'playing') { throwWad(); e.preventDefault(); }
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isTouchPointer(e)) { moveJoystick(e); return; }
+      input.mouse.x = e.clientX; input.mouse.y = e.clientY; input.mouse.seen = true;
+    });
+    window.addEventListener('pointerup', (e) => { if (isTouchPointer(e)) endJoystick(e.pointerId); });
+    window.addEventListener('pointercancel', (e) => { if (isTouchPointer(e)) endJoystick(e.pointerId); });
+    ui.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    window.addEventListener('touchstart', () => { enableTouchMode(); }, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', (e) => { input.keys.delete(e.code); });
+    window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); clearInput(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!lastFrame) lastFrame = now;
+    let dt = (now - lastFrame) / 1000;
+    lastFrame = now;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.04);
+    time += dt;
+
+    if (mode === 'playing') {
+      updateGame(dt);
+      if (mode === 'playing') sound.updateMusic();
+    } else if (mode === 'caught') {
+      caughtTimer -= dt;
+      updateEffects(dt);
+      if (caughtTimer <= 0) {
+        updateHud(0);
+        if (lives > 0) respawnPlayer(); else finishGameOver();
+      }
+    } else if (mode === 'complete' || mode === 'gameover') {
+      updateEffects(dt);
+    }
+
+    if (player && lvl && mode !== 'menu') updateCamera(dt, false);
+    updateGlobalFx(dt);
+    render();
+  }
+
+  // ─────────────────────────── Отладочный API (только при ?debug) ───────────────────────────
+  function installDebug() {
+    if (!DEBUG) return;
+    const snap = () => {
+      const open = overlays.find((el) => el.classList.contains('is-open'));
+      return {
+        mode, level: currentLevel, time: Math.round(time * 100) / 100,
+        player: player ? {
+          x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, r: player.r,
+          hidden: player.hidden, invuln: Math.round(player.invuln * 100) / 100, sneak: player.sneak,
+          throwCooldown: Math.round(player.throwCooldown * 100) / 100, facing: player.facing, aim: player.aim,
+        } : null,
+        teachers: teachers.map((t) => ({
+          name: t.name, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, r: t.r,
+          facing: Math.round(t.facing * 1000) / 1000, state: t.state, detect: Math.round(t.detect * 1000) / 1000,
+          arrived: t.arrived, pathLen: t.path.length, routeIndex: t.routeIndex, waitTimer: Math.round(t.waitTimer * 100) / 100,
+          pathGoalKey: t.pathGoalKey,
+        })),
+        wads: wads.map((w) => ({ x: Math.round(w.x * 10) / 10, y: Math.round(w.y * 10) / 10, landed: w.landed, life: Math.round(w.life * 10) / 10 })),
+        notes: notes.map((n) => ({ x: n.x, y: n.y, collected: n.collected })),
+        keyPoint: lvl ? lvl.keyPoint : null,
+        exit: lvl ? { x: lvl.exit.x, y: lvl.exit.y, interiorX: lvl.exit.interiorX, interiorY: lvl.exit.interiorY, label: lvl.exit.label } : null,
+        keyCollected, lives, runTime: Math.round(runTime * 100) / 100, caughtCount, caughtTimer: Math.round(caughtTimer * 1000) / 1000,
+        particles: particles.length, rings: rings.length,
+        overlay: open ? open.id : null,
+        objective: ui.hudObjective.textContent,
+        prompt: ui.prompt.classList.contains('is-visible') ? ui.promptText.textContent : null,
+        promptVisible: ui.prompt.classList.contains('is-visible'),
+        interactDisabled: ui.interactBtn.disabled, interactLabel: ui.interactBtnText.textContent,
+        touch: input.isTouch,
+        banner: { title: ui.bannerTitle.textContent, kicker: ui.bannerKicker.textContent, sub: ui.bannerSub.textContent, shown: ui.banner.classList.contains('show') },
+        complete: {
+          kicker: ui.completeKicker.textContent, title: ui.completeTitle.textContent, sub: ui.completeSub.textContent,
+          grade: ui.gradeValue.textContent, time: ui.completeTime.textContent, notes: ui.completeNotes.textContent,
+          caught: ui.completeCaught.textContent, bestLabel: ui.completeBestLabel.textContent, best: ui.completeBest.textContent,
+          primary: ui.completePrimaryBtn.textContent, secondary: ui.completeSecondaryBtn.textContent,
+        },
+        gameover: { sub: ui.gameOverSub.textContent, level: ui.goLevel.textContent, notes: ui.goNotes.textContent, time: ui.goTime.textContent },
+        menuProgress: ui.menuProgress.textContent, floorHint: ui.floorHint.textContent,
+        menuCards: Array.from(document.querySelectorAll('.floor-card')).map((b) => ({ level: Number(b.dataset.level), disabled: b.disabled, text: b.innerText.replace(/\s+/g, ' ').trim() })),
+        progress: { unlocked: progress.unlocked, times: Object.assign({}, progress.times) },
+        camera: { x: camera.x, y: camera.y, zoom: camera.zoom, full: camera.full, originX: camera.originX, originY: camera.originY },
+        viewport: { W, H, DPR },
+      };
+    };
+    const findLockerStand = (index) => {
+      const l = lvl.lockerTiles[index % lvl.lockerTiles.length];
+      const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+      for (const [dc, dr] of dirs) if (isFloor(l.c + dc, l.r + dr)) return tileCenter(l.c + dc, l.r + dr);
+      return { x: l.x, y: l.y };
+    };
+    window.__schoolDebug = {
+      snapshot: snap,
+      events: () => debugEvents.slice(),
+      start: (n = 1) => startLevel(n),
+      menu: goMenu, pause: pauseGame, resume: resumeGame,
+      teleport(x, y) { if (player) { player.x = x; player.y = y; player.vx = 0; player.vy = 0; updateCamera(0, true); } },
+      teleportToCell(c, r) { const p = tileCenter(c, r); if (player) { player.x = p.x; player.y = p.y; player.vx = 0; player.vy = 0; updateCamera(0, true); } },
+      teleportToKey() { if (player && lvl) { player.x = lvl.keyPoint.x; player.y = lvl.keyPoint.y; updateCamera(0, true); } },
+      teleportToExit() { if (player && lvl) { player.x = lvl.exit.interiorX; player.y = lvl.exit.interiorY; updateCamera(0, true); } },
+      teleportToNote(i = 0) { if (player && lvl && lvl.notePoints[i]) { player.x = lvl.notePoints[i].x; player.y = lvl.notePoints[i].y; updateCamera(0, true); } },
+      teleportToLocker(i = 0) { if (player && lvl) { const p = findLockerStand(i); player.x = p.x; player.y = p.y; updateCamera(0, true); } },
+      teleportInFrontOfTeacher(i = 0, distance = 95) {
+        const t = teachers[i]; if (!t || !player) return;
+        player.x = t.x + Math.cos(t.facing) * distance; player.y = t.y + Math.sin(t.facing) * distance;
+        if (collides(player.x, player.y, player.r)) { player.x = t.x; player.y = t.y; }
+        updateCamera(0, true);
+      },
+      freeze(v = true) { debugFreeze = !!v; },
+      interact, throwWad, complete: completeLevel,
+      caught() { triggerCaught(teachers[0]); },
+      chase(i = 0) { if (teachers[i]) startChase(teachers[i]); },
+      distract(i = 0) { if (teachers[i] && player) distractTeacher(teachers[i], player.x, player.y); },
+      setDetect(i, v) { if (teachers[i]) teachers[i].detect = clamp(v, 0, 1); },
+      setKey(v = true) {
+        if (v) { if (!keyCollected) collectKey(); } else { keyCollected = false; }
+        if (player) updateHud(0);
+      },
+      setInvuln(v = 0) { if (player) player.invuln = v; },
+      setLives(n) { lives = clamp(n, 0, 3); renderLives(); if (player) updateHud(0); },
+      setCooldown(v = 0) { if (player) { player.throwCooldown = clamp(v, 0, THROW_COOLDOWN); updateHud(0); } },
+      addTime(v = 10) { runTime += v; if (player) updateHud(0); },
+      takeAllNotes() { for (const n of notes) if (!n.collected) collectNote(n); },
+      toggleSound,
+      unlockAll() { progress.unlocked = 3; progress.times = { 1: 42.5, 2: 65.2, 3: 82.1 }; saveProgress(); if (mode === 'menu') renderMenuProgress(); },
+      resetProgress() { progress = { unlocked: 1, times: {} }; saveProgress(); if (mode === 'menu') renderMenuProgress(); },
+      setTouch(v) { if (v) { input.isTouch = true; document.body.classList.add('is-touch'); } else { input.isTouch = false; document.body.classList.remove('is-touch'); } if (W > 0) updateCamera(0, true); },
+    };
+  }
+
+  function init() {
+    LEVELS.forEach((lv) => { lv.mapCanvas = buildMapCanvas(lv); });
+    renderMenuProgress();
+    updateSoundButtons();
+    bindEvents();
+    resize();
+    installDebug();
+    lastFrame = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>

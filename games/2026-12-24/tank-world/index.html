@@ -1,0 +1,839 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../controls.css"><title>Стальная долина</title><style>body{margin:0;overflow:hidden;font:16px Arial;color:white;background:#1a261b}canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 3px #000}.box{background:#152019dc;border:1px solid #ffffff50;border-radius:10px;padding:12px}#top{position:absolute;top:15px;left:15px}#help{position:absolute;bottom:15px;left:15px;line-height:1.55}#info{position:absolute;right:15px;top:15px}#cross{position:absolute;left:50%;top:50%;font-size:25px;transform:translate(-50%,-50%);color:#e9ffad}#menu,#end{position:absolute;inset:0;background:#09120de8;display:flex;align-items:center;justify-content:center;overflow-y:auto}#end{display:none}.card{width:min(650px,90vw);max-height:90vh;overflow-y:auto;box-sizing:border-box;padding:24px;border:1px solid #9cad88;border-radius:18px;background:linear-gradient(135deg,#374c3a,#151f19)}h1{font-size:38px;margin:0}p{color:#d8e5ce;line-height:1.5}.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{background:#354a36;color:white;border:1px solid #92a88c;border-radius:8px;padding:13px;font-size:15px;cursor:pointer;text-align:left}button.selected,button:hover{background:#70894b}#start,#restart{width:100%;margin-top:16px;text-align:center;background:#bfd28a;color:#1d2c19;font-weight:bold}#error{display:none;color:#ffd69c}
+#hud{display:none}
+#menu p{margin:12px 0}
+#menu select{background:#1b2b21;color:#f1f6e8;border:1px solid #72896c;border-radius:6px;padding:6px;font-size:15px}
+.hpSetting{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 13px;background:#0d1d1699;border:1px solid #72896c;border-radius:8px}
+.hpSetting label{font-weight:bold;font-size:15px}
+.hpSetting small{display:block;color:#bdcbb5;font-size:12px;font-weight:normal;margin-top:3px}
+#hpSlider{flex:1;min-width:100px;accent-color:#bfd28a;cursor:pointer}
+#hpInput{width:74px;padding:6px 4px;color:#edffcb;background:#142118;border:1px solid #93aa79;border-radius:6px;text-align:center;font:bold 17px Arial}
+#hpBar{height:5px;margin-top:7px;background:#ffffff30;overflow:hidden;border-radius:3px}
+#hpFill{display:block;height:100%;background:#bfd28a;transition:width .15s}
+#health{font-variant-numeric:tabular-nums}
+#start{margin-top:0}
+
+#menu .card{width:min(710px,95vw);padding:20px 24px;max-height:96vh}
+#menu h1{font-size:32px}
+#menu p{margin:9px 0}
+#menu .options button{padding:9px 12px}
+#menu button small{display:block;color:#d0dfc9;margin-top:3px}
+#menu .selected small{color:white}
+#menu .rovers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rovers button{padding:7px 11px 9px;min-width:0;background:#223629;position:relative}
+.rovers button:hover,.rovers button.selected{border-color:#d5ec99;background:#506535}
+.rovers button.selected{box-shadow:inset 0 0 0 1px #d5ec99}
+.rovers svg{display:block;width:94px;height:36px;margin:0 auto 4px}
+.rovers b{font-size:15px}
+.rovers small{font-size:12px}
+.roverTitle{display:flex;align-items:center;justify-content:space-between;margin:13px 0 7px;font-size:15px}
+.roverTitle span{color:#c3d1ba;font-size:13px}
+#driveInfo{color:#d9eeaa;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
+#driveInfo:empty{display:none}
+#menu #start{padding:12px;font-size:17px}
+@media(max-height:740px){#menu .card{padding:14px 20px}#menu p{margin:7px 0;font-size:14px}.rovers svg{height:30px}.roverTitle{margin:8px 0 5px}}
+@media(max-width:600px){#menu .rovers{grid-template-columns:1fr}.rovers svg{float:right}.roverTitle span{display:none}}
+
+.fleet{display:grid;grid-template-columns:1fr 1fr auto;align-items:stretch;gap:8px;margin-top:8px}
+.fleet button{display:flex;align-items:center;gap:8px;background:#1a3741;border-color:#6292a7;padding:8px 10px}
+.fleet svg{width:63px;height:34px;flex-shrink:0}
+.fleet b{font-size:15px}
+.fleet button small{font-size:12px;color:#c4e7ef}
+.fleet button.selected,.fleet button:hover{background:#24556b;border-color:#a6e3ff;box-shadow:inset 0 0 0 1px #a6e3ff}
+.fleet label{display:flex;flex-direction:column;justify-content:center;gap:3px;font-size:12px;color:#d9ecf4}
+#menu #lakeSelect{font-size:14px;padding:5px 7px;background:#142b36;border-color:#6594aa}
+#lakeHint{color:#a7e7ff;margin-top:5px;font-size:13px}
+#lakeHint:empty{display:none}
+#menu .launchSettings{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#menu .launchSettings p{margin:0}
+#menu .card{width:min(750px,95vw)}
+#menu .rovers svg{margin-bottom:2px}
+#menu #model{max-width:100%}
+@media(max-width:680px){.fleet{grid-template-columns:1fr}.fleet label{flex-direction:row;align-items:center}.fleet button{justify-content:center}}
+@media(max-height:770px){#menu .card{padding:12px 19px}#menu h1{font-size:28px}#menu .launchSettings{margin:7px 0}.fleet button{padding:6px 8px}#menu .options button{padding:7px 10px}}
+.pad{--glow:#c9ec8a}body:not(.battle) .pad{display:none}.pad select{pointer-events:auto;position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#172b20;color:white;border:1px solid #fff7;border-radius:10px;height:40px;width:150px}
+ @media(any-pointer:coarse),(max-width:760px){#help,#menu p:has(small){display:none}#top,#info{top:6px;max-width:45%;font-size:12px;padding:6px;box-sizing:border-box}#top{left:6px}#info{right:6px}#start{position:sticky;bottom:0}#menu .card{padding:10px;width:96vw;max-height:96dvh}#menu .options button{padding:7px;font-size:13px}#hpBar{max-width:30vw}}
+ @media(max-width:610px){.pad select{left:auto;right:10px;transform:none;bottom:111px;width:142px}.pad button{padding:0 6px;font-size:12px}}</style></head><body><div id="hud"><div id="top" class="box"><b id="vehicle">Танк</b><br>Прочность: <span id="health">100 / 100</span><div id="hpBar"><i id="hpFill"></i></div><div id="driveInfo"></div><div id="lakeHint"></div></div><div id="info" class="box">Уничтожено: <span id="score">0</span><br><span id="weapon"></span><br><span id="reload">Орудие готово</span><br><span id="angle">Угол пушки: 0°</span><br><span id="alliesCount">Союзников: 3</span></div><div id="cross">⊕</div><div id="help" class="box">W / S — ехать · A / D — поворачивать<br>Мышь — прицел · ЛКМ или пробел — огонь<br>1–4 — танки · 5–7 — вездеходы<br>8 / 9 — катера · Shift — ускорение<br>Ракета летит за указателем мыши<br>↑ / ↓ — поднять / опустить пушку<br>E — подъём у стены (танк-паук)</div></div><div id="menu"><div class="card"><h1>Стальная долина</h1><p>Твоя база — <b style="color:#82c3ff">синяя</b>, база врага — <b style="color:#ff9482">красная</b>. Для старта на воде выбери катер и озеро.</p><div class="options"><button data-type="tank" class="selected">1 · Основной танк<br><small>Пушка и броня</small></button><button data-type="pt">2 · ПТ-САУ<br><small>Мощное орудие</small></button><button data-type="rocket">3 · Ракетница<br><small>Управление ракетой мышью</small></button><button data-type="spider">4 · Танк-паук<br><small>Ноги и подъём на здания</small></button></div><div class="roverTitle"><b>Вездеходы</b><span>Преодолевают камни без разгона</span></div><div class="rovers"><button data-type="lynx"><svg viewBox="0 0 110 44" aria-hidden="true"><g fill="#e3ab60"><path d="M38 10 V4 H54 L58 12Z M16 4 H42 V7 H16Z M55 18 V14 H80 V18Z"/><path d="M5 24 L16 18 H96 L104 23 V32 H5 Z"/><path d="M17 18 L28 8 H50 L55 19Z"/></g><path fill="#233735" d="M22 18 L30 11 H36 V18Z M39 11 H48 L51 18 H39Z"/><path d="M6 24 H98" stroke="#f4efc6" stroke-width="2"/><circle cx="23" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="23" cy="32" r="5" fill="#83958d"/><circle cx="23" cy="32" r="2" fill="#202c28"/><circle cx="84" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="84" cy="32" r="5" fill="#83958d"/><circle cx="84" cy="32" r="2" fill="#202c28"/></svg><b>5 · Рысь 4×4</b><small>Скорострельная пушка</small></button><button data-type="bars"><svg viewBox="0 0 110 44" aria-hidden="true"><g fill="#92bbcd"><path d="M69 21 V13 H82 V21Z"/><g transform="rotate(12 75 13)"><rect x="55" y="2" width="46" height="13" rx="2"/><path d="M61 2 V15 M94 2 V15" stroke="#425760" stroke-width="3"/></g><path d="M5 24 L16 18 H96 L104 23 V32 H5 Z"/><path d="M17 18 L28 8 H50 L55 19Z"/></g><path fill="#233735" d="M22 18 L30 11 H36 V18Z M39 11 H48 L51 18 H39Z"/><path d="M6 24 H98" stroke="#f4efc6" stroke-width="2"/><circle cx="22" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="22" cy="32" r="5" fill="#83958d"/><circle cx="22" cy="32" r="2" fill="#202c28"/><circle cx="61" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="61" cy="32" r="5" fill="#83958d"/><circle cx="61" cy="32" r="2" fill="#202c28"/><circle cx="87" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="87" cy="32" r="5" fill="#83958d"/><circle cx="87" cy="32" r="2" fill="#202c28"/></svg><b>6 · Барс 6×6</b><small>Управляемые ракеты</small></button><button data-type="bison"><svg viewBox="0 0 110 44" aria-hidden="true"><g fill="#afbe82"><path d="M40 19 L48 6 H76 L85 18Z M1 7 H50 V11 H1Z M56 6 V3 H69 V6Z"/><path d="M5 24 L16 18 H96 L104 23 V32 H5 Z"/><path d="M17 18 L28 8 H50 L55 19Z"/></g><path fill="#233735" d="M22 18 L30 11 H36 V18Z M39 11 H48 L51 18 H39Z"/><path d="M6 24 H98" stroke="#f4efc6" stroke-width="2"/><circle cx="18" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="18" cy="32" r="5" fill="#83958d"/><circle cx="18" cy="32" r="2" fill="#202c28"/><circle cx="42" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="42" cy="32" r="5" fill="#83958d"/><circle cx="42" cy="32" r="2" fill="#202c28"/><circle cx="68" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="68" cy="32" r="5" fill="#83958d"/><circle cx="68" cy="32" r="2" fill="#202c28"/><circle cx="92" cy="32" r="10" fill="#121d1d" stroke="#728072"/><circle cx="92" cy="32" r="5" fill="#83958d"/><circle cx="92" cy="32" r="2" fill="#202c28"/></svg><b>7 · Зубр 8×8</b><small>Тяжёлая пушка</small></button></div><div class="fleet" role="group" aria-label="Катера">
+<button data-type="patrol"><svg viewBox="0 0 105 50" aria-hidden="true"><path fill="#f3f6eb" d="M37 24l9-13h24l10 13z"/><path fill="#1c4051" d="M45 21l5-8h8v8zm16 0v-8h7l5 8z"/><path fill="#faa759" d="M42 8h30v4H42zM6 22l86 4v5H12z"/><path fill="#9cdbef" d="M10 28l85 3-5 9H24z"/><path stroke="#bceaff" stroke-width="2.8" d="M20 45q10-4 20 0t20 0t20 0t20 0M59 9V1M15 20h15v4" fill="none"/></svg><span><b>8 · Патрульный</b><small>Спаренная пушка</small></span></button>
+<button data-type="cutter"><svg viewBox="0 0 105 50" aria-hidden="true"><path fill="#8bb4bb" d="M17 25l13-14h26l6 14z"/><path fill="#19313e" d="M27 21l7-7h9v7zm20 0v-7h7l3 7z"/><path fill="#e1ae53" d="M8 24h87v4H10zm56-19 30 9-3 10-30-9z"/><path fill="#77919d" d="M10 28h85l-5 12H21z"/><path stroke="#bceaff" stroke-width="2.8" d="M13 45q10-4 20 0t20 0t20 0t20 0M48 13V2M40 6h14" fill="none"/></svg><span><b>9 · Ракетный</b><small>Управляемые ракеты</small></span></button>
+<label>Озеро для катера<select id="lakeSelect"><option value="0">Лазурное</option><option value="1">Сосновое</option><option value="2">Камышовое</option><option value="3">Дальнее</option></select></label></div>
+<div class="launchSettings"><p>Модель техники: <select id="model" style="padding:8px;font-size:15px"><option value="">По умолчанию</option><option value="abrams">M1 Abrams — танк</option><option value="leopard">Leopard 2 — танк</option><option value="t90">Т-90 — танк</option><option value="t34">Т-34 — танк</option><option value="sherman">M4 Sherman — танк</option><option value="jagd">Jagdpanther — ПТ-САУ</option><option value="himars">HIMARS — ракетница</option><option value="mlrs">M270 MLRS — ракетница</option><option value="grad">БМ-21 Град — ракетница</option><option value="spider">Танк-паук — шагающая машина</option><option value="lynx">Рысь 4×4 — вездеход</option><option value="bars">Барс 6×6 — вездеход</option><option value="bison">Зубр 8×8 — вездеход</option><option value="patrol">Патрульный катер</option><option value="cutter">Ракетный катер</option></select></p><p>Погода: <select id="weather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="fog">Туман</option></select> &nbsp; Время: <select id="daytime"><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></p></div><div class="hpSetting">
+  <label for="hpInput">Прочность техники<small>От 1 до 1000</small></label>
+  <input id="hpSlider" type="range" min="1" max="1000" value="100" step="1" aria-label="Прочность техники, ползунок">
+  <input id="hpInput" type="number" min="1" max="1000" value="100" step="1" inputmode="numeric">
+</div>
+<p id="error">Не удалось запустить 3D-графику. Открой игру в браузере с поддержкой WebGL 2.</p><button id="start" disabled>Загрузка графики…</button><p><small>В бою 8 и 9 пересаживают на катер на ближайшем озере. Клавиши 1–7 возвращают на берег.</small></p></div></div><div id="end"><div class="card"><h1>Машина подбита!</h1><p id="result"></p><button id="restart">Сыграть снова</button></div></div><script src="../three.js"></script><script>
+'use strict';if(typeof THREE==='undefined'||!document.createElement('canvas').getContext('webgl2')){document.getElementById('error').style.display='block';document.getElementById('start').textContent='Графика недоступна'}else{
+const $=id=>document.getElementById(id), types={tank:{name:'Основной танк',color:0x546a4a,speed:14,damage:34,reload:.8,weapon:'Пушка'},pt:{name:'ПТ-САУ',color:0x777158,speed:10,damage:55,reload:1.4,weapon:'Тяжёлое орудие'},rocket:{name:'Ракетница',color:0x526653,speed:16,damage:28,reload:.9,weapon:'Ракета управляется мышью'},spider:{name:'Танк-паук',color:0x566d6d,speed:13,damage:28,reload:.75,weapon:'Пушка · E — лазать'},
+  lynx:{name:'Рысь 4×4',color:0xc08241,speed:25,turn:2.26,accel:3.1,grip:.91,damage:14,reload:.29,weapon:'Скорострельная пушка',axles:[-1.73,1.73],radius:.84,length:5.15},
+  bars:{name:'Барс 6×6',color:0x688398,speed:21,turn:1.88,accel:2.4,grip:.98,damage:38,reload:1.16,weapon:'Управляемые ракеты',guided:true,axles:[-2.06,.21,2.1],radius:.855,length:6.16},
+  bison:{name:'Зубр 8×8',color:0x687c48,speed:17,turn:1.42,accel:2.0,grip:1,damage:58,reload:1.52,weapon:'Тяжёлая пушка',axles:[-2.85,-.95,.95,2.85],radius:.88,length:7.46}
+};
+types.patrol={boat:true,name:'Патрульный катер',color:0x226689,speed:14,accel:2.6,turn:2.05,damage:13,reload:.23,weapon:'Спаренная пушка'};
+types.cutter={boat:true,name:'Ракетный катер',color:0x435f70,speed:10,accel:1.75,turn:1.55,damage:46,reload:1.38,weapon:'Управляемые ракеты',guided:true};
+const vehicleKeys=['tank','pt','rocket','spider','lynx','bars','bison','patrol','cutter'];
+const presets={abrams:{type:'tank',name:'M1 Abrams'},leopard:{type:'tank',name:'Leopard 2'},t90:{type:'tank',name:'Т-90'},t34:{type:'tank',name:'Т-34'},sherman:{type:'tank',name:'M4 Sherman'},jagd:{type:'pt',name:'Jagdpanther'},himars:{type:'rocket',name:'HIMARS'},mlrs:{type:'rocket',name:'M270 MLRS'},grad:{type:'rocket',name:'БМ-21 Град'},spider:{type:'spider',name:'Танк-паук'}};
+for(const key of vehicleKeys)if(types[key].axles||types[key].boat)presets[key]={type:key,name:types[key].name};
+let currentSpeed=0,recoil=0,gunElevation=0,preset='',choice='tank',running=false,score=0,shootCD=0,spawnCD=0;
+const hpInput=$('hpInput'), hpSlider=$('hpSlider');
+const hpKey='steelValley.playerHealth';
+const defaultHp=Number(hpInput.defaultValue);
+let maxHp=defaultHp, hp=defaultHp;
+function setStartHealth(value){
+  const n=Number(value);
+  const amount=value && Number.isFinite(n)
+    ? Math.max(Number(hpInput.min),Math.min(Number(hpInput.max),Math.round(n)))
+    : defaultHp;
+  hpSlider.value=hpInput.value=String(amount);
+  return amount;
+}
+try { setStartHealth(localStorage.getItem(hpKey)); } catch { setStartHealth(defaultHp); }
+hpSlider.oninput=()=>setStartHealth(hpSlider.value);
+hpInput.oninput=()=>{if(hpInput.value)hpSlider.value=hpInput.value;};
+hpInput.onchange=()=>setStartHealth(hpInput.value);
+function showHealth(){
+  const remaining=Math.max(0,hp);
+  const ratio=remaining/maxHp;
+  $('health').textContent=remaining+' / '+maxHp;
+  $('hpFill').style.width=ratio*100+'%';
+  $('hpFill').style.background=ratio>.5?'#bfd28a':ratio>.25?'#ffd27a':'#ff8065';
+}
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7bc);scene.fog=new THREE.Fog(0x9eb7bc,100,260);const cam=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,600),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(navigator.maxTouchPoints?1:1.5,devicePixelRatio));renderer.shadowMap.enabled=!navigator.maxTouchPoints;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);const ambient=new THREE.HemisphereLight(0xe4f0ff,0x405338,2);scene.add(ambient);const sun=new THREE.DirectionalLight(0xffe6c0,2.4);sun.position.set(-45,90,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,far:300});scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),rand=(a,b)=>a+Math.random()*(b-a),groundMat=mat(0x718567),track=mat(0x2a3028),leaf=mat(0x46643c),wood=mat(0x675240),road=mat(0x555d55);let obstacles=[],enemies=[],allies=[],shots=[],particles=[],marks=[],rain=null,weatherMode="clear",gameTime=0;
+function box(parent,w,h,d,m,x=0,y=0,z=0){let a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;parent.add(a);return a}function cylinder(parent,r,h,m,x,y,z){let a=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),m);a.position.set(x,y,z);a.castShadow=true;parent.add(a);return a}
+// Озёра и берега используют одну и ту же линию уреза воды.
+const lakes=[
+  {name:'Лазурное',x:38,z:40,rx:27,rz:26,seed:.3},
+  {name:'Сосновое',x:-40,z:-40,rx:25,rz:28,seed:1.6},
+  {name:'Камышовое',x:-120,z:40,rx:28,rz:23,seed:2.4},
+  {name:'Дальнее',x:337,z:-40,rx:65,rz:26,seed:1.25}
+];
+const rim=1.06, basinDepth=3.6, slices=128;
+function coast(l,a){
+  return 1+.067*Math.sin(3*a+l.seed)+.036*Math.sin(5*a-l.seed)+.022*Math.cos(8*a+3*l.seed);
+}
+function radial(l,x,z){
+  const u=(x-l.x)/l.rx,v=(z-l.z)/l.rz;
+  return Math.hypot(u,v)/coast(l,Math.atan2(v,u));
+}
+function lakeAt(x,z,space=0){
+  return lakes.find(l=>Math.abs(x-l.x)<l.rx*1.22+space*3&&Math.abs(z-l.z)<l.rz*1.22+space*3&&
+    radial(l,x,z)<rim+space/Math.min(l.rx,l.rz));
+}
+function bed(r){return Math.min(0,basinDepth*((r/rim)**2-1));}
+function edgePoint(l,a,r){
+  const q=coast(l,a)*r;
+  return [q*Math.cos(a)*l.rx,q*Math.sin(a)*l.rz];
+}
+const field=new THREE.Shape();
+field.moveTo(-500,-500);field.lineTo(-500,500);field.lineTo(500,500);field.lineTo(500,-500);field.closePath();
+for(const l of lakes){
+  const hole=new THREE.Path();
+  for(let i=0;i<slices;i++){
+    const [x,z]=edgePoint(l,-i*2*Math.PI/slices,rim);
+    if(!i)hole.moveTo(l.x+x,-l.z-z);else hole.lineTo(l.x+x,-l.z-z);
+  }
+  hole.closePath();
+  field.holes.push(hole);
+}
+const terrain=new THREE.ShapeGeometry(field),uvs=terrain.getAttribute('uv');
+for(let i=0;i<uvs.count;i++)uvs.setXY(i,uvs.getX(i)/1000+.5,uvs.getY(i)/1000+.5);
+const ground=new THREE.Mesh(terrain,groundMat);
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+function disk(l,sand){
+  const coords=[],indices=[],colors=[],radii=[],bands=sand?24:1;
+  for(let j=0;j<=bands;j++){
+    const r=(sand?rim:1)*j/bands;
+    for(let i=0;i<slices;i++){
+      const a=i*2*Math.PI/slices,[x,z]=edgePoint(l,a,r);
+      coords.push(x,sand?bed(r):0,z);
+      radii.push(r);
+      if(sand){
+        const c=new THREE.Color(0x87785b).lerp(new THREE.Color(0xdac99b),Math.min(1,r*r));
+        c.lerp(new THREE.Color(0x9ca16c),Math.max(0,(r-.98)/.08)).multiplyScalar(.9+Math.random()*.17);
+        colors.push(c.r,c.g,c.b);
+      }
+      if(j>0){
+        const k=(j-1)*slices+i,n=(j-1)*slices+(i+1)%slices;
+        if(j>1)indices.push(k,n,n+slices);
+        indices.push(k,n+slices,k+slices);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+  geo.setAttribute('radial',new THREE.Float32BufferAttribute(radii,1));
+  if(sand)geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  return geo;
+}
+const sandMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const stoneGeo=new THREE.DodecahedronGeometry(1,0),stoneMat=mat(0x88887c);
+const reedGeo=new THREE.CylinderGeometry(.014,.046,1,4),reedMat=mat(0x788b41);
+function decorate(l){
+  const vegetation=new THREE.InstancedMesh(reedGeo,reedMat,120);
+  const stones=new THREE.InstancedMesh(stoneGeo,stoneMat,38);
+  const dummy=new THREE.Object3D();
+  for(const set of [vegetation,stones]){
+    const plant=set===vegetation;
+    for(let i=0;i<set.count;i++){
+      const a=l.seed+Math.floor(i/(plant?15:5))*2.4+rand(-.14,.14);
+      const r=plant?rand(.93,1.04):rand(.99,1.075),[x,z]=edgePoint(l,a,r);
+      const size=plant?rand(.52,1.45):rand(.14,.66);
+      dummy.position.set(l.x+x,bed(r)+(plant?size*.42:.015),l.z+z);
+      dummy.rotation.set(rand(-.3,.3),rand(0,6.28),rand(-.4,.4));
+      dummy.scale.set(...(plant?[1,size,1]:[size,size*.68,size*1.2]));
+      dummy.updateMatrix();set.setMatrixAt(i,dummy.matrix);
+    }
+    set.castShadow=true;set.receiveShadow=true;scene.add(set);
+  }
+}
+const waterline=bed(1);
+const waterShader=new THREE.ShaderMaterial({
+  uniforms:{
+    tick:{value:0},dark:{value:0},gold:{value:0},rainfall:{value:0},
+    mist:{value:scene.fog.color},mistNear:{value:100},mistFar:{value:260},
+    motor:{value:new THREE.Vector3()},ahead:{value:new THREE.Vector2(0,-1)},
+    ripple:{value:new THREE.Vector3(0,0,20)}
+  },
+  vertexShader:`
+    attribute float radial;
+    varying float r;
+    varying vec3 worldPos;
+    void main(){
+      r=radial;
+      vec4 q=modelMatrix*vec4(position,1.);
+      worldPos=q.xyz;
+      gl_Position=projectionMatrix*viewMatrix*q;
+    }`,
+  fragmentShader:`
+    varying vec3 worldPos;
+    varying float r;
+    uniform float tick,dark,gold,rainfall,mistNear,mistFar;
+    uniform vec3 motor,mist,ripple;
+    uniform vec2 ahead;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(123.4,374.7)))*43758.54);}
+    float noise(vec2 p){
+      vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+      return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);
+    }
+    void main(){
+      vec2 p=worldPos.xz;
+      float t=tick*(1.+rainfall*.62);
+      float a=noise(p*.74+vec2(.31,-.17)*t);
+      float b=noise(vec2(p.x*1.1,p.y*3.1)+vec2(-.52,.47)*t+2.*a);
+      float c=noise(p*5.+vec2(.25,-.9)*t+.8*b);
+      float wave=a*.55+b*.34+c*.11;
+      vec3 viewDir=normalize(cameraPosition-worldPos);
+      float fresnel=pow(1.-clamp(viewDir.y,0.,1.),2.);
+      float shallows=smoothstep(.58,1.,r+wave*.08-.05);
+      vec3 color=mix(vec3(.012,.115,.187),vec3(.075,.46,.43),shallows);
+      color*=.76+.57*wave;
+      vec3 sky=mix(vec3(.42,.72,.84),vec3(.96,.57,.29),gold);
+      color=mix(color,sky,.09+fresnel*.76);
+      float streak=abs(b-.72+.08*(a-.5));
+      float glints=(1.-smoothstep(.0,.034,streak))*smoothstep(.4,.72,a);
+      color+=sky*(.52*glints+rainfall*.065*c);
+      float foam=smoothstep(.969,1.,r+.017*sin(p.y*1.5+t*2.)+.013*(b-.5));
+      vec2 rel=p-motor.xy;
+      float back=-dot(rel,ahead),across=abs(dot(rel,vec2(-ahead.y,ahead.x)));
+      float v=abs(across-(1.14+.27*back+.32*(c-.5)));
+      float wake=(1.-smoothstep(.05,.67,v))*smoothstep(-2.2,0.,back)*(1.-smoothstep(2.,13.,back));
+      wake+=smoothstep(1.7,2.7,back)*(1.-smoothstep(3.,11.,back))*(1.-smoothstep(.25,1.9,across))*(.36+b*.7);
+      float ring=(1.-smoothstep(.02,.22,abs(length(p-ripple.xy)-ripple.z*3.4)))*(1.-smoothstep(.2,1.25,ripple.z));
+      color=mix(color,vec3(.83,.96,1.),clamp(foam*(.46+.47*b)+motor.z*wake*(.35+.91*c)+ring,0.,1.));
+      color*=mix(vec3(1.),vec3(.16,.24,.31),dark);
+      color=mix(color,mist,smoothstep(mistNear,mistFar,length(worldPos-cameraPosition)));
+      gl_FragColor=vec4(color,1.);
+      #include <colorspace_fragment>
+    }`
+});
+for(const l of lakes){
+  const sand=new THREE.Mesh(disk(l,true),sandMat);
+  sand.position.set(l.x,0,l.z);sand.receiveShadow=true;
+  const water=new THREE.Mesh(disk(l,false),waterShader);
+  water.position.set(l.x,waterline,l.z);
+  scene.add(sand,water);
+  decorate(l);
+}
+function tickLake(dt){
+  const u=waterShader.uniforms;
+  u.tick.value=gameTime;
+  u.dark.value=$('daytime').value==='night'?1:0;
+  u.gold.value=$('daytime').value==='sunset'?1:0;
+  u.rainfall.value=weatherMode==='rain'?1:0;
+  u.mistNear.value=scene.fog.near;u.mistFar.value=scene.fog.far;
+  u.ripple.value.z+=dt;
+  u.motor.value.z=0;
+}
+function splash(pos){
+  waterShader.uniforms.ripple.value.set(pos.x,pos.z,0);
+  for(let i=0;i<9;i++){
+    const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.04,.12),5,4),new THREE.MeshBasicMaterial({color:0xc2ecf6}));
+    m.position.set(pos.x,waterline+.08,pos.z);scene.add(m);
+    particles.push({m,v:new THREE.Vector3(rand(-2,2),rand(1.5,4.4),rand(-2,2)),life:rand(.3,.73)});
+  }
+}
+
+for(let v of [-240,-160,-80,0,80,160,240]){box(scene,1000,.04,9,road,0,.03,v);box(scene,9,.04,1000,road,v,.05,0);for(let n=-490;n<490;n+=11){box(scene,4,.02,.15,mat(0xc5c3a7),n,.08,v);box(scene,.15,.02,4,mat(0xc5c3a7),v,.09,n)}}
+// Два перекрёстка на центральной дороге. Места машин заданы относительно базы.
+const homeBase = {x:0, z:80, color:0x58aaff, slots:[[0,0],[-9,-5],[9,-5],[-9,5]]};
+const enemyBase = {x:0, z:-80, color:0xff6047, slots:[[0,5],[-9,5],[9,5],[0,-5],[-9,-5],[9,-5]]};
+const bases = [homeBase,enemyBase];
+function inBase(x,z,margin=0){
+  return bases.some(b=>Math.hypot(x-b.x,z-b.z)<16+margin);
+}
+for(const base of bases){
+  const paint=new THREE.MeshBasicMaterial({color:base.color,transparent:true,opacity:.8,depthWrite:false});
+  const border=new THREE.RingGeometry(14.55,15,96);
+  const ring=new THREE.Mesh(border,paint);
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(base.x,.125,base.z);
+  scene.add(ring);
+}
+function building(x,z,w,d,h){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let city=h>12;box(g,w,h,d,mat(city?0x92918a:0xaa9b85),0,h/2,0);if(!city){let roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,3,4),mat(0x784c3b));roof.rotation.y=Math.PI/4;roof.position.y=h+1.4;g.add(roof)}else{for(let y=3;y<h-1;y+=4)for(let xx=-w/2+2;xx<w/2;xx+=3)box(g,1,1.5,.1,mat(0x829c9e),xx,y,d/2+.1)}obstacles.push({x,z,w,d,h:h+(city?0:3)})}
+for(let x=-240;x<=240;x+=20)for(let z=-240;z<=240;z+=20){if(Math.abs(x%40)<4||Math.abs(z%40)<4||Math.hypot(x,z)<25||inBase(x,z,11)||lakeAt(x,z,11)||Math.random()<.3)continue;building(x,z,rand(9,13),rand(9,13),x>0&&z<25?rand(13,40):rand(5,9))}
+const textureCanvas=document.createElement('canvas');textureCanvas.width=textureCanvas.height=256;let ctx=textureCanvas.getContext('2d');ctx.fillStyle='#748869';ctx.fillRect(0,0,256,256);for(let i=0;i<6500;i++){let c=Math.floor(rand(72,145));ctx.fillStyle=`rgba(${c},${c+12},${Math.floor(c*.65)},${rand(.05,.25)})`;ctx.fillRect(rand(0,256),rand(0,256),rand(1,4),rand(1,4))}const grassTex=new THREE.CanvasTexture(textureCanvas);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(40,40);groundMat.map=grassTex;groundMat.color.set(0xffffff);groundMat.needsUpdate=true;
+const near=(x,z,m=0)=>obstacles.find(o=>Math.abs(x-o.x)<o.w/2+m&&Math.abs(z-o.z)<o.d/2+m);for(let i=0;i<420;i++){let x=rand(-480,480),z=rand(-480,480);if(Math.abs(x%40)<8||Math.abs(z%40)<8||Math.hypot(x,z)<25||inBase(x,z,8)||lakeAt(x,z,8)||near(x,z,5))continue;let tree=new THREE.Group();tree.position.set(x,0,z);scene.add(tree);cylinder(tree,.45,4,wood,0,2,0);for(let j=0;j<2;j++){let l=new THREE.Mesh(new THREE.ConeGeometry(2.4-j*.4,5,8),leaf);l.position.y=4+j*2;tree.add(l)}if(i%6===0){let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(3,0),mat(0x797b70));rock.position.set(x+4,1.5,z);rock.scale.y=.7;rock.castShadow=true;scene.add(rock);obstacles.push({x:x+4,z,w:5,d:5,h:3,rock:true})}}
+// Далёкие холмы, кусты и отдельные камни оживляют окружающий ландшафт.
+for(let i=0;i<32;i++){let a=i*Math.PI*2/32,r=rand(380,470),hill=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),mat(i%2?0x687d5c:0x75876a));hill.scale.set(rand(24,60),rand(7,22),rand(25,60));hill.position.set(Math.cos(a)*r,-2,Math.sin(a)*r);if(lakeAt(hill.position.x,hill.position.z,64))continue;hill.receiveShadow=true;scene.add(hill)}
+for(let i=0;i<250;i++){let x=rand(-460,460),z=rand(-460,460);if(near(x,z,5)||Math.hypot(x,z)<25||inBase(x,z,2)||lakeAt(x,z,2))continue;let bush=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(.5,1.8),1),mat(i%3?0x546d46:0x6a7952));bush.position.set(x,.5,z);bush.scale.y=.7;scene.add(bush)}
+function configureEnvironment(){weatherMode=$('weather').value;let tm=$('daytime').value;let c=tm==='night'?0x202c3b:tm==='sunset'?0xc28b6e:0x9eb7bc;scene.background.setHex(c);scene.fog.color.setHex(c);scene.fog.near=weatherMode==='fog'?25:100;scene.fog.far=weatherMode==='fog'?100:260;ambient.intensity=tm==='night'?.45:tm==='sunset'?1.1:2;sun.intensity=tm==='night'?.32:tm==='sunset'?1.5:2.4;sun.color.setHex(tm==='sunset'?0xffa05d:tm==='night'?0x889fcb:0xffe6c0);player.headlights.forEach(l=>l.visible=tm==='night');if(weatherMode==='rain'){let geometry=new THREE.BufferGeometry(),pts=[];for(let i=0;i<650;i++)pts.push(rand(-40,40),rand(0,40),rand(-40,40));geometry.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));rain=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xc9dce6,size:.18,transparent:true,opacity:.75}));scene.add(rain)}}
+function addTrail(p,heading){for(let side of [-1,1]){let m=new THREE.Mesh(new THREE.PlaneGeometry(.7,1.1),new THREE.MeshBasicMaterial({color:0x3c4534,transparent:true,opacity:.35,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=-heading;m.position.set(p.x+side*Math.cos(heading)*2,.1,p.z-side*Math.sin(heading)*2);scene.add(m);marks.push(m)}while(marks.length>160){let m=marks.shift();scene.remove(m);m.geometry.dispose();m.material.dispose()}}
+function smoke(pos,color=0x77746b){for(let i=0;i<5;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(rand(.2,.6),6,5),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.55}));m.position.copy(pos);scene.add(m);particles.push({m,v:new THREE.Vector3(rand(-1,1),rand(1,3),rand(-1,1)),life:rand(.8,1.6),smoke:true})}}
+// Колёсные машины. Координаты отсчитываются от центра шасси, нос направлен вдоль -Z.
+function makeRover(type){
+  const spec=types[type], heavy=type==='bison', rockets=spec.guided;
+  const g=new THREE.Group(),body=new THREE.Group(),turret=new THREE.Group(),gun=new THREE.Group();
+  g.add(body);body.add(turret);turret.add(gun);
+  const parts=[],headlights=[],axles=spec.axles, L=spec.length/2, R=spec.radius;
+  const paint=mat(spec.color),armor=mat(heavy?0x3e5146:rockets?0x445661:0x835530);
+  const black=mat(0x171d1f),rubber=mat(0x252928),metal=mat(0x6b7475),rim=mat(0xb4b6a8);
+  const stripe=mat(heavy?0xcad09f:rockets?0xf9a54c:0xffe4ae);
+  const glass=new THREE.MeshStandardMaterial({color:0x253d4a,metalness:.25,roughness:.22});
+  const red=new THREE.MeshBasicMaterial({color:0xff4b2c}),lamp=new THREE.MeshBasicMaterial({color:0xfff4c8});
+  const tint=new THREE.MeshBasicMaterial({color:0x6cd0e6});
+
+  // Срезанные углы и наклонные бронелисты между поперечными сечениями.
+  function shell(parent,material,levels){
+    const verts=[],indices=[];
+    for(const [y,w,nose,tail,c] of levels){
+      for(const [x,z] of [[-w+c,nose],[w-c,nose],[w,nose+c],[w,tail-c],[w-c,tail],[-w+c,tail],[-w,tail-c],[-w,nose+c]])verts.push(x,y,z);
+    }
+    const last=(levels.length-1)*8;
+    for(let i=0;i<last;i++){
+      const j=i%8===7?i-7:i+1;
+      indices.push(i,i+8,j,j,i+8,j+8);
+    }
+    for(let i=1;i<7;i++)indices.push(0,i,i+1,last,last+i+1,last+i);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    geo.setIndex(indices);
+    const flat=geo.toNonIndexed();flat.computeVertexNormals();geo.dispose();
+    const mesh=new THREE.Mesh(flat,material);
+    mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  }
+  function drum(parent,r,depth,m,x,y,z,axis='x'){
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(r,r,depth,24),m);
+    a.position.set(x,y,z);a.castShadow=true;
+    if(axis==='x')a.rotation.z=Math.PI/2;
+    if(axis==='z')a.rotation.x=Math.PI/2;
+    parent.add(a);return a;
+  }
+  const deck=heavy?2.16:1.88,w=heavy?1.77:1.56;
+  shell(body,armor,[[.75,1.05,-L+.54,L-.48,.26],[1.44,w,-L,L,.33],[deck,w-.1,-L+.36,L-.2,.28]]);
+  shell(body,paint,[[1.46,w+.01,-L-.02,L+.01,.33],[deck+.04,w-.08,-L+.38,L-.18,.25]]);
+  const cabRear=heavy?.64:rockets?-.38:.86;
+  const roof=heavy?2.78:2.86;
+  shell(body,paint,[[deck,1.41,-L+.56,cabRear,.28],[roof,1.14,-L+1.23,cabRear-.24,.19]]);
+  shell(body,armor,[[roof,1.18,-L+1.16,cabRear-.17,.18],[roof+.10,1.13,-L+1.23,cabRear-.22,.17]]);
+  const slope=Math.atan2(.67,roof-deck);
+  for(const s of [-1,1]){
+    box(body,.94,(roof-deck)*.88,.07,glass,s*.515,(deck+roof)/2,-L+.85).rotation.x=slope;
+    box(body,.07,(roof-deck)*.65,.91,glass,s*1.30,(deck+roof)/2,-L+1.69).rotation.z=s*.28;
+    if(!rockets)box(body,.07,(roof-deck)*.63,.69,glass,s*1.30,(deck+roof)/2,-L+2.60).rotation.z=s*.28;
+    box(body,.14,.12,L*2-.9,black,s*(w-.12),deck+.023,.09);
+    box(body,.06,.12,1.26,stripe,s*w,1.51,-L+1.25);
+    box(body,.64,.29,.2,black,s*1.01,1.47,-L);
+    box(body,.49,.15,.23,lamp,s*1.01,1.47,-L);
+    box(body,.44,.22,.15,black,s*1.04,1.52,L+.02);
+    box(body,.32,.13,.17,red,s*1.04,1.52,L+.035);
+    const spot=new THREE.SpotLight(0xffe3af,42,45,.51,.5);
+    spot.position.set(s*1.01,1.5,-L-.2);spot.target.position.set(s*1.6,0,-18);
+    spot.visible=false;body.add(spot,spot.target);headlights.push(spot);
+    box(body,.09,.38,.09,black,s*1.45,deck+.32,-L+1.36).rotation.z=-s*.55;
+    box(body,.22,.26,.12,armor,s*1.57,deck+.51,-L+1.36);
+  }
+  for(const end of [-1,1])box(body,3.04,.24,.31,black,0,1.08,end*L);
+  for(let i=-3;i<=3;i++)box(body,.09,.34,.11,black,i*.16,1.44,-L-.01);
+  for(const x of [-.86,.86])box(body,.22,.13,.34,stripe,x,1.065,L+.02);
+
+  // Один рельефный протектор на колесо, собранный из двух рядов шашек.
+  function treadGeometry(){
+    const data=[],b=new THREE.BoxGeometry(.37,.105,R*.24).toNonIndexed(),v=new THREE.Vector3();
+    const coords=b.getAttribute('position');
+    for(let i=0;i<18;i++)for(const side of [-1,1]){
+      const a=i*Math.PI/9+side*.04;
+      for(let j=0;j<coords.count;j++){
+        v.fromBufferAttribute(coords,j).applyAxisAngle(new THREE.Vector3(0,1,0),side*.37);
+        const y=v.y+R-.045;
+        data.push(v.x+side*.185,y*Math.cos(a)-v.z*Math.sin(a),y*Math.sin(a)+v.z*Math.cos(a));
+      }
+    }
+    b.dispose();
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(data,3));geo.computeVertexNormals();
+    return geo;
+  }
+  const tread=treadGeometry();
+  for(let i=0;i<axles.length;i++){
+    const z=axles[i];
+    drum(body,.14,3.72,black,0,R,z);
+    for(const side of [-1,1]){
+      const pivot=new THREE.Group(),wheel=new THREE.Group();
+      pivot.position.set(side*1.84,R,z);
+      body.add(pivot);pivot.add(wheel);
+      drum(wheel,R-.075,.74,black,0,0,0);
+      const blocks=new THREE.Mesh(tread,rubber);blocks.castShadow=true;wheel.add(blocks);
+      drum(wheel,R*.61,.78,metal,0,0,0);
+      drum(wheel,R*.49,.81,armor,0,0,0);
+      drum(wheel,R*.23,.87,rim,0,0,0);
+      for(let j=0;j<6;j++)drum(wheel,.045,.045,black,side*.415,R*.365*Math.cos(j*Math.PI/3),R*.365*Math.sin(j*Math.PI/3));
+      box(body,.86,.10,R*1.72,paint,side*1.79,2*R+.155,z);
+      parts.push({kind:'tyre',pivot,wheel,R,side,z,steer:i===0?1:heavy&&i===1?.54:0});
+    }
+  }
+  if(!rockets&&!heavy){
+    drum(body,.66,.42,black,0,1.88,L+.12,'z');
+    drum(body,.4,.45,metal,0,1.88,L+.12,'z');
+    drum(body,.26,.48,armor,0,1.88,L+.12,'z');
+    for(const s of [-1,1])box(body,.44,.55,.72,armor,s*.97,2.18,L-.72);
+  }else{
+    for(let k=0;k<6;k++)box(body,1.74,.06,.085,black,0,deck+.06,L-.43-k*.15);
+    for(const s of [-1,1])box(body,.38,.36,1.24,armor,s*1.15,deck+.19,L-1);
+  }
+  const aerial=cylinder(body,.025,1.72,black,-1.23,deck+.96,L-.52);
+  aerial.rotation.x=.14;
+  cylinder(body,.048,.12,stripe,-1.23,deck+1.78,L-.4);
+  const rootZ=rockets?.88:heavy?.14:-.26;
+  const mount=rockets?deck:roof+.1;
+  drum(body,rockets?.83:.68,rockets?1.35:.28,armor,0,mount+(rockets?.68:.14),rootZ,'y');
+  turret.position.set(0,rockets?3.57:mount+.46,rootZ);
+  if(rockets){
+    for(const s of [-1,1]){
+      box(gun,1.04,1.03,2.66,paint,s*.59,0,0);
+      for(const x of [-.23,.23])for(const y of [-.23,.23]){
+        drum(gun,.208,2.8,metal,s*.59+x,y,0,'z');
+        drum(gun,.168,2.83,black,s*.59+x,y,0,'z');
+      }
+      for(const z of [-1,.88])box(gun,1.1,1.09,.098,stripe,s*.59,0,z);
+    }
+  }else{
+    const size=heavy?1.15:.72;
+    shell(turret,paint,[[-.32,size,-size,size,.31],[.05,size+.07,-size,size,.34],[.39,size*.76,-size*.66,size*.84,.24]]);
+    drum(turret,.34,.105,armor,-.2,.43,.24,'y');
+    box(turret,.35,.21,.24,black,size*.53,.45,-.23);
+    box(turret,.26,.12,.05,tint,size*.53,.46,-.36);
+    drum(gun,.32,.76,armor,0,.03,-.68);
+    const length=heavy?4.7:3.22;
+    drum(gun,heavy?.17:.108,length,black,0,.03,-length/2,'z');
+    drum(gun,heavy?.23:.15,.54,metal,0,.03,-length+.16,'z');
+    drum(gun,heavy?.17:.1,.10,black,0,.03,-length-.09,'z');
+    drum(gun,heavy?.26:.18,.74,armor,0,.03,-1.4,'z');
+  }
+  scene.add(g);
+  return {g,body,turret,gun,headlights,type,enemy:false,heading:0,parts,travel:0,dead:false};
+}
+
+
+// Камни проходимы для колёсной техники. Проверка зданий остаётся отдельной.
+const rocks=obstacles.filter(o=>o.rock);
+function rockHeight(x,z){
+  let h=0;
+  for(const o of rocks){
+    const d2=(o.x-x)**2+(o.z-z)**2;
+    if(d2<49)h=Math.max(h,(o.h+.48)*(1-d2/49)**2);
+  }
+  return h;
+}
+function driveRover(t,f,turn,dt){
+  const pos=player.g.position, body=player.body;
+  const road=[-240,-160,-80,0,80,160,240].some(c=>Math.abs(pos.x-c)<4.5||Math.abs(pos.z-c)<4.5);
+  const height=rockHeight(pos.x,pos.z);
+  currentSpeed=THREE.MathUtils.damp(currentSpeed,f,f?t.accel:4,dt);
+  const boost=keys.ShiftLeft||keys.ShiftRight;
+  const speed=t.speed*currentSpeed*(boost?1.6:1)*(height>.05?.5:road?1:t.grip);
+  const angle=turn*dt*t.turn*(speed<-.1?-1:1);
+  player.heading+=angle;
+  player.g.rotation.y=player.heading;
+  const sin=Math.sin(player.heading),cos=Math.cos(player.heading);
+  const nx=THREE.MathUtils.clamp(pos.x-sin*speed*dt,-490,490),nz=THREE.MathUtils.clamp(pos.z-cos*speed*dt,-490,490);
+  const wall=obstacles.some(o=>!o.rock&&Math.abs(nx-o.x)<o.w/2+2.6&&Math.abs(nz-o.z)<o.d/2+2.6);
+  let travel=0;
+  if(!wall&&!shoreBlocked(nx,nz)&&!blocked(nx,nz,player)){
+    travel=Math.hypot(nx-pos.x,nz-pos.z)*Math.sign(speed);
+    pos.x=nx;pos.z=nz;
+  }else currentSpeed=0;
+  const support=rockHeight(pos.x,pos.z);
+  pos.y=Math.max(support,pos.y-10*dt);
+  const surface=(x,z)=>rockHeight(pos.x+x*cos+z*sin,pos.z-x*sin+z*cos);
+  const pitch=Math.atan2(surface(0,-2)-surface(0,2),4);
+  const lean=Math.atan2(surface(1.8,0)-surface(-1.8,0),3.6);
+  const rough=road?0:Math.min(1,Math.abs(currentSpeed));
+  player.travel+=travel;
+  body.rotation.x=THREE.MathUtils.damp(body.rotation.x,pitch*.75+.016*rough*Math.sin(player.travel*1.6),9,dt);
+  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,lean*.68-turn*Math.abs(currentSpeed)*.065,8,dt);
+  body.position.y=rough*Math.sin(player.travel*2.7)*.043;
+  for(const axle of player.parts){
+    const {pivot,wheel,R,side,z,steer}=axle;
+    pivot.rotation.y=THREE.MathUtils.damp(pivot.rotation.y,turn*steer*.48,9,dt);
+    const delta=surface(pivot.position.x,z)-support+z*body.rotation.x-pivot.position.x*body.rotation.z;
+    pivot.position.y=R+THREE.MathUtils.clamp(delta,-.19,.10)+rough*.036*Math.sin(player.travel*2.7-z);
+    wheel.rotation.x-=(travel+side*1.84*angle)/R;
+  }
+  if(Math.abs(travel)>.01&&pos.y<.03&&Math.floor(gameTime*9)!==Math.floor((gameTime-dt)*9))addTrail(pos,player.heading);
+  $('driveInfo').textContent=Math.round(Math.abs(travel)/Math.max(dt,.001)*3.6)+' км/ч · '+(support>.05?'Камни':road?'Дорога':'Бездорожье');
+}
+
+function makeCutter(type){
+  const patrol=type==='patrol',spec=types[type];
+  const g=new THREE.Group(),body=new THREE.Group(),turret=new THREE.Group(),gun=new THREE.Group();
+  g.add(body);body.add(turret);turret.add(gun);
+  const headlights=[],parts=[];
+  const hullMat=mat(spec.color),deck=mat(patrol?0xd4dedb:0x667882),edge=mat(0x1c2a33);
+  const silver=mat(0xa6b7b6),paint=mat(patrol?0xf27a28:0xd9b063),white=mat(0xeff4e9);
+  const glass=new THREE.MeshStandardMaterial({color:0x25445a,metalness:.27,roughness:.19});
+  const lamp=new THREE.MeshBasicMaterial({color:0xfff0ce});
+  const w=patrol?1.13:1.41,L=patrol?3.05:3.56;
+  const outline=[[0,-1.16],[.58,-.91],[.92,-.55],[1,-.12],[1,.81],[.85,1],[-.85,1],[-1,.81],[-1,-.12],[-.92,-.55],[-.58,-.91]];
+  function layer(lo,hi,low,high,m,cap=false){
+    const verts=[],tri=[],n=outline.length;
+    for(const [h,s] of [[lo,low],[hi,high]])for(const [x,z] of outline){
+      verts.push(x*w*s,h+Math.max(0,-z-.44)*.37,z*L*(.8+.2*s));
+    }
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;tri.push(i,n+i,j,j,n+i,n+j);
+    }
+    if(cap)for(let i=1;i<n-1;i++)tri.push(n,n+i+1,n+i);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(tri);
+    const flat=geo.toNonIndexed();flat.computeVertexNormals();geo.dispose();
+    const obj=new THREE.Mesh(flat,m);obj.receiveShadow=obj.castShadow=true;body.add(obj);
+  }
+  layer(-.67,.09,.43,.89,edge);
+  layer(.09,.47,.89,1,hullMat);
+  layer(.47,.57,1,1.015,paint);
+  layer(.57,.68,1.015,1.045,edge);
+  layer(.68,.73,1.045,1,deck,true);
+  function bar(a,b,r,m,parent=body){
+    const u=new THREE.Vector3(...a),v=new THREE.Vector3(...b),mid=u.clone().lerp(v,.5);
+    const rod=cylinder(parent,r,u.distanceTo(v),m,mid.x,mid.y,mid.z);
+    rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.sub(u).normalize());
+    return rod;
+  }
+  // Рубка, тонированные окна и навигационные огни.
+  const cz=patrol?.26:-.58;
+  box(body,1.63,.66,1.64,patrol?white:deck,0,1.01,cz);
+  box(body,1.51,.64,1.36,glass,0,1.63,cz+.06);
+  box(body,1.8,.12,1.69,patrol?paint:hullMat,0,2.0,cz+.03);
+  box(body,1.56,.075,1.48,deck,0,2.09,cz+.03);
+  for(const s of [-1,1]){
+    for(const z of [-.62,.08,.74])box(body,.08,.72,.084,white,.75*s,1.64,cz+z);
+    box(body,.07,.68,.08,white,0,1.63,cz+.681*s+.06);
+    const sideLight=new THREE.MeshBasicMaterial({color:s===1?0x61ffbe:0xff5348});
+    cylinder(body,.076,.13,sideLight,.78*s,2.12,cz+.29);
+    for(const z of [.03,.48,.89])bar([s*w*.92,.74,z*L],[s*w*.92,1.11,z*L],.022,silver);
+    bar([s*w*.92,1.11,.03*L],[s*w*.92,1.11,.89*L],.027,silver);
+    bar([s*w*.92,1.11,.89*L],[s*w*.92,.75,.95*L],.024,silver);
+    for(const z of [-.43,.55])box(body,.12,.08,.26,edge,.91*w*s,.78,z*L);
+    box(body,.21,.16,.12,lamp,s*.55,1.10,cz-.84);
+    const beam=new THREE.SpotLight(0xffedce,48,42,.49,.5);beam.visible=false;
+    beam.position.set(s*.55,1.15,cz-.94);beam.target.position.set(s*2,.1,-21);
+    body.add(beam,beam.target);headlights.push(beam);
+    // Подвесные двигатели с кожухами и полосами.
+    box(body,.49,.68,.54,edge,s*.44,.45,L+.15);
+    box(body,.51,.10,.55,paint,s*.44,.61,L+.15);
+    box(body,.43,.12,.47,silver,s*.44,.84,L+.15);
+    box(body,.26,.45,.25,edge,s*.44,-.06,L+.3);
+  }
+  cylinder(body,.035,1.18,edge,.3,2.7,cz+.36);
+  cylinder(body,.065,.14,lamp,.3,3.32,cz+.36);
+  cylinder(body,.2,.17,white,-.3,2.19,cz+.25);
+  box(body,.67,.085,.12,edge,0,2.56,cz+.36);
+  if(patrol){
+    for(let i=0;i<2;i++)box(body,1.32,.38,.54,hullMat,0,.94,1.57+i*.74);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.19,.34,32),paint);
+    ring.rotation.x=-Math.PI/2;ring.position.set(0,1.14,2.3);body.add(ring);
+    cylinder(body,.41,.42,edge,0,1,-1.67);
+    turret.position.set(0,1.41,-1.67);
+    cylinder(turret,.47,.43,deck,0,0,0);
+    box(turret,.58,.22,.52,hullMat,0,.26,.07);
+    for(const s of [-1,1]){
+      bar([.16*s,.06,-.2],[.16*s,.06,-1.83],.069,edge,gun);
+      bar([.16*s,.06,-1.56],[.16*s,.06,-1.86],.099,silver,gun);
+    }
+  }else{
+    box(body,1.47,.54,.75,deck,0,1,-2.14);
+    cylinder(body,.47,.99,edge,0,1.22,1.58);
+    turret.position.set(0,2.14,1.58);
+    for(const s of [-1,1]){
+      box(gun,.89,.87,2.28,hullMat,s*.50,0,0);
+      for(const z of [-.83,.87])box(gun,.94,.92,.11,paint,s*.5,0,z);
+      for(const a of [-.19,.19])for(const b of [-.19,.19]){
+        const x=s*.50+a;
+        bar([x,b,-1.21],[x,b,1.21],.174,silver,gun);
+        bar([x,b,-1.23],[x,b,1.23],.141,edge,gun);
+      }
+    }
+  }
+  scene.add(g);
+  return {g,body,turret,gun,headlights,type,parts,travel:0,heading:0,dead:false,enemy:false};
+}
+
+let activeLake=null;
+function nearestLake(pos){
+  const dist=l=>Math.hypot(pos.x-l.x,pos.z-l.z);
+  return lakes.reduce((a,b)=>dist(a)<dist(b)?a:b);
+}
+function launchAt(l,pos){
+  let a=Math.atan2((pos.z-l.z)/l.rz,(pos.x-l.x)/l.rx);
+  const [dx,dz]=edgePoint(l,a,.55);
+  return {position:new THREE.Vector3(l.x+dx,waterline,l.z+dz),heading:Math.atan2(dx,dz)};
+}
+function landingAt(l,pos){
+  const a=Math.atan2((pos.z-l.z)/l.rz,(pos.x-l.x)/l.rx);
+  let best=null,shortest=Infinity;
+  for(const distance of [4,7,10,14])for(let i=0;i<64;i++){
+    const [dx,dz]=edgePoint(l,a+i*Math.PI/32,rim+distance/Math.min(l.rx,l.rz));
+    const x=l.x+dx,z=l.z+dz;
+    const d=Math.hypot(pos.x-x,pos.z-z);
+    if(d>=shortest||near(x,z,4)||lakeAt(x,z,3)||blocked(x,z,player,8))continue;
+    shortest=d;best={position:new THREE.Vector3(x,0,z),heading:Math.atan2(-dx,-dz)};
+  }
+  return best;
+}
+function sail(t,f,turn,dt){
+  const pos=player.g.position,body=player.body,l=activeLake;
+  const throttle=f<0?-.56:f;
+  currentSpeed=THREE.MathUtils.damp(currentSpeed,throttle,f?t.accel:1.55,dt);
+  const boost=keys.ShiftLeft||keys.ShiftRight;
+  const speed=t.speed*currentSpeed*(boost?1.38:1);
+  player.heading+=turn*t.turn*dt*(speed<-.25?-1:1);
+  player.g.rotation.y=player.heading;
+  const fx=-Math.sin(player.heading),fz=-Math.cos(player.heading);
+  const nx=pos.x+fx*speed*dt,nz=pos.z+fz*speed*dt;
+  const r=radial(l,nx,nz);
+  const pass=r<.84&&!blocked(nx,nz,player,5.5);
+  if(pass){pos.x=nx;pos.z=nz;}else currentSpeed=0;
+  pos.y=waterline+.053*Math.sin(gameTime*2.7+pos.x*.24)+.032*Math.sin(gameTime*3.84+pos.z*.61);
+  const power=Math.abs(currentSpeed);
+  body.rotation.z=THREE.MathUtils.damp(body.rotation.z,turn*power*.13+.027*Math.sin(gameTime*2.16),6,dt);
+  body.rotation.x=THREE.MathUtils.damp(body.rotation.x,.075*power+.025*Math.sin(gameTime*2.85),5,dt);
+  const u=waterShader.uniforms;
+  u.motor.value.set(pos.x,pos.z,Math.min(1,power*1.6));
+  const sign=currentSpeed<0?-1:1;
+  u.ahead.value.set(fx*sign,fz*sign);
+  $('driveInfo').textContent=l.name+' · '+Math.round(pass?Math.abs(speed)*3.6:0)+' км/ч';
+  $('lakeHint').textContent=r>=.835?'У берега · S — назад · 1–7 — высадка':'1–7 — высадка на берег';
+}
+function boatKey(type){
+  if(type===choice)return;
+  preset='';
+  switchType(type);
+}
+function shoreBlocked(x,z){
+  return !!lakeAt(x,z,2.1);
+}
+function aiDrive(unit,x,z){
+  const pos=unit.g.position;
+  if(shoreBlocked(x,z)){
+    // Идём по касательной к берегу, если прямая дорога ведёт в воду.
+    const dx=x-pos.x,dz=z-pos.z,s=unit.g.id%2?1:-1;
+    for(const dir of [s,-s]){
+      const tx=pos.x-dz*dir,tz=pos.z+dx*dir;
+      if(!shoreBlocked(tx,tz)&&!near(tx,tz,2.6)&&!blocked(tx,tz,unit)){
+        pos.x=tx;pos.z=tz;return true;
+      }
+    }
+    return false;
+  }
+  if(near(x,z,2.6)||blocked(x,z,unit))return false;
+  pos.x=x;pos.z=z;return true;
+}
+
+function makeTank(type,enemy=false){
+ if(types[type].boat)return makeCutter(type);
+ if(types[type].axles)return makeRover(type);
+ let appearances={abrams:{color:0xa69269,scale:[1.08,1.02,1.12],turret:[1.18,.85,1.15]},leopard:{color:0x58694a,scale:[1.02,1,1.1],turret:[1.05,.8,1.12]},t90:{color:0x465b3d,scale:[.94,.88,.94],turret:[.95,.72,.95]},t34:{color:0x637b4a,scale:[.9,1.04,.94],turret:[.82,1,.85]},sherman:{color:0x70735a,scale:[.92,1.15,.9],turret:[.9,1.05,.85]},jagd:{color:0x6b6852,scale:[1.05,.85,1.16],turret:[1.3,.65,1.25]},himars:{color:0x8b8461,scale:[.92,1.12,1.05],turret:[1.1,1.15,.85]},mlrs:{color:0x505d48,scale:[1.1,1.05,1.12],turret:[1.28,1.15,1]},grad:{color:0x59734b,scale:[.88,1.02,1.2],turret:[.9,.9,1.05]}};let visual=!enemy&&presets[preset]?.type===type?appearances[preset]:null;let g=new THREE.Group(),paint=mat(enemy?0x765d4c:visual?visual.color:types[type].color),metal=mat(0x59645b),rubber=mat(0x303832),steel=mat(0x8b9992),body=new THREE.Group(),parts=[];g.add(body);
+ box(body,3.8,1.3,5.6,paint,0,1.7,0);box(body,3.45,.48,5,paint,0,2.4,-.2);
+ const front=box(body,3.65,.35,1.6,paint,0,2.13,-2.62);front.rotation.x=-.25;
+ for(let z of [-2.4,2.4])box(body,3.6,.18,.22,steel,0,1.8,z);
+ if(type!=='spider')for(let side of [-1,1]){
+  box(body,.82,1.2,5.9,rubber,side*2,1.05,0);
+  for(let z=-2;z<=2;z++){let wheel=cylinder(body,.48,.18,steel,side*2.47,1,z);wheel.rotation.z=Math.PI/2;parts.push({kind:'wheel',obj:wheel});cylinder(body,.15,.23,metal,side*2.5,1,z).rotation.z=Math.PI/2}
+  for(let j=0;j<20;j++){let link=box(body,.14,.12,.17,steel,side*2.48,1.67,-2.8+j*.3);parts.push({kind:'track',obj:link,offset:j*.3})}
+ }else for(let side of [-1,1])for(let index=0;index<2;index++){
+  let hip=new THREE.Group();hip.position.set(side*1.9,3,index?1.7:-1.7);body.add(hip);
+  let joint=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),steel);hip.add(joint);
+  let upper=new THREE.Group();hip.add(upper);upper.rotation.z=side*-.85;box(upper,.45,1.55,.5,metal,0,-.775,0);
+  let piston=cylinder(upper,.13,1.3,steel,.31,-.75,.28);let collar=cylinder(upper,.2,.35,metal,.31,-.9,.28);let knee=new THREE.Group();knee.position.y=-1.5;upper.add(knee);let kn=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),steel);knee.add(kn);knee.rotation.z=side*.75;cylinder(knee,.26,1.5,metal,0,-.75,0);cylinder(knee,.12,1,steel,.27,-.55,.18);box(knee,1,.3,1.3,rubber,0,-1.5,0);
+  parts.push({kind:'leg',upper,knee,side,phase:index*Math.PI+(side>0?Math.PI:0)});
+ }
+ if(visual)body.scale.set(...visual.scale);let turret=new THREE.Group();turret.position.set(0,2.85,-.35);body.add(turret);
+ let turretShape=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.65,1,8),paint);turretShape.scale.set(...(visual?visual.turret:[1,1,1.12]));turret.add(turretShape);turretShape.castShadow=true;
+ let hatch=cylinder(turret,.55,.18,metal,0,.58,.35);let gun=new THREE.Group();turret.add(gun);let barrelCount=type==='rocket'?[-.7,0,.7]:[0];
+ for(let x of barrelCount){let b=cylinder(gun,type==='rocket'?.3:.23,type==='rocket'?3.5:5,track,x,.1,-2.8);b.rotation.x=Math.PI/2;let muzzle=cylinder(gun,type==='rocket'?.36:.29,.35,steel,x,.1,type==='rocket'?-4.5:-5.25);muzzle.rotation.x=Math.PI/2}
+ for(let side of [-1,1]){box(body,.3,.2,.4,mat(0xf9e4a4),side*1.45,2.35,-2.8);box(turret,.5,.5,.65,metal,side*1.25,.25,.5)}
+ let antenna=cylinder(turret,.035,3,metal,-1,.9,.7);antenna.position.y=2;for(let k=0;k<3;k++)box(body,.8,.42,.45,metal,-1.2+k*1.1,2.7,1.6);let headlights=[];if(!enemy){for(let side of [-1,1]){let lamp=new THREE.SpotLight(0xffe3af,35,45,Math.PI/6,.5);lamp.position.set(side*1.3,2,-2.8);lamp.target.position.set(side*1.3,0,-18);lamp.visible=false;body.add(lamp,lamp.target);headlights.push(lamp)}}scene.add(g);return{g,body,turret,gun,headlights,type,enemy,hp:65,heading:0,cd:rand(.8,2),dead:false,parts,travel:0};
+}
+function animateVehicle(vehicle,motion,dt){vehicle.travel+=motion*dt*5;for(const p of vehicle.parts){if(p.kind==='wheel')p.obj.rotateY(motion*dt*10);else if(p.kind==='track')p.obj.position.z=-2.8+((p.offset+vehicle.travel*.45)%6+6)%6;else if(p.kind==='leg'){let swing=Math.sin(vehicle.travel+p.phase)*Math.min(1,Math.abs(motion));p.upper.rotation.x=swing*.55;p.knee.rotation.x=-Math.max(0,swing)*.8}}}
+
+function deploy(unit,base,slot){
+  const [dx,dz]=base.slots[slot];
+  unit.g.position.set(base.x+dx,0,base.z+dz);
+  unit.heading=base===enemyBase?Math.PI:0;
+  unit.g.rotation.y=unit.heading;
+}
+let player=makeTank('tank');
+deploy(player,homeBase,0);
+let tapShot=false,keys={},mouse=new THREE.Vector2(0,0),mouseDown=false,ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),aim=new THREE.Vector3(0,0,-20);
+const playerModels=new Map();
+let leavingRock=null;
+function switchType(type){
+  let pos=player.g.position.clone(),heading=player.heading;
+  const fromBoat=types[player.type].boat;
+  if(types[type].boat&&!fromBoat){
+    activeLake=running?nearestLake(pos):(lakes[Number($('lakeSelect').value)]||lakes[0]);
+    const entry=launchAt(activeLake,pos);
+    pos=entry.position;heading=entry.heading;currentSpeed=0;
+  }else if(!types[type].boat&&fromBoat){
+    const landing=landingAt(activeLake,pos);
+    if(!landing){$('lakeHint').textContent='Берег занят. Попробуй ещё раз';return;}
+    pos=landing.position;heading=landing.heading;activeLake=null;currentSpeed=0;
+  }
+  $('lakeHint').textContent='';
+  scene.remove(player.g);
+  const modelKey=preset||type;
+  if(!playerModels.has(modelKey))playerModels.set(modelKey,makeTank(type));
+  player=playerModels.get(modelKey);
+  scene.add(player.g);
+  player.g.position.copy(pos);
+  player.heading=player.g.rotation.y=heading;
+  player.headlights.forEach(light=>light.visible=$('daytime').value==='night');
+  if(types[type].axles)leavingRock=null;
+  else if(types[choice].axles||choice==='spider'){
+    leavingRock=rocks.find(o=>Math.abs(pos.x-o.x)<o.w/2+2.5&&Math.abs(pos.z-o.z)<o.d/2+2.5)||null;
+  }
+  choice=type;
+  if(running&&!!fromBoat!==!!types[type].boat)resetView();
+  $('driveInfo').textContent='';
+  $('vehicle').textContent=(preset&&presets[preset]&&presets[preset].type===type?presets[preset].name:types[type].name);$('weapon').textContent=types[type].weapon}
+function blocked(x,z,self,r=5){return [player,...enemies,...allies].some(v=>v!==self&&!v.dead&&Math.hypot(v.g.position.x-x,v.g.position.z-z)<r&&Math.abs(v.g.position.y-(self?.g.position.y||0))<4)}
+function spawnAllies(){
+  for(let i=1;i<homeBase.slots.length;i++){
+    const a=makeTank('tank');
+    a.ally=true;
+    a.hp=90;
+    a.cd=rand(1,3);
+    deploy(a,homeBase,i);
+    const flag=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),new THREE.MeshBasicMaterial({color:homeBase.color}));
+    flag.position.y=4.4;
+    a.g.add(flag);
+    allies.push(a);
+  }
+}
+
+function spawnEnemy(){
+  // Для подкрепления выбираем свободное место только на красной базе.
+  const slot=enemyBase.slots.findIndex(([dx,dz])=>{
+    const x=enemyBase.x+dx,z=enemyBase.z+dz;
+    if(near(x,z,4)||blocked(x,z,null,8))return false;
+    return ![player,...allies].some(v=>!v.dead&&Math.hypot(x-v.g.position.x,z-v.g.position.z)<18);
+  });
+  if(slot===-1)return false;
+  const e=makeTank('tank',true);
+  deploy(e,enemyBase,slot);
+  e.cd=rand(4,6);
+  enemies.push(e);
+  return true;
+}
+
+function startBattle(){
+  hp=maxHp=setStartHealth(hpInput.value);
+  try { localStorage.setItem(hpKey,String(maxHp)); } catch {}
+  showHealth();
+  $('hud').style.display='block';
+  if(!types[choice].boat)deploy(player,homeBase,0);
+  spawnAllies();
+  for(let i=0;i<enemyBase.slots.length;i++)spawnEnemy();
+  spawnCD=5;
+  resetView();
+  running=true;document.body.classList.add('battle');
+}
+function resetView(){
+  const p=player.g.position;
+  cam.position.set(p.x+17*Math.sin(player.heading),p.y+13,p.z+17*Math.cos(player.heading));
+  cam.lookAt(p.x,p.y+2,p.z);
+  cam.updateMatrixWorld();
+  // Клик по кнопке старта не должен разворачивать башню назад.
+  mouse.set(0,.5);
+  $('cross').style.left='50%';
+  $('cross').style.top='25%';
+}
+function fire(owner,target,rocket=false){let pos=new THREE.Vector3();owner.gun.getWorldPosition(pos);if(owner!==player&&!rocket){let range=target.distanceTo(pos);target=target.clone();target.y+=2*range*range/(65*65)}let dir=target.clone().sub(pos).normalize();pos.addScaledVector(dir,3);let mesh;if(rocket){mesh=new THREE.Group();cylinder(mesh,.18,2,mat(0xb8c3b9),0,0,0);let tip=new THREE.Mesh(new THREE.ConeGeometry(.18,.5,12),mat(0x454d47));tip.position.y=1.25;mesh.add(tip);for(let a=0;a<4;a++){let fin=box(mesh,.42,.45,.06,mat(0x59645b),.22,-.7,0);fin.rotation.y=a*Math.PI/2}let glow=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,8),new THREE.MeshBasicMaterial({color:0xff9b32}));glow.position.y=-1.3;glow.rotation.z=Math.PI;mesh.add(glow)}else{mesh=new THREE.Group();cylinder(mesh,.17,.85,mat(0x9b8060),0,0,0);let tip=new THREE.Mesh(new THREE.ConeGeometry(.17,.43,12),mat(0x777a72));tip.position.y=.64;mesh.add(tip);let base=cylinder(mesh,.19,.1,mat(0x554b40),0,-.44,0)}mesh.position.copy(pos);scene.add(mesh);burst(pos);smoke(pos,0x8c8779);if(owner===player)recoil=1;shots.push({mesh,dir,owner,rocket,velocity:dir.clone().multiplyScalar(rocket?38:65),life:5,damage:owner.enemy?5:owner.ally?20:types[owner.type].damage})}
+function burst(pos){for(let i=0;i<8;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(rand(.1,.35),5,5),new THREE.MeshBasicMaterial({color:0xffa43d}));m.position.copy(pos);scene.add(m);particles.push({m,v:new THREE.Vector3(rand(-5,5),rand(1,7),rand(-5,5)),life:rand(.2,.6)})}}
+function update(dt){gameTime+=dt;tickLake(dt);if(rain){rain.position.set(player.g.position.x,0,player.g.position.z);let a=rain.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*25;a.setY(i,y<0?40:y)}a.needsUpdate=true}recoil=Math.max(0,recoil-dt*3);player.gun.position.z=recoil*.7;shootCD-=dt;spawnCD-=dt;gunElevation=THREE.MathUtils.clamp(gunElevation+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*dt*.5,-.22,.65);player.gun.rotation.x=gunElevation;const t=types[choice],f=(keys.KeyW?1:0)-(keys.KeyS?1:0),turn=(keys.KeyA?1:0)-(keys.KeyD?1:0);
+const p=player.g.position;
+if(t.boat){
+  sail(t,f,turn,dt);
+}else if(t.axles){
+  driveRover(t,f,turn,dt);
+}else{
+currentSpeed=THREE.MathUtils.damp(currentSpeed,f, f?1.8:3.2,dt);animateVehicle(player,currentSpeed,dt);player.body.rotation.z=Math.sin(gameTime*9)*Math.abs(currentSpeed)*.012;player.body.position.y=Math.sin(gameTime*12)*Math.abs(currentSpeed)*.035;if(Math.abs(currentSpeed)>.2&&Math.floor(gameTime*5)!==Math.floor((gameTime-dt)*5))addTrail(player.g.position,player.heading);player.heading+=turn*dt*1.8*(f<0?-1:1);player.g.rotation.y=player.heading;let nx=THREE.MathUtils.clamp(p.x-Math.sin(player.heading)*currentSpeed*t.speed*(keys.ShiftLeft||keys.ShiftRight?1.6:1)*dt,-490,490),nz=THREE.MathUtils.clamp(p.z-Math.cos(player.heading)*currentSpeed*t.speed*(keys.ShiftLeft||keys.ShiftRight?1.6:1)*dt,-490,490),ob=near(nx,nz,2.5),spider=choice==='spider';if((!ob||(spider&&p.y>ob.h+.3)||(leavingRock&&ob===leavingRock&&!obstacles.some(o=>o!==ob&&Math.abs(nx-o.x)<o.w/2+2.5&&Math.abs(nz-o.z)<o.d/2+2.5)))&&!shoreBlocked(nx,nz)&&!blocked(nx,nz,player)){
+  p.x=nx;p.z=nz;
+  if(ob!==leavingRock)leavingRock=null;
+}
+if(leavingRock&&!(spider&&keys.KeyE))p.y=Math.max(rockHeight(p.x,p.z),p.y-12*dt);
+else if(spider&&keys.KeyE){let close=near(p.x,p.z,6);if(close)p.y=Math.min(close.h+1,p.y+7*dt)}else if(!near(p.x,p.z,2.5))p.y=Math.max(0,p.y-7*dt);
+} 
+if(!t.boat){
+  const close=lakeAt(p.x,p.z,9);
+  $('lakeHint').textContent=close?close.name+' · 8 / 9 — сесть в катер':'';
+}
+plane.constant=t.boat?-waterline:0;
+ray.setFromCamera(mouse,cam);ray.ray.intersectPlane(plane,aim);player.turret.rotation.y=Math.atan2(-(aim.x-p.x),-(aim.z-p.z))-player.heading;if((tapShot||mouseDown||keys.Space)&&shootCD<=0){tapShot=false;let target=aim.clone();let range=Math.hypot(target.x-p.x,target.z-p.z);target.y=(t.boat?1.55:t.axles?p.y+player.turret.position.y:2.8)+Math.tan(gunElevation)*range;fire(player,target,choice==='rocket'||!!t.guided);shootCD=t.reload}if(spawnCD<=0){
+  spawnCD=enemies.length<enemyBase.slots.length&&!spawnEnemy()?1:5;
+}
+for(const e of enemies){animateVehicle(e,1,dt);let ep=e.g.position,d=p.clone().sub(ep),dist=d.length();e.heading=Math.atan2(-d.x,-d.z);e.g.rotation.y=e.heading;if(dist>22){let step=Math.min(dt*5,dist-22),x=ep.x+d.x/dist*step,z=ep.z+d.z/dist*step;if(!aiDrive(e,x,z)){let side=e.g.id%2?1:-1;let ax=ep.x-side*d.z/dist*dt*4,az=ep.z+side*d.x/dist*dt*4;aiDrive(e,ax,az);}}e.cd-=dt;if(dist<95&&e.cd<=0){fire(e,p.clone().add(new THREE.Vector3(0,1.6,0)));e.cd=rand(4.5,7)}}
+for(const a of allies){if(a.dead)continue;if(enemies.length===0){let d=p.clone().sub(a.g.position),dist=d.length();if(dist>15){let x=a.g.position.x+d.x/dist*dt*4,z=a.g.position.z+d.z/dist*dt*4;a.g.rotation.y=Math.atan2(-d.x,-d.z);aiDrive(a,x,z);animateVehicle(a,1,dt)}continue;}let target=enemies.reduce((best,e)=>e.g.position.distanceToSquared(a.g.position)<best.g.position.distanceToSquared(a.g.position)?e:best);let d=target.g.position.clone().sub(a.g.position),dist=d.length();a.heading=Math.atan2(-d.x,-d.z);a.g.rotation.y=a.heading;let moving=dist>28;if(moving){let step=Math.min(dt*4,dist-28),x=a.g.position.x+d.x/dist*step,z=a.g.position.z+d.z/dist*step;aiDrive(a,x,z);}animateVehicle(a,moving?1:0,dt);a.cd-=dt;if(dist<95&&a.cd<=0){fire(a,target.g.position.clone().add(new THREE.Vector3(0,1.6,0)));a.cd=rand(2.5,4)}}
+for(let i=shots.length-1;i>=0;i--){let s=shots[i],pos=s.mesh.position;if(s.rocket&&!s.owner.enemy){let destination=aim.clone();destination.y=(types[s.owner.type].boat?1.55:t.axles?p.y+player.turret.position.y:2.8)+Math.tan(gunElevation)*Math.hypot(destination.x-p.x,destination.z-p.z);let d=destination.sub(pos).normalize();s.dir.lerp(d,Math.min(1,dt*2.8)).normalize()}if(s.rocket){s.velocity.copy(s.dir).multiplyScalar(38)}else{s.velocity.y-=4*dt;s.dir.copy(s.velocity).normalize()}s.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),s.dir);pos.addScaledVector(s.velocity,dt);s.life-=dt;let hit=false;if(s.owner.enemy){if(pos.distanceTo(p.clone().add(new THREE.Vector3(0,1.5,0)))<2.6){hp-=s.damage;showHealth();hit=true}else for(const a of allies){if(!a.dead&&pos.distanceTo(a.g.position.clone().add(new THREE.Vector3(0,1.5,0)))<2.8){a.hp-=s.damage;hit=true;if(a.hp<=0){a.dead=true;scene.remove(a.g);burst(a.g.position.clone())}break}}}else for(const e of enemies){if(!e.dead&&pos.distanceTo(e.g.position.clone().add(new THREE.Vector3(0,1.5,0)))<2.8){e.hp-=s.damage;hit=true;smoke(pos,0x4c4941);e.body.traverse(o=>{if(o.isMesh&&o.material&&o.material.color)o.material.color.multiplyScalar(.94)});if(e.hp<=0){e.dead=true;scene.remove(e.g);score++;burst(e.g.position.clone().add(new THREE.Vector3(0,2,0)))}break}}let o=near(pos.x,pos.z);const lake=pos.y<.2?lakeAt(pos.x,pos.z):null;
+const inWater=lake&&radial(lake,pos.x,pos.z)<1;
+const floorY=inWater?waterline:lake?bed(radial(lake,pos.x,pos.z)):0;
+if((o&&pos.y<o.h)||pos.y<floorY||s.life<0)hit=true;
+if(hit){if(inWater&&pos.y<=waterline)splash(pos);else burst(pos);scene.remove(s.mesh);shots.splice(i,1)}}enemies=enemies.filter(e=>!e.dead);allies=allies.filter(a=>!a.dead);for(let i=particles.length-1;i>=0;i--){let q=particles[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=(q.smoke?-1:9)*dt;if(q.smoke){q.m.scale.multiplyScalar(1+dt);q.m.material.opacity=Math.min(.5,q.life*.4)}if(q.life<0){scene.remove(q.m);q.m.geometry.dispose();q.m.material.dispose();particles.splice(i,1)}}let desired=p.clone().add(new THREE.Vector3(Math.sin(player.heading)*17,13,Math.cos(player.heading)*17));cam.position.lerp(desired,Math.min(1,dt*4));cam.lookAt(p.x,p.y+2,p.z);$('angle').textContent='Угол пушки: '+Math.round(gunElevation*180/Math.PI)+'°';$('score').textContent=score;$('reload').textContent=shootCD>0?'Перезарядка: '+shootCD.toFixed(1)+' с':'Орудие готово';$('reload').style.color=shootCD>0?'#ffd27a':'#a9ffab';$('alliesCount').textContent='Союзников: '+allies.length;if(hp<=0){running=false;document.body.classList.remove('battle');$('result').textContent='Уничтожено противников: '+score;$('end').style.display='flex'}}
+let clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,clock.getDelta());if(running)update(dt);renderer.render(scene,cam)}loop();window.addEventListener('keydown',e=>{if(!running)return;keys[e.code]=true;if(e.code==='Space'&&!e.repeat&&shootCD<=0)tapShot=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){
+  boatKey(vehicleKeys[Number(e.code.slice(-1))-1]);
+}});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};mouseDown=false});window.addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;$('cross').style.left=e.clientX+'px';$('cross').style.top=e.clientY+'px'});window.addEventListener('mousedown',e=>{if(e.button===0&&running)mouseDown=true});window.addEventListener('mouseup',()=>mouseDown=false);window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const buttons=document.querySelectorAll('[data-type]');
+function selectClass(key){
+  choice=key;
+  buttons.forEach(b=>{
+    const active=b.dataset.type===key;
+    b.classList.toggle('selected',active);
+    b.setAttribute('aria-pressed',String(active));
+  });
+}
+buttons.forEach(b=>b.onclick=()=>{
+  const key=b.dataset.type;
+  $('model').value=types[key].axles||types[key].boat?key:'';
+  selectClass(key);
+});
+$('lakeSelect').onchange=()=>{
+  if(!types[choice].boat){$('model').value='patrol';selectClass('patrol');}
+};
+$('model').onchange=()=>selectClass(presets[$('model').value]?.type||'tank');
+selectClass(presets[$('model').value]?.type||choice);
+$('start').disabled=false;$('start').textContent='В бой!';$('start').onclick=()=>{preset=$('model').value;if(preset)choice=presets[preset].type;$('menu').style.display='none';switchType(choice);configureEnvironment();startBattle()};$('restart').onclick=()=>location.reload();}
+</script>
+<div class="pad"></div><script src="../controls.js"></script><script src="touch.js"></script></body></html>

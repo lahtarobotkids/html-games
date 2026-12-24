@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5eedf">
+  <meta name="description" content="СтройДом — уютная браузерная игра о строительстве домов для лесных соседей.">
+  <title>СтройДом — уютная стройка</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Спрайт иконок и аватаров: всё нарисовано векторно, игра работает без интернета. -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-window" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8ED8FA"/><stop offset="1" stop-color="#4EA8DD"/>
+      </linearGradient>
+      <linearGradient id="g-leaf" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#82C985"/><stop offset="1" stop-color="#4D9A67"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Материалы -->
+    <symbol id="ic-wall" viewBox="0 0 48 48">
+      <rect x="7" y="11" width="34" height="28" rx="8" fill="#FFF0D4" stroke="#A47F55" stroke-width="2.4"/>
+      <path d="M9 21.5h30M9 31h30M20 11.5v10M30 21.5v9.5M16 31v7.5" stroke="#D8B68C" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M11 15c5-2.3 11-2.7 17-2" stroke="#fff" stroke-opacity=".85" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="ic-brick" viewBox="0 0 48 48">
+      <rect x="6" y="11" width="36" height="28" rx="7" fill="#E27B5B" stroke="#974936" stroke-width="2.4"/>
+      <path d="M7 20.5h34M7 29.5h34M18 11.5v9M31 11.5v9M13 20.5v9M24 20.5v9M35 20.5v9M18 29.5v9.5M31 29.5v9.5" fill="none" stroke="#A6503C" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M9 15.3c5-2 12-2 19-1.8" stroke="#FFD5C4" stroke-opacity=".62" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-window" viewBox="0 0 48 48">
+      <rect x="4" y="13" width="9" height="25" rx="3.5" fill="#E96A48" stroke="#9C3C29" stroke-width="2.2"/>
+      <rect x="35" y="13" width="9" height="25" rx="3.5" fill="#E96A48" stroke="#9C3C29" stroke-width="2.2"/>
+      <path d="M7 20h4M7 26h4M7 32h4M37 20h4M37 26h4M37 32h4" stroke="#FFD0B6" stroke-width="1.7" stroke-linecap="round"/>
+      <rect x="10" y="8" width="28" height="32" rx="6" fill="#FFF7E7" stroke="#A47F55" stroke-width="2.4"/>
+      <rect x="14" y="12" width="20" height="24" rx="3.5" fill="url(#g-window)" stroke="#8D765D" stroke-width="1.6"/>
+      <path d="M24 12v24M14 24h20" stroke="#FFF7E7" stroke-width="2.8"/>
+      <path d="M16.8 15.4l7.5 6.2" stroke="#fff" stroke-opacity=".68" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M16 41h16" stroke="#D58B67" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-door" viewBox="0 0 48 48">
+      <path d="M18 8v7M24 8v7M30 8v7" stroke="#FFE5D1" stroke-width="2.2" fill="none"/>
+      <rect x="11" y="6.5" width="26" height="9" rx="4.5" fill="#E96A48" stroke="#9C3C29" stroke-width="2.2"/>
+      <path d="M13 41V22c0-6.3 4.9-11 11-11s11 4.7 11 11v19z" fill="#BF7548" stroke="#7B4327" stroke-width="2.4"/>
+      <path d="M20 15v25M28 15v25" stroke="#965633" stroke-width="1.8"/>
+      <path d="M20 22c0-3 1.7-5 4-5s4 2 4 5v5h-8z" fill="url(#g-window)" stroke="#FFE7CC" stroke-width="1.6"/>
+      <circle cx="32.4" cy="28.5" r="2.2" fill="#FFD369" stroke="#8E6521" stroke-width="1.2"/>
+      <path d="M9 41.5h30" stroke="#A7895F" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-roof" viewBox="0 0 48 48">
+      <path d="M24 6 44 24H4z" fill="#E96A48" stroke="#9C3C29" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M9 23.5c3.2 4 6.4 4 9.6 0 3.2 4 6.4 4 9.6 0 3.2 4 6.4 4 9.6 0" fill="none" stroke="#FFD0B6" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="8" y="29" width="32" height="11" rx="4.5" fill="#F9835F" stroke="#9C3C29" stroke-width="2.4"/>
+      <path d="M13 34.5h5M22 34.5h5M31 34.5h5" stroke="#FFD0B6" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-chimney" viewBox="0 0 48 48">
+      <path d="M36 6c4-.5 5-3 2-4M8 12c3-.5 4-2.5 2.5-4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-linecap="round"/>
+      <path d="M5 31 22 15l17 16z" fill="#E96A48" stroke="#9C3C29" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="28" y="9" width="10" height="19" rx="2.5" fill="#C77A5D" stroke="#7F4939" stroke-width="2.2"/>
+      <path d="M25 9h15" stroke="#7F4939" stroke-width="4" stroke-linecap="round"/>
+      <path d="M28 15h10M28 20h10M33 12v6" stroke="#8A513E" stroke-width="1.6"/>
+      <rect x="7" y="32" width="28" height="8" rx="3.5" fill="#F9835F" stroke="#9C3C29" stroke-width="2.2"/>
+    </symbol>
+    <symbol id="ic-flower" viewBox="0 0 48 48">
+      <path d="M24 41c0-8 1-15 1-23" fill="none" stroke="#498F5D" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M25 33c-8-1-11-5-12-9 7 0 11 3 12 9zM25 30c6-1 9-4 10-8-5 0-9 3-10 8z" fill="url(#g-leaf)" stroke="#397B53" stroke-width="2" stroke-linejoin="round"/>
+      <g stroke="#B44F68" stroke-width="2">
+        <circle cx="25" cy="8.5" r="5" fill="#FF98A8"/><circle cx="33" cy="12.5" r="5" fill="#FF98A8"/><circle cx="33" cy="20" r="5" fill="#FF98A8"/>
+        <circle cx="25" cy="22" r="5" fill="#FF98A8"/><circle cx="17" cy="20" r="5" fill="#FF98A8"/><circle cx="17" cy="12.5" r="5" fill="#FF98A8"/>
+      </g>
+      <circle cx="25" cy="15.4" r="4" fill="#FFD25D" stroke="#B17B22" stroke-width="2"/>
+      <path d="M17 41h14" stroke="#78B66F" stroke-width="2.3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-tree" viewBox="0 0 48 48">
+      <path d="M21 41c1-5 0-12 0-17h6v17c0 1-6 1-6 0z" fill="#A86C41" stroke="#78482D" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="24" cy="17" r="11" fill="#64AD6E" stroke="#3F8052" stroke-width="2.3"/>
+      <circle cx="14" cy="25" r="8.5" fill="#5BA268" stroke="#3F8052" stroke-width="2.3"/>
+      <circle cx="34" cy="24" r="9" fill="#69B372" stroke="#3F8052" stroke-width="2.3"/>
+      <circle cx="24" cy="26" r="9.5" fill="#64AD6E" stroke="#3F8052" stroke-width="2.3"/>
+      <path d="M17 16c2-3 5-4 8-3M12 23c1-2 3-3 4-3M33 20c2 0 4 2 4 4" fill="none" stroke="#B8E3AA" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-bush" viewBox="0 0 48 48">
+      <circle cx="16" cy="29" r="10" fill="#5CA66C" stroke="#3D7E52" stroke-width="2.3"/>
+      <circle cx="32" cy="28" r="11" fill="#69B477" stroke="#3D7E52" stroke-width="2.3"/>
+      <circle cx="24" cy="24" r="10.5" fill="#64AF70" stroke="#3D7E52" stroke-width="2.3"/>
+      <path d="M9 39h31" stroke="#78B66F" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="17" cy="27" r="2.3" fill="#F27964"/><circle cx="30" cy="22" r="2.3" fill="#F27964"/><circle cx="34" cy="32" r="2.1" fill="#FFB848"/>
+      <path d="M19 17c2-2 5-3 8-2" fill="none" stroke="#B8E3AA" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-lantern" viewBox="0 0 48 48">
+      <circle cx="24" cy="17" r="15" fill="#FFE7A0" opacity=".3"/>
+      <rect x="22" y="27" width="4" height="14" rx="2" fill="#31514A"/>
+      <rect x="15" y="39" width="18" height="4" rx="2" fill="#31514A"/>
+      <rect x="17" y="13" width="14" height="15" rx="3.5" fill="#FFD46B" stroke="#31514A" stroke-width="2.4"/>
+      <circle cx="24" cy="20.5" r="4" fill="#FFF5BC"/>
+      <path d="M22 14v13M26 14v13" stroke="#31514A" stroke-width="1.5" stroke-opacity=".55"/>
+      <path d="M14 13 24 5l10 8z" fill="#31514A" stroke="#31514A" stroke-width="2.4" stroke-linejoin="round"/>
+      <circle cx="24" cy="5" r="2.4" fill="none" stroke="#31514A" stroke-width="2"/>
+    </symbol>
+    <symbol id="ic-bench" viewBox="0 0 48 48">
+      <rect x="9" y="13" width="30" height="5" rx="2.5" fill="#E1A461" stroke="#81502F" stroke-width="2.2"/>
+      <rect x="9" y="21" width="30" height="5" rx="2.5" fill="#D79757" stroke="#81502F" stroke-width="2.2"/>
+      <rect x="12" y="27" width="5" height="14" rx="2" fill="#855334" stroke="#68402A" stroke-width="1.8"/>
+      <rect x="31" y="27" width="5" height="14" rx="2" fill="#855334" stroke="#68402A" stroke-width="1.8"/>
+      <rect x="6" y="25" width="36" height="7" rx="3.5" fill="#B97844" stroke="#75482C" stroke-width="2.2"/>
+      <path d="M12 28h24" stroke="#E3AB6D" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-eraser" viewBox="0 0 48 48">
+      <g transform="rotate(-20 24 25)">
+        <rect x="9" y="16" width="30" height="17" rx="5" fill="#FF9DA8" stroke="#9A4E61" stroke-width="2.3"/>
+        <path d="M16 16.5h-2a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h5V16.5z" fill="#FFF4E8" stroke="#9A4E61" stroke-width="2.3"/>
+        <path d="M16 22h20" stroke="#FFD2D8" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
+      <path d="M37 36l2 2M41 32l1 1M8 37l2-1" stroke="#D96D83" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M39 10l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#F7BE52"/>
+    </symbol>
+
+    <!-- Интерфейс -->
+    <symbol id="ic-coin" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="19" fill="#FFD15C" stroke="#C58A24" stroke-width="2.6"/>
+      <circle cx="24" cy="24" r="13.5" fill="none" stroke="#F2AE3C" stroke-width="2.2"/>
+      <path d="M24 14.5l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" fill="#FFF1B4" stroke="#C58A24" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M11 18c2.5-5 7.4-8 13-8.5" fill="none" stroke="#FFF6D5" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-village" viewBox="0 0 48 48">
+      <path d="M6 24 18 14l12 10v14H6z" fill="#FFF0D4" stroke="#345048" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="m3 25 15-13 15 13" fill="none" stroke="#E46849" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="14" y="29" width="7" height="9" rx="1.5" fill="#B97749" stroke="#6F452C" stroke-width="1.6"/>
+      <path d="M23 29 34 17l12 12v14H23z" fill="#CDEFD9" stroke="#345048" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="m21 29 13-14 13 14" fill="none" stroke="#478D69" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="31" y="32" width="7" height="7" rx="1.5" fill="#8ED8FA" stroke="#345048" stroke-width="1.6"/>
+      <path d="M3 41h42" stroke="#5FA461" stroke-width="3.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-undo" viewBox="0 0 48 48">
+      <path d="M19 15 9 24l10 9M10 24h21c7 0 11 4 11 9.5S38 42 31 42h-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-redo" viewBox="0 0 48 48">
+      <path d="m29 15 10 9-10 9M38 24H17c-7 0-11 4-11 9.5S10 42 17 42h7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-sound-on" viewBox="0 0 48 48">
+      <path d="M7 19h8l10-8v26l-10-8H7z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M31 18c3 3.5 3 8.5 0 12M36.5 13c6 6 6 16 0 22" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-sound-off" viewBox="0 0 48 48">
+      <path d="M7 19h8l10-8v26l-10-8H7z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="m32 19 10 10M42 19 32 29" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-arrow" viewBox="0 0 48 48">
+      <path d="M9 24h28M27 13l11 11-11 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-check" viewBox="0 0 48 48">
+      <path d="m10 25 9 9 19-20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-spark" viewBox="0 0 48 48">
+      <path d="M24 4c2.2 12 8 17.8 20 20-12 2.2-17.8 8-20 20-2.2-12-8-17.8-20-20 12-2.2 17.8-8 20-20z" fill="currentColor"/>
+    </symbol>
+    <symbol id="ic-bulb" viewBox="0 0 48 48">
+      <path d="M24 6c-10 0-17 7-17 16 0 6 3 10 7 13 1.5 1 2.5 3 2.5 5h15c0-2 1-4 2.5-5 4-3 7-7 7-13 0-9-7-16-17-16z" fill="#FFD568" stroke="#9A6A25" stroke-width="2.4"/>
+      <path d="M19 40h10M20 45h8M24 12v-4M12 18l-3-2M36 18l3-2M24 19c-4 3-5 8-1 12M24 19c4 3 5 8 1 12" fill="none" stroke="#B4822F" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-close" viewBox="0 0 48 48">
+      <path d="m13 13 22 22M35 13 13 35" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-palette" viewBox="0 0 48 48">
+      <path d="M24 5C12 5 4 14 4 25c0 11 9 19 20 19h3c4 0 5-5 2-8-2-2-1-5 2-5h6c5 0 7-4 7-9C44 12 35 5 24 5z" fill="#FFF0D4" stroke="#386056" stroke-width="2.4"/>
+      <circle cx="14" cy="23" r="3.2" fill="#F16F50"/><circle cx="19" cy="14" r="3.2" fill="#F4BD4F"/><circle cx="30" cy="13" r="3.2" fill="#5DAC8D"/><circle cx="37" cy="21" r="3.2" fill="#70A9DA"/>
+    </symbol>
+
+    <!-- Аватары заказчиков -->
+    <symbol id="av-hedgehog" viewBox="0 0 96 96">
+      <path d="M14 55c-7-15 1-29 12-34 1-5 5-8 10-9l3 9 8-9 4 10c11 1 22 7 26 18 4 12 0 24-9 32l-10 3H23z" fill="#9A653F" stroke="#5F3D28" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M25 42l5-7 4 7M43 27l4-8 5 8M61 32l7-6 2 9" fill="none" stroke="#C79768" stroke-width="2.3" stroke-linecap="round"/>
+      <ellipse cx="47" cy="59" rx="27" ry="24" fill="#F6C38C" stroke="#6F4B32" stroke-width="2.4"/>
+      <circle cx="29" cy="52" r="6" fill="#F6C38C" stroke="#6F4B32" stroke-width="2.2"/>
+      <circle cx="65" cy="52" r="6" fill="#F6C38C" stroke="#6F4B32" stroke-width="2.2"/>
+      <circle cx="37" cy="57" r="3.2" fill="#2F3A37"/><circle cx="58" cy="57" r="3.2" fill="#2F3A37"/>
+      <circle cx="38" cy="56" r="1.1" fill="#fff"/><circle cx="59" cy="56" r="1.1" fill="#fff"/>
+      <ellipse cx="48" cy="66" rx="6" ry="5" fill="#4A3A31"/>
+      <path d="M48 71c-1.5 4-6 5-9 2M48 71c1.5 4 6 5 9 2" fill="none" stroke="#6F4B32" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="28" cy="66" rx="5.5" ry="3.3" fill="#F39C8E" opacity=".62"/><ellipse cx="67" cy="66" rx="5.5" ry="3.3" fill="#F39C8E" opacity=".62"/>
+    </symbol>
+    <symbol id="av-fox" viewBox="0 0 96 96">
+      <path d="M18 43 22 12c0-4 4-5 7-2l17 19z" fill="#EA8755" stroke="#854A31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m24 34 2-16 10 13z" fill="#FFD9C5"/>
+      <path d="M78 43 74 12c0-4-4-5-7-2L50 29z" fill="#EA8755" stroke="#854A31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m72 34-2-16-10 13z" fill="#FFD9C5"/>
+      <path d="M16 52c0-20 14-33 32-33s32 13 32 33c0 12-7 21-16 25-5 5-11 8-16 8s-11-3-16-8c-9-4-16-13-16-25z" fill="#EE8B58" stroke="#854A31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M48 55c-7 0-18 6-20 17 5 6 12 10 20 10s15-4 20-10c-2-11-13-17-20-17z" fill="#FFF3E3"/>
+      <circle cx="35" cy="49" r="3.3" fill="#2F3A37"/><circle cx="61" cy="49" r="3.3" fill="#2F3A37"/>
+      <circle cx="36" cy="48" r="1.1" fill="#fff"/><circle cx="62" cy="48" r="1.1" fill="#fff"/>
+      <ellipse cx="48" cy="63" rx="4.8" ry="3.5" fill="#3B302D"/>
+      <path d="M48 67c-1 3.5-5 4.5-8 2M48 67c1 3.5 5 4.5 8 2" fill="none" stroke="#6D4B3D" stroke-width="2.3" stroke-linecap="round"/>
+      <ellipse cx="26" cy="63" rx="5.5" ry="3.2" fill="#FFB3A0" opacity=".7"/><ellipse cx="70" cy="63" rx="5.5" ry="3.2" fill="#FFB3A0" opacity=".7"/>
+    </symbol>
+    <symbol id="av-hare" viewBox="0 0 96 96">
+      <g transform="rotate(-9 36 27)"><ellipse cx="36" cy="26" rx="9.5" ry="23" fill="#EDF1F4" stroke="#56636D" stroke-width="2.5"/><ellipse cx="36" cy="27" rx="4.2" ry="15" fill="#F7B5BE"/></g>
+      <g transform="rotate(9 61 27)"><ellipse cx="61" cy="26" rx="9.5" ry="23" fill="#EDF1F4" stroke="#56636D" stroke-width="2.5"/><ellipse cx="61" cy="27" rx="4.2" ry="15" fill="#F7B5BE"/></g>
+      <ellipse cx="48" cy="62" rx="29" ry="26" fill="#EEF2F5" stroke="#56636D" stroke-width="2.5"/>
+      <circle cx="35" cy="57" r="3.4" fill="#2F3A37"/><circle cx="61" cy="57" r="3.4" fill="#2F3A37"/>
+      <circle cx="36" cy="56" r="1.2" fill="#fff"/><circle cx="62" cy="56" r="1.2" fill="#fff"/>
+      <path d="M43.5 65q4.5-4.5 9 0l-4.5 4z" fill="#E8999F" stroke="#8B5B61" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M48 69v3M48 72c-2 3-6 3-8 1M48 72c2 3 6 3 8 1" fill="none" stroke="#6B6061" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="44" y="74" width="3.6" height="5" rx="1.3" fill="#fff" stroke="#8D9197" stroke-width="1.2"/><rect x="48.4" y="74" width="3.6" height="5" rx="1.3" fill="#fff" stroke="#8D9197" stroke-width="1.2"/>
+      <ellipse cx="27" cy="66" rx="5.5" ry="3.2" fill="#FFB8BD" opacity=".7"/><ellipse cx="69" cy="66" rx="5.5" ry="3.2" fill="#FFB8BD" opacity=".7"/>
+    </symbol>
+    <symbol id="av-squirrel" viewBox="0 0 96 96">
+      <path d="M65 77c21-3 26-28 12-42-11-11-24-1-18 10 5 8 13 3 10 13-4 13-13 15-17 19z" fill="#C77843" stroke="#75452C" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M45 37 32 23c-2-2-5-1-5 2l2 15zM51 37l13-14c2-2 5-1 5 2l-2 15z" fill="#D99152" stroke="#75452C" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M23 53c0-14 11-24 25-24s25 10 25 24c0 16-10 29-25 29S23 69 23 53z" fill="#DD9657" stroke="#75452C" stroke-width="2.5"/>
+      <ellipse cx="48" cy="65" rx="18" ry="15" fill="#FFE9CD"/>
+      <circle cx="36" cy="51" r="3.4" fill="#2F3A37"/><circle cx="60" cy="51" r="3.4" fill="#2F3A37"/>
+      <circle cx="37" cy="50" r="1.2" fill="#fff"/><circle cx="61" cy="50" r="1.2" fill="#fff"/>
+      <ellipse cx="48" cy="61" rx="4.7" ry="3.5" fill="#3D2E29"/>
+      <path d="M48 65c-1 3-4 4.5-7 3M48 65c1 3 4 4.5 7 3" fill="none" stroke="#6D4B3D" stroke-width="2.3" stroke-linecap="round"/>
+      <rect x="44.5" y="69" width="3.2" height="5.5" rx="1.2" fill="#fff" stroke="#9B8473" stroke-width="1.2"/><rect x="48.6" y="69" width="3.2" height="5.5" rx="1.2" fill="#fff" stroke="#9B8473" stroke-width="1.2"/>
+      <ellipse cx="29" cy="63" rx="5" ry="3" fill="#F39C8E" opacity=".6"/><ellipse cx="67" cy="63" rx="5" ry="3" fill="#F39C8E" opacity=".6"/>
+    </symbol>
+    <symbol id="av-bear" viewBox="0 0 96 96">
+      <circle cx="24" cy="29" r="13" fill="#AA744E" stroke="#6D482F" stroke-width="2.5"/>
+      <circle cx="24" cy="29" r="7" fill="#D9AA82"/>
+      <circle cx="72" cy="29" r="13" fill="#AA744E" stroke="#6D482F" stroke-width="2.5"/>
+      <circle cx="72" cy="29" r="7" fill="#D9AA82"/>
+      <ellipse cx="48" cy="55" rx="31" ry="30" fill="#B7825B" stroke="#6D482F" stroke-width="2.5"/>
+      <ellipse cx="48" cy="66" rx="19" ry="15" fill="#EAC9A8"/>
+      <circle cx="35" cy="50" r="3.4" fill="#2F3A37"/><circle cx="61" cy="50" r="3.4" fill="#2F3A37"/>
+      <circle cx="36" cy="49" r="1.2" fill="#fff"/><circle cx="62" cy="49" r="1.2" fill="#fff"/>
+      <ellipse cx="48" cy="61" rx="5.8" ry="4.3" fill="#42332B"/>
+      <path d="M48 65c-1 4-6 5-9 2M48 65c1 4 6 5 9 2" fill="none" stroke="#6D4B3D" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="27" cy="65" rx="5.5" ry="3.2" fill="#E88D80" opacity=".55"/><ellipse cx="69" cy="65" rx="5.5" ry="3.2" fill="#E88D80" opacity=".55"/>
+    </symbol>
+    <symbol id="av-owl" viewBox="0 0 96 96">
+      <path d="M21 25 17 9c0-2 3-3 5-1l15 13zM75 25l4-16c0-2-3-3-5-1L59 21z" fill="#9B8573" stroke="#5E5045" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="48" cy="55" rx="32" ry="34" fill="#C9B6A0" stroke="#5E5045" stroke-width="2.5"/>
+      <ellipse cx="48" cy="72" rx="20" ry="16" fill="#E7D9C8" stroke="#806D5D" stroke-width="2"/>
+      <path d="M37 68q5 5 10 0 5 5 10 0M40 77q7 6 14 0" fill="none" stroke="#B7A38E" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="34" cy="45" r="15" fill="#FFF9ED" stroke="#5E5045" stroke-width="2.3"/>
+      <circle cx="63" cy="45" r="15" fill="#FFF9ED" stroke="#5E5045" stroke-width="2.3"/>
+      <circle cx="35" cy="46" r="8.5" fill="#F4BD55"/><circle cx="62" cy="46" r="8.5" fill="#F4BD55"/>
+      <circle cx="36" cy="46" r="4.2" fill="#2F3A37"/><circle cx="61" cy="46" r="4.2" fill="#2F3A37"/>
+      <circle cx="37" cy="45" r="1.4" fill="#fff"/><circle cx="62" cy="45" r="1.4" fill="#fff"/>
+      <path d="M48 48 41 56q7 7 14 0z" fill="#EF9E3E" stroke="#80582B" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="СтройДом — уютная стройка">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <rect x="4" y="4" width="56" height="56" rx="19" fill="#F2764A"/>
+            <path d="M32 14 52 31H12z" fill="#FFD569" stroke="#2B443E" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="18" y="31" width="28" height="21" rx="5" fill="#FFF4E2" stroke="#2B443E" stroke-width="3"/>
+            <rect x="28" y="38" width="9" height="14" rx="3" fill="#B97749" stroke="#2B443E" stroke-width="2.4"/>
+            <rect x="20" y="37" width="6" height="6" rx="1.5" fill="#8ED8FA" stroke="#2B443E" stroke-width="2"/>
+            <circle cx="42.5" cy="42" r="2" fill="#FFD569"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">Строй<span>Дом</span></div>
+          <div class="brand-tagline">уютная стройка</div>
+        </div>
+      </div>
+
+      <div class="topbar-center" aria-label="Прогресс">
+        <div class="stat-chip village-chip" title="Построенные дома">
+          <svg class="chip-illustration" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-village"/></svg>
+          <div class="stat-copy">
+            <span class="stat-label">Посёлок</span>
+            <strong id="villageCount">0 / 6</strong>
+          </div>
+          <div id="villageDots" class="village-dots" aria-hidden="true"></div>
+        </div>
+        <div class="stat-chip coin-chip" id="coinChip" title="Твои монеты">
+          <svg class="chip-illustration coin-illustration" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-coin"/></svg>
+          <div class="stat-copy">
+            <span class="stat-label" id="coinLabel">Кошелёк</span>
+            <strong id="coinCount">250</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="helpBtn" type="button" class="icon-btn" aria-label="Как играть" title="Как играть">
+          <span class="help-glyph" aria-hidden="true">?</span>
+        </button>
+        <button id="soundBtn" type="button" class="icon-btn" aria-label="Выключить звук" title="Звук включён" aria-pressed="true">
+          <svg id="soundIcon" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-sound-on"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="phone-nav" aria-label="Быстрый переход">
+      <a href="#stage">Участок</a><a href="#orderPanel">Заказ</a><a href="#toolsPanel">Материалы</a>
+    </nav>
+    <main class="workspace">
+      <aside id="orderPanel" class="panel order-panel" aria-label="Заказ"></aside>
+
+      <section id="stage" class="stage" aria-label="Игровое поле">
+        <div class="mode-switch" role="tablist" aria-label="Режим игры">
+          <button id="ordersTab" class="mode-btn" type="button" role="tab" data-mode="orders" aria-selected="true">Заказы</button>
+          <button id="sandboxTab" class="mode-btn" type="button" role="tab" data-mode="sandbox" aria-selected="false">Свободная стройка</button>
+        </div>
+        <canvas id="gameCanvas" tabindex="0" aria-label="Участок для строительства. Выберите материал справа и нажмите на клетку. Стрелки перемещают курсор, Enter ставит материал, Delete сносит."></canvas>
+        <div class="stage-bottom">
+          <button id="undoBtn" class="stage-tool" type="button" aria-label="Отменить последнее действие" title="Отменить (Ctrl+Z)">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-undo"/></svg><span>Отменить</span>
+          </button>
+          <div id="hint" class="hint" role="status" aria-live="polite">ЛКМ — поставить · ПКМ — снести · Ctrl+Z — отменить</div>
+          <button id="redoBtn" class="stage-tool" type="button" aria-label="Вернуть отменённое действие" title="Вернуть (Ctrl+Y)">
+            <span>Вернуть</span><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-redo"/></svg>
+          </button>
+        </div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <aside id="toolsPanel" class="panel tools-panel" aria-label="Материалы и краски">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Твоя бригада</p>
+            <h2>Материалы</h2>
+          </div>
+          <span id="unlockedCount" class="count-badge">6 / 11</span>
+        </div>
+        <div class="palettes" aria-label="Цвета дома">
+          <div class="palette-row">
+            <span class="palette-label">Фасад</span>
+            <div id="wallSwatches" class="swatches" role="group" aria-label="Цвет фасада"></div>
+          </div>
+          <div class="palette-row">
+            <span class="palette-label">Крыша</span>
+            <div id="roofSwatches" class="swatches" role="group" aria-label="Цвет крыши"></div>
+          </div>
+        </div>
+        <div id="toolList" class="tool-list" role="toolbar" aria-label="Материалы"></div>
+        <button id="clearBtn" type="button" class="clear-btn">
+          <span class="clear-icon" aria-hidden="true">↺</span>
+          <span class="clear-copy">
+            <span>Очистить участок</span>
+            <small>вернуть материалы</small>
+          </span>
+        </button>
+      </aside>
+    </main>
+  </div>
+
+  <div id="modalRoot" class="modal-root" hidden></div>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <noscript>
+    <div class="noscript">Для игры нужен включённый JavaScript. Открой файл index.html в современном браузере.</div>
+  </noscript>
+
+  <script src="core.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

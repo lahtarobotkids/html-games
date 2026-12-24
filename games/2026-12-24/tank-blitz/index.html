@@ -1,0 +1,26 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Танк Блиц</title><link rel="stylesheet" href="../controls.css">
+<style>
+body{margin:0;background:#182e2b;color:#eff8f6;font:16px/1.45 system-ui;user-select:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{display:grid;place-items:center;overflow:auto;background:#08162199}
+article{width:min(90vw,540px);margin:8px 0;text-align:center;background:#101d24ef;box-shadow:0 12px 40px #0006;padding:22px;box-sizing:border-box;border-top:4px solid #ffc956}
+h1{font:1000 clamp(36px,8vw,72px)/1 Arial;letter-spacing:-.05em;text-transform:uppercase;color:#ffca55;margin:6px 0}
+#summary,#spec{color:#7ee6ed;font-weight:bold;font-size:14px}#chooser{padding:15px 0;margin:20px auto 0;border-block:1px solid #ffffff36}
+#model{font-size:clamp(16px,4vw,25px)}#desc{margin:6px 0}
+button{color:white;background:#2c4348;border:1px solid #94cec655;font:bold 16px system-ui;min-width:42px;padding:10px;border-radius:8px;cursor:pointer}
+#prev{float:left}#next{float:right}#start{background:#ffca55;color:#23232a;min-width:54%}
+.play main,body:not(.play) aside{display:none}
+header{position:fixed;top:0;width:100%;display:flex;align-items:center;justify-content:space-around;font-weight:bold;background:#0a1c24e0;padding:5px 0;font-size:clamp(12px,3vw,17px)}
+#armor{color:#a7fc95}.pad .actions button{height:84px;width:84px;border-radius:50%;font-size:18px}
+@media(max-height:500px){article{padding:10px;font-size:13px}#chooser{padding:6px 0;margin-top:8px}h1{font-size:32px}}
+</style></head><body>
+<canvas id="field"></canvas>
+<aside><header><span id="armor"></span><span id="score"></span><button id="pause">Ⅱ</button></header><div class="pad"></div></aside>
+<main><article><div id="summary">5 волн / 40 противников</div><h1 id="title">Танк Блиц</h1>
+<div id="chooser"><button id="prev" aria-label="Предыдущая машина">‹</button><button id="next" aria-label="Следующая машина">›</button>
+<strong id="model"></strong><div id="desc"></div><div id="spec"></div></div>
+<p>Езжай с помощью WASD, стрелок или левого круга. Целься мышью или касанием. Удерживай пробел или «Огонь» для стрельбы. На телефоне башня сама наводится на ближайшего врага.</p>
+<button id="start">В бой</button> <button id="garage" hidden>В ангар</button></article></main>
+<script src="../controls.js"></script><script src="game.js"></script></body></html>
