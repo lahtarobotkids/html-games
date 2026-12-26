@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050912">
+  <title>Неоновая осада — браузерный шутер</title>
+  <meta name="description" content="Неоновая осада — динамичный аркадный шутер с бесконечными волнами, боссами и улучшениями. Играй прямо в браузере.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060b16'/%3E%3Cpath d='M32 8 54 49H10Z' fill='none' stroke='%2364e9ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='35' r='6' fill='%23ff4b89'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage" aria-label="Неоновая осада">
+    <div id="viewport">
+      <canvas id="game" width="1280" height="720" aria-label="Игровое поле: неоновая арена"></canvas>
+
+      <!-- Игровой HUD -->
+      <div id="hud" class="is-hidden" aria-hidden="true">
+        <header class="hud-top">
+          <div class="score-box">
+            <span class="micro-label">СЧЁТ</span>
+            <strong id="scoreValue">000000</strong>
+            <span class="best-inline">РЕКОРД <b id="hudBest">000000</b></span>
+          </div>
+
+          <div class="wave-box">
+            <span class="micro-label">СЕКТОР 07 <i>//</i> ОБОРОНА</span>
+            <div class="wave-line">
+              <strong id="waveLabel">ВОЛНА 01</strong>
+              <span id="enemyCount">ЦЕЛЕЙ 0</span>
+            </div>
+            <div class="wave-track"><i id="waveProgress"></i></div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btnSoundHud" class="icon-btn" type="button" aria-label="Выключить звук" title="Звук (M)">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none"/>
+                <path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path class="sound-slash" d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="btnPause" class="icon-btn" type="button" aria-label="Пауза" title="Пауза (P / Esc)">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+                <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="bossBar" class="boss-bar is-hidden" aria-hidden="true">
+          <div class="boss-head"><span>ОВЕРЛОРД <i>//</i> ХРАНИТЕЛЬ АРЕНЫ</span><b id="bossHpText">100%</b></div>
+          <div class="boss-track"><i id="bossFill"></i><span class="boss-glint"></span></div>
+        </div>
+
+        <div id="combo" class="combo is-hidden">
+          <span class="combo-label">СЕРИЯ</span>
+          <strong id="comboValue">×2</strong>
+          <span id="comboBonus">+5% к очкам</span>
+        </div>
+
+        <footer class="hud-bottom">
+          <div class="hud-left">
+            <div class="vitals">
+              <div class="vital-head">
+                <span class="micro-label">КОРПУС</span>
+                <div class="hp-numbers"><b id="hpValue">100</b><span>/ <span id="hpMax">100</span></span></div>
+              </div>
+              <div class="hp-track" id="hpTrack">
+                <i id="hpFill"></i>
+                <div class="hp-segments" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <div class="abilities">
+              <div class="ability" id="abilityDash">
+                <div class="ability-icon">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 4 8 18h8l-2 10 10-15h-8l2-9Z" fill="currentColor"/></svg>
+                </div>
+                <div class="ability-copy"><span>РЫВОК</span><kbd>SPACE</kbd></div>
+                <i class="ability-mask" id="dashMask"></i>
+              </div>
+              <div class="ability" id="abilityPulse">
+                <div class="ability-icon">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="4.5" fill="currentColor"/><path d="M16 4v5m0 14v5M4 16h5m14 0h5M7.5 7.5l3.5 3.5m10 10 3.5 3.5m0-17L21 11M11 21l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </div>
+                <div class="ability-copy"><span>ИМПУЛЬС</span><kbd>Q</kbd></div>
+                <i class="ability-mask" id="pulseMask"></i>
+                <b class="ability-percent" id="pulsePercent">0%</b>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="weapon-head"><span class="micro-label">ИМПУЛЬСНЫЙ БЛАСТЕР <i>//</i> MK-I</span></div>
+            <div class="ammo-row">
+              <strong id="ammoNow">16</strong><span class="ammo-total">/ <span id="ammoMax">16</span></span>
+              <span id="reloadLabel" class="reload-label">ГОТОВ К ОГНЮ</span>
+            </div>
+            <div id="ammoPips" class="ammo-pips" aria-hidden="true"></div>
+            <div class="reload-track"><i id="reloadFill"></i></div>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Баннер волны -->
+      <div id="waveBanner" class="wave-banner" aria-live="polite">
+        <span class="wave-banner-line"></span>
+        <div class="wave-banner-copy">
+          <span id="bannerKicker">СЕКТОР 07 // ОБОРОНА</span>
+          <strong id="bannerTitle">ВОЛНА 01</strong>
+          <small id="bannerSub">УНИЧТОЖЬ ВСЕ ЦЕЛИ</small>
+        </div>
+        <span class="wave-banner-line"></span>
+      </div>
+
+      <!-- Красная вспышка при уроне -->
+      <div id="damageFlash" aria-hidden="true"></div>
+
+      <!-- Главное меню -->
+      <section id="screenMenu" class="screen screen-menu" aria-label="Главное меню">
+        <div class="menu-shade" aria-hidden="true"></div>
+
+        <header class="menu-top">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 44 44"><path d="M22 5 38 35H6Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M22 15v10M22 29v2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="23" r="2.3" fill="currentColor"/></svg>
+            </span>
+            <div>
+              <b>НЕОНОВАЯ ОСАДА</b>
+              <small>ПРОТОКОЛ ОБОРОНЫ <i>·</i> СЕКТОР 07</small>
+            </div>
+          </div>
+          <div class="menu-record">
+            <span>ЛУЧШИЙ РЕЗУЛЬТАТ</span>
+            <b id="menuBest">000000</b>
+          </div>
+        </header>
+
+        <main class="menu-main">
+          <div class="hero">
+            <div class="eyebrow"><i></i> ПОСЛЕДНИЙ РУБЕЖ ЧЕЛОВЕЧЕСТВА</div>
+            <h1 class="hero-title">
+              <span>НЕОНОВАЯ</span>
+              <span class="hero-accent">ОСАДА<i>//</i></span>
+            </h1>
+            <p class="hero-lead">Реактор на грани перегрузки. Город — во тьме.<br>Ты — последний пилот, который ещё держит огонь.</p>
+            <div class="cta-row">
+              <button id="btnStart" class="btn btn-primary" type="button">
+                <span>НАЧАТЬ БОЙ</span>
+                <svg viewBox="0 0 28 16" aria-hidden="true"><path d="M0 8h25M18 1l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+              </button>
+              <div class="enter-hint"><kbd>ENTER</kbd><span>запуск обороны</span></div>
+            </div>
+            <div class="feature-row">
+              <span><b>∞</b> бесконечные волны</span>
+              <span><b>4</b> типа врагов</span>
+              <span><b>12</b> улучшений</span>
+            </div>
+          </div>
+
+          <aside class="brief-card" aria-label="Управление">
+            <div class="brief-top"><span>ПОЛЕВОЙ УСТАВ</span><span>// 01</span></div>
+            <div class="control-list">
+              <div class="control-row"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>Движение</span></div>
+              <div class="control-row"><div class="keys"><kbd class="wide">МЫШЬ</kbd></div><span>Прицел</span></div>
+              <div class="control-row"><div class="keys"><kbd class="wide">ЛКМ</kbd></div><span>Огонь</span></div>
+              <div class="control-row"><div class="keys"><kbd class="wide">SPACE</kbd></div><span>Рывок сквозь опасность</span></div>
+              <div class="control-row"><div class="keys"><kbd>Q</kbd></div><span>Импульс вокруг пилота</span></div>
+              <div class="control-row"><div class="keys"><kbd>R</kbd><span class="key-or">/</span><kbd>P</kbd></div><span>Перезарядка / пауза</span></div>
+            </div>
+            <div class="brief-divider"></div>
+            <div class="brief-tip">
+              <span class="tip-mark">!</span>
+              <p>После каждой волны выбирай один из трёх модулей. Смерть окончательна. Рекорд — вечен.</p>
+            </div>
+            <div class="brief-corner" aria-hidden="true"></div>
+          </aside>
+        </main>
+
+        <footer class="menu-bottom">
+          <button id="btnMenuSound" class="text-btn" type="button" aria-label="Переключить звук">
+            <span class="sound-dot" aria-hidden="true"></span>
+            <span id="menuSoundLabel">ЗВУК: ВКЛ</span>
+            <kbd>M</kbd>
+          </button>
+          <span class="build-tag">СБОРКА 1.0.0 <i>//</i> РАБОТАЕТ ОФЛАЙН</span>
+        </footer>
+      </section>
+
+      <!-- Пауза -->
+      <section id="screenPause" class="screen screen-centered is-hidden" aria-label="Пауза" role="dialog" aria-modal="true">
+        <div class="dim" aria-hidden="true"></div>
+        <div class="modal pause-modal">
+          <span class="screen-kicker">СИСТЕМА <i>//</i> ПАУЗА</span>
+          <h2>ПЕРЕДЫШКА</h2>
+          <p class="modal-lead">Оборона приостановлена. Реактор ждёт.</p>
+          <div class="stat-strip">
+            <div><span>СЧЁТ</span><b id="pauseScore">0</b></div>
+            <div><span>ВОЛНА</span><b id="pauseWave">01</b></div>
+            <div><span>УНИЧТОЖЕНО</span><b id="pauseKills">0</b></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btnResume" class="btn btn-primary" type="button"><span>ПРОДОЛЖИТЬ</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2.5 15 9 4 15.5Z" fill="currentColor"/></svg></button>
+            <button id="btnRestartPause" class="btn btn-ghost" type="button">НАЧАТЬ ЗАНОВО</button>
+            <button id="btnMenuPause" class="btn btn-text" type="button">В МЕНЮ</button>
+          </div>
+          <div class="pause-note"><kbd>P</kbd> или <kbd>ESC</kbd> — вернуться в бой</div>
+        </div>
+      </section>
+
+      <!-- Выбор улучшения -->
+      <section id="screenUpgrade" class="screen screen-upgrade is-hidden" aria-label="Выбор улучшения" role="dialog" aria-modal="true">
+        <div class="dim dim-strong" aria-hidden="true"></div>
+        <div class="upgrade-wrap">
+          <header class="upgrade-head">
+            <span class="screen-kicker">ВОЛНА <b id="upgradeWave">01</b> ЗАЧИЩЕНА <i>//</i> СИСТЕМА ГОТОВА</span>
+            <h2>ВЫБЕРИ <span>МОДУЛЬ</span></h2>
+            <p>Усиление действует до конца забега. Нажми <kbd>1</kbd>, <kbd>2</kbd> или <kbd>3</kbd> — или кликни по карте.</p>
+          </header>
+          <div id="upgradeCards" class="upgrade-cards"></div>
+          <footer class="upgrade-foot">
+            <span>ДАЛЬШЕ: <b id="nextWaveLabel">ВОЛНА 02</b></span>
+            <span class="upgrade-foot-sep"></span>
+            <span>ОДИН ВЫБОР ЗА ВОЛНУ</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- Поражение -->
+      <section id="screenGameOver" class="screen screen-gameover is-hidden" aria-label="Игра окончена" role="dialog" aria-modal="true">
+        <div class="dim dim-strong" aria-hidden="true"></div>
+        <div class="gameover-wrap">
+          <div class="gameover-main">
+            <span class="screen-kicker danger">СИГНАЛ ПОТЕРЯН <i>//</i> ПИЛОТ НЕ ОТВЕЧАЕТ</span>
+            <h2>ОСАДА<br><span>ПАЛА</span></h2>
+            <p id="gameoverLine" class="gameover-line">Ты держал рубеж до последнего выстрела.</p>
+            <div id="newRecord" class="new-record is-hidden"><i>◆</i> НОВЫЙ РЕКОРД <i>◆</i></div>
+            <div class="modal-actions gameover-actions">
+              <button id="btnRestart" class="btn btn-primary" type="button"><span>ЕЩЁ РАЗ</span><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M1 9h18M12 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+              <button id="btnMenuGameover" class="btn btn-ghost" type="button">В МЕНЮ</button>
+              <div class="enter-hint"><kbd>ENTER</kbd><span>новая попытка</span></div>
+            </div>
+          </div>
+          <aside class="gameover-stats">
+            <div class="result-hero"><span>ИТОГОВЫЙ СЧЁТ</span><b id="finalScore">0</b></div>
+            <div class="result-grid">
+              <div><span>ВОЛНА</span><b id="finalWave">0</b></div>
+              <div><span>УНИЧТОЖЕНО</span><b id="finalKills">0</b></div>
+              <div><span>ВРЕМЯ В БОЮ</span><b id="finalTime">0:00</b></div>
+              <div><span>ЛУЧШАЯ СЕРИЯ</span><b id="finalCombo">×1</b></div>
+            </div>
+            <div class="result-best"><span>ЛУЧШИЙ РЕЗУЛЬТАТ</span><b id="finalBest">0</b></div>
+          </aside>
+        </div>
+      </section>
+
+
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">Для запуска игры включи JavaScript в браузере.</div>
+  </noscript>
+
+  <link rel="stylesheet" href="../input.css"><script src="../input.js"></script><script src="game.js"></script>
+</body>
+</html>

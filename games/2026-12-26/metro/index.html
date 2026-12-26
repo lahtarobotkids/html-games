@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
+<title>Метро • Ночной забег</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e26;overflow:hidden;font-family:Arial,sans-serif;color:white;touch-action:none;user-select:none}canvas{display:block;width:100vw;height:100dvh}button{border:none;cursor:pointer;color:inherit;font:inherit;font-weight:900}#pause{position:absolute;right:16px;top:16px;background:#171832de;border:1px solid #ffffff50;width:48px;height:48px;border-radius:15px;font-size:21px}#go{position:absolute;left:50%;transform:translateX(-50%) skew(-7deg);bottom:7%;background:#ffdf49;color:#231634;box-shadow:0 6px #ee8434,0 9px 28px #100a29;border-radius:16px;font-size:clamp(18px,3.2vh,34px);padding:.67em 1.9em;white-space:nowrap}#go:hover{background:#fff386}#hint{position:absolute;bottom:1.55%;width:100%;text-align:center;font-size:clamp(12px,1.8vh,19px);font-weight:bold;text-shadow:0 2px 6px black;pointer-events:none}
+</style>
+<canvas aria-label="Бег по трём путям метро"></canvas>
+<button id="pause" aria-label="Пауза" hidden>Ⅱ</button>
+<button id="go">ИГРАТЬ ▶</button>
+<div id="hint"></div>
+<script>
+'use strict';
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),go=document.querySelector('#go'),pause=document.querySelector('#pause'),hint=document.querySelector('#hint');
+let W,U,mode='intro',dist,coins,lane,x,jump,vy,slide,items,next,best=0,time=0,flash=0;
+try{best=+localStorage.metroBest||0}catch{}
+function resize(){
+ let d=Math.min(devicePixelRatio,2);
+ canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+ U=Math.min(canvas.height/900,canvas.width/485); W=canvas.width/U;
+ c.setTransform(U,0,0,U,canvas.width/2,(canvas.height-900*U)/2);
+ hint.textContent=matchMedia('(pointer:coarse)').matches?'Свайпы ← → смена пути · ↑ прыжок · ↓ подкат':'← → смена пути     •     ↑ прыжок     •     ↓ подкат     •     P пауза';
+}
+onresize=resize;resize();
+function box(a,b,w,h,color,r=0){c.fillStyle=color;if(!r)c.fillRect(a,b,w,h);else{c.beginPath();c.roundRect(a,b,w,h,r);c.fill()}}
+function poly(color,...p){c.fillStyle=color;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
+function oval(a,b,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(a,b,w,h,0,0,7);c.fill()}
+function line(a,b,f,g,color,size){c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(a,b);c.lineTo(f,g);c.stroke()}
+function label(s,a,b,size,color='white',font='900'){c.fillStyle=color;c.font=font+' '+size+'px Arial, sans-serif';c.textAlign='center';c.fillText(s,a,b)}
+function grad(y,h,...colors){let g=c.createLinearGradient(0,y,0,y+h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+const S=z=>16/(16+z),Y=s=>272+463*s;
+function strip(a,b,h,s,t,color){poly(color,a*s,272+h*s,b*s,272+h*s,b*t,272+h*t,a*t,272+h*t)}
+function wall(a,h,k,s,t,color){poly(color,a*s,272+h*s,a*s,272+k*s,a*t,272+k*t,a*t,272+h*t)}
+function station(){
+ box(-W/2,-2000,W,5000,'#100e25');
+ box(-W/2,272,W,2200,grad(272,600,'#524782','#24213f','#100e22'));
+ for(let l of [-190,0,190]){
+ strip(l-84,l+84,463,.08,6,'#17152e');
+ for(let i=0;i<60;i++){let z=i*2.6-dist%2.6-12;strip(l-82,l+82,463,S(z),S(z+.85),i%2?'#38314c':'#403758')}
+ for(let a of [l-48,l+48]){
+ strip(a-7,a+7,463,.07,6,'#090f25');strip(a-5,a+4,459,.07,6,'#7779a0');strip(a-4,a-1,459,.07,6,'#ddccfb')}
+ }
+ for(let d of [-1,1]){
+ strip(d*282,d*900,425,.07,6,'#514875');strip(d*282,d*294,425,.07,6,'#ffb349');
+ wall(d*282,425,463,6,.07,'#201936');
+ for(let a of [70,225,465])strip(d*a,d*(a+13),-262,.07,6,'#393265');
+ }
+ for(let i=20;i>=-1;i--){
+ let z=i*8-dist%8,s=S(Math.max(-13,z)),t=S(z+8);
+ strip(-580,580,-260,t,t*1.04,'#332957');
+ for(let d of [-1,1]){
+ let a=d*540;
+ wall(a,-260,425,s,t,i%2?'#383367':'#433974');
+ for(let h of [-130,30,190,350])wall(a,h,h+5,s,t,'#232649');
+ wall(a,210,270,s,t,'#e44776');wall(a,210,218,s,t,'#ffbaa6');
+ strip(120*d,148*d,-257,t*1.03,s,'#817ceb');
+ strip(126*d,142*d,-256,t*1.04,s,'#dcffff');
+ let k=375*d*s;
+ box(k-31*s,272-260*s,62*s,685*s,'#201e47');
+ box(k-19*s,272-260*s,38*s,685*s,'#494882');
+ box(k-5*s,272-188*s,10*s,400*s,'#55e4f8');
+ box(k-34*s,272+320*s,68*s,105*s,'#282449');
+ if(i%3===0){box(k-53*s,272-50*s,106*s,76*s,'#0e1331',6*s);label(d<0?'01':'02',k,272+6*s,53*s,'#fff6bd')}
+ }}
+ let fog=c.createRadialGradient(0,272,4,0,272,290);fog.addColorStop(0,'#a8a3ff');fog.addColorStop(.38,'#7264e188');fog.addColorStop(1,'#6556ba00');box(-300,-30,600,610,fog)
+}
+function train(l,z,tail){
+ let s=S(z),t=S(Math.max(-1,tail)),a=l*190+(l>0?-84:84);
+ wall(a,187,455,s,t,'#33568a');
+ wall(a,350,380,s,t,'#ff6569');
+ if(z>=0)for(let i=0;i<4;i++)wall(a,230,318,S(z+1+i*3.3),S(z+3.6+i*3.3),'#9fe7fb');
+ c.save();c.translate(l*190*s,Y(s));c.scale(s,s);
+ box(-85,-278,170,276,'#161738',25);box(-83,-278,166,251,grad(-278,251,'#ddfbff','#7097bc','#326398'),24);
+ box(-78,-263,156,169,'#101735',18);box(-50,-253,100,24,'#312237',6);label('М  •  07',0,-235,18,'#ffca4f');
+ for(let d of [-1,1]){box(d*36-32,-219,64,108,grad(-219,108,'#5180b0','#1b2855'),8);box(d*36-28,-216,56,5,'#8bd9fd')}
+ box(-84,-93,168,45,'#f04260');box(-37,-31,74,19,'#10132e',6);
+ for(let d of [-1,1]){c.shadowColor='#fff193';c.shadowBlur=22;box(53*d-18,-80,36,17,'#ffffcd',8);c.shadowBlur=0}c.restore()
+}
+function barrier(high){
+ for(let d of [-1,1]){box(70*d-6,high?-165:-70,12,high?165:70,'#323150');box(70*d-11,-9,22,9,'#8883be')}
+ let y=high?-164:-77;
+ box(-79,y,158,high?99:55,'#ff5546',6);
+ for(let i=-75;i<61;i+=34)poly('#fff1cd',i,y+48,i+18,y+7,i+34,y+7,i+16,y+48);
+ if(high)for(let i of [-40,0,40])poly('#fff',i-15,y+57,i,y+69,i+15,y+57,i+15,y+69,i,y+81,i-15,y+69);
+ for(let d of [-1,1])oval(66*d,y-4,8,8,'#ffdf45')
+}
+function gold(a,b,r){
+ c.save();c.translate(a,b);c.scale(r/20,r/20);oval(0,0,21,22,'#f7881d');oval(0,-2,20,21,'#ffed71');oval(0,-2,15,16,'#ffb612');
+ poly('#fff697',0,-15,4,-6,12,-5,6,1,7,10,0,6,-7,10,-6,1,-12,-5,-4,-6);c.restore()
+}
+function runner(){
+ let f=jump?1:Math.sin(time*13),low=slide>0;
+ c.save();c.translate(x*190,735);oval(0,0,47,10,'#06081baa');c.translate(0,-jump-Math.abs(f)*5);
+ if(low){
+  c.translate(0,Math.abs(f)*5);
+  c.lineCap='round';
+  for(let d of [-1,1]){
+   for(let i=0;i<3;i++){
+    let t=(time*4+i/3)%1;
+    line(d*(36+i*7),-5+t*29,d*(39+i*8),4+t*37,'rgba(255,209,94,'+(1-t)+')',3)
+   }
+  }
+  line(-4,-13,28,-34,'#111936',19);
+  box(18,-46,25,17,'#ff5052',7);box(18,-47,25,5,'#fff',3);
+  line(-4,-11,33,-11,'#172043',20);
+  box(26,-22,27,19,'#ef354a',7);box(26,-7,27,6,'#edffff',3);
+  line(-20,-26,-46,-6,'#dc2848',15);oval(-48,-5,9,6,'#ffc091');
+  box(-33,-39,52,36,'#ff534c',15);
+  oval(-21,-37,24,21,'#261932');
+  box(-46,-59,50,24,'#ff504b',11);box(-47,-43,52,8,'#b72a4a',4);
+  box(-29,-43,16,6,'#ffcb59',3);box(-47,-39,9,15,'#50eff3',4);
+  box(-25,-33,41,33,'#10213b',10);box(-22,-30,35,27,'#18bebf',8);
+  box(-18,-18,27,12,'#107b9c',5);box(-10,-26,11,4,'#ffdd63',2);
+  c.restore();return
+ }
+ c.lineCap='round';
+ for(let d of [-1,1]){
+ let k=f*d,b=-14-22*(1+k)/2;
+ line(12*d,-58,17*d,b,'#101431',21);box(17*d-12,b-3,24,18,'#f34753',6);box(17*d-12,b+7,24,8,'#f4fcff',4);
+ line(d*24,-91,d*37,-65+k*14,'#cb2947',17);oval(d*37,-60+k*14,8,9,'#ffc091')
+ }
+ box(-28,-106,56,56,'#ee364c',14);box(-33,-115,66,33,'#ff6351',16);
+ box(-22,-94,44,45,'#10213b',12);box(-19,-94,38,40,'#18bebf',10);box(-15,-74,30,17,'#107b9c',6);box(-7,-87,14,5,'#ffdd63',2);
+ oval(0,-130,31,30,'#241634');box(-31,-139,62,28,'#30203e',12);
+ box(-34,-159,68,31,'#ff504b',15);box(-35,-139,70,10,'#b72a4a',5);box(-13,-139,26,8,'#ffbb57',4);
+ for(let d of [-1,1]){box(31*d-6,-135,12,23,'#0c1937',6);box(33*d-4,-131,8,15,'#50eff3',3)}
+ c.restore()
+}
+function add(l,z,type){items.push({l,z,type})}
+function reset(){
+ dist=coins=x=lane=jump=vy=slide=flash=0;items=[];next=58;
+ add(-1,6,'train');add(1,11,'low');add(0,32,'low');add(1,41,'train');
+ for(let i=4;i<30;i+=4)add(0,i,'coin');
+}
+function spawn(){
+ let open=Math.floor(Math.random()*3)-1;
+ for(let l=-1;l<=1;l++)if(l!==open&&Math.random()<.85)add(l,next,['train','low','high'][Math.floor(Math.random()*3)]);
+ for(let i=0;i<5;i++)add(open,next+4*i,'coin');
+ next+=31;
+}
+function state(m){
+ mode=m;go.hidden=m==='run';pause.hidden=m!=='run';hint.hidden=m==='run';
+ go.textContent=m==='over'?'ЕЩЁ РАЗ ▶':m==='pause'?'ПРОДОЛЖИТЬ ▶':'ИГРАТЬ ▶';
+ if(m==='over'){best=Math.max(best,score());try{localStorage.metroBest=best}catch{}}
+}
+function start(){if(mode==='over')reset();state('run');go.blur()}
+go.onclick=start;pause.onclick=()=>state('pause');
+function score(){return Math.floor(dist)+coins*10}
+const heldDown=new Set();
+function underGate(){
+ return items.some(o=>o.type==='high'&&Math.abs(o.l-x)<=.64&&o.z-dist<=1.1&&o.z-dist>=-1)
+}
+function tick(dt){
+ time+=dt;flash=Math.max(0,flash-dt);
+ dist+=dt*Math.min(26,13+dist/145);while(next<dist+135)spawn();
+ x+=Math.sign(lane-x)*Math.min(Math.abs(lane-x),dt*8);
+ if(slide>0)slide=Math.max((heldDown.size || underGate()) ? .12 : 0,slide-dt);
+ vy-=dt*1200;jump=Math.max(0,jump+vy*dt);if(!jump)vy=0;
+ items=items.filter(o=>o.z-dist>(o.type==='train'?-14:-3)&&!o.got);
+ for(let o of items){
+ let z=o.z-dist;
+ if(Math.abs(o.l-x)>.64||z>1.1||z<(o.type==='train'?-14:-1))continue;
+ if(o.type==='coin'){if(jump<102){o.got=true;coins++;flash=.16}}
+ else if(o.type==='train'||(o.type==='low'?jump<72:!slide)){state('over');return}
+ }
+}
+function action(k){
+ if(k==='KeyP'||k==='Escape'){if(mode==='run')state('pause');else if(mode==='pause')start();return}
+ if(mode!=='run'){start();if(k!=='ArrowDown'&&k!=='KeyS')return}
+ if(k==='ArrowLeft'||k==='KeyA')lane=Math.max(-1,lane-1);
+ if(k==='ArrowRight'||k==='KeyD')lane=Math.min(1,lane+1);
+ if(['ArrowUp','KeyW','Space'].includes(k)&&!jump&&!underGate()){slide=0;vy=560}
+ if(k==='ArrowDown'||k==='KeyS'){jump=vy=0;slide=.95}
+}
+addEventListener('keydown',e=>{if(!e.repeat&&['ArrowDown','KeyS'].includes(e.code))heldDown.add(e.code)});
+onkeyup=e=>heldDown.delete(e.code);
+onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyS','KeyD','KeyW','Space','KeyP','Escape','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)action(e.code)}};
+let touch;
+canvas.onpointerdown=e=>{touch=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=canvas.onpointerup=e=>{
+ if(!touch)return;
+ let a=e.clientX-touch[0],b=e.clientY-touch[1];
+ if(Math.max(Math.abs(a),Math.abs(b))<18){
+  if(e.type==='pointerup'){touch=null;action('Space')}
+  return
+ }
+ touch=null;action(Math.abs(a)>Math.abs(b)?a>0?'ArrowRight':'ArrowLeft':b>0?'ArrowDown':'ArrowUp')
+};
+canvas.onpointercancel=()=>{touch=null};
+onblur=()=>{heldDown.clear();touch=null;if(mode==='run')state('pause')};
+function draw(){
+ station();
+ for(let o of items.sort((a,b)=>b.z-a.z)){
+ let z=o.z-dist;if(z>130||o.got)continue;
+ if(o.type==='train'){train(o.l,Math.max(o.l===0?-1:-10,z),z+14);continue}
+ let s=S(z);c.save();c.translate(o.l*190*s,Y(s));c.scale(s,s);
+ if(o.type==='coin') gold(0,-62+4*Math.sin(time*5+o.z),21);else barrier(o.type==='high');c.restore()
+ }
+ runner();
+ 
+ box(-W/2,0,W,270,grad(0,270,'#100e26fa','#100e2699','#100e2600'));
+ if(mode!=='run'){
+ box(-W/2,746,W,1600,grad(746,180,'#100e2600','#100e26'));
+ c.save();c.transform(1,0,-.12,1,16,0);
+ let title=mode==='intro'?'МЕТРО':mode==='pause'?'ПАУЗА':'ФИНИШ';
+ label(title,0,144,107,'#85365c');label(title,0,137,107);
+ label(mode==='intro'?'НОЧНОЙ ЗАБЕГ':score()+' ОЧКОВ',0,188,39,'#ffde48');c.restore();
+ if(best||mode!=='intro')label('РЕКОРД  '+best,0,224,20)
+ }else{
+ box(-W/2+17,19,182,55,'#12132ed9',18);gold(-W/2+46,47,flash?22:16);label(coins,-W/2+87,55,24);label(Math.floor(dist)+' м',-W/2+150,54,18);
+ label(score(),0,W<630?128:61,40);
+ }
+}
+reset();state('intro');let last=0;
+function frame(now){let dt=Math.min(.06,(now-last)/1000);last=now;if(mode==='run'){while(dt>0&&mode==='run'){let step=Math.min(dt,.012);tick(step);dt-=step}}else if(mode==='intro')time+=dt*.32;draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</html>
+
+
+

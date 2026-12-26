@@ -1,0 +1,167 @@
+﻿<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Неоновый заезд</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080719;color:white;font:16px Arial,sans-serif;overflow:hidden;user-select:none}
+main{height:100dvh;position:relative;max-width:1600px;margin:auto;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between}
+header{top:4%;gap:5vw}header div:nth-child(2){margin-right:auto}
+small{display:block;color:#c5bfe6;letter-spacing:2px;font:bold 11px Arial;margin-bottom:4px}
+b{font:italic 900 clamp(18px,3vw,32px) monospace}
+#best{color:#69fcff}
+button{color:white;background:#181535cc;border:1px solid #ffffff50;border-radius:14px;cursor:pointer;font:bold 25px Arial;touch-action:manipulation;min-width:50px;height:50px}
+button:active{transform:scale(.94)}button:hover{border-color:cyan}
+section{position:absolute;top:14%;width:100%;text-align:center}
+h1{font:italic 1000 min(10vw,10vh) /.95 Arial;margin:0;text-transform:uppercase;letter-spacing:-.05em;text-shadow:0 4px #9039ab,0 6px 25px #210943}
+em{display:block;color:#ff56bf;text-shadow:0 4px #900f79,0 0 30px #fc007455}
+p{font-weight:bold;font-size:clamp(13px,2vh,18px);margin:2vh auto;color:#fff;text-shadow:0 1px 5px #130536;max-width:94%}
+#go{background:#5ffaff;color:#111134;padding:0 35px;height:clamp(42px,7vh,60px);box-shadow:0 4px #07829e,0 0 32px #22f7ff66;font-size:18px;letter-spacing:1px;border:none}
+footer{bottom:4%;pointer-events:none}footer button{pointer-events:auto;width:clamp(60px,10vw,94px);height:60px;font-size:32px}
+#tip{position:absolute;bottom:2%;text-align:center;width:100%;font-size:13px;color:#ddd5ff;pointer-events:none}
+[hidden]{display:none}
+@media(max-width:600px),(max-height:520px){#tip{display:none}header{gap:6vw}footer button{height:48px}small{font-size:9px}section{top:18%}}
+</style>
+<main>
+<canvas></canvas>
+<header><div><small>ОЧКИ</small><b id="score">000000</b></div><div><small>РЕКОРД</small><b id="best"></b></div><button hidden id="pause" aria-label="Пауза">Ⅱ</button></header>
+<section><h1></h1><p></p><button id="go"></button></section>
+<footer><button aria-label="Влево">←</button><button aria-label="Вправо">→</button></footer>
+<div id="tip">← → &nbsp; или &nbsp; A D &nbsp; · &nbsp; Пробел — пауза</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d')
+let w,h,x0,H,R,mode,points=0,time=0,road=0,target=0,lane=0,items=[],next=0,record=0,flash=0
+try{record=Number(localStorage.neonRaceBest)||0}catch{}
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight;x0=w/2;H=h*.53;R=Math.min(w*.61,h*.8)
+ let d=Math.min(devicePixelRatio,2);canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
+}
+onresize=resize;resize()
+function menu(state){
+ mode=state
+ $('section').hidden=mode==='run';$('#pause').hidden=mode!=='run'
+ let over=mode==='over',paused=mode==='pause'
+ $('h1').innerHTML=over?'Заезд<em>окончен</em>':paused?'Пауза':'Неоновый<em>заезд</em>'
+ $('p').textContent=over?'Твой результат — '+Math.floor(points)+' очк.':'Объезжай машины и собирай кристаллы (+50)'
+ $('#go').textContent=over?'ЕЩЁ РАЗ ↻':paused?'ПРОДОЛЖИТЬ ▶':'ИГРАТЬ ▶'
+}
+menu('start')
+function toggle(){
+ if(mode==='run')return menu('pause')
+ if(mode!=='pause'){
+  points=time=road=target=lane=flash=0;next=.8
+  items=[{l:0,z:.28,gem:true},{l:-1,z:.28,gem:false}]
+ }
+ menu('run')
+}
+function steer(dir){if(mode==='run')target=Math.max(-1,Math.min(1,target+dir))}
+$('#go').onclick=$('#pause').onclick=toggle
+document.querySelectorAll('footer button').forEach((el,i)=>el.onclick=()=>steer(i?1:-1))
+onkeydown=e=>{
+ if(['Space','ArrowLeft','ArrowRight','KeyA','KeyD','Escape','Enter'].includes(e.code)){
+ e.preventDefault();if(e.repeat)return
+ if(['Space','Enter'].includes(e.code))toggle()
+ else if(e.code==='Escape'){if(['pause','run'].includes(mode))toggle()}
+ else steer(['ArrowLeft','KeyA'].includes(e.code)?-1:1)
+ }}
+document.onvisibilitychange=()=>{if(document.hidden&&mode==='run')menu('pause')}
+function update(dt){
+ time+=dt;points+=dt*12;flash=Math.max(0,flash-dt)
+ lane+=Math.sign(target-lane)*Math.min(Math.abs(target-lane),dt*7)
+ let speed=Math.min(.91,.42+time*.008)
+ road+=speed*dt;next-=speed*dt
+ if(next<=0){
+  let free=Math.floor(Math.random()*3)-1,block=(free+2)%3-1
+  for(let l=-1;l<=1;l++)if(l===free||l===block||Math.random()<Math.min(.8,time/45))
+   items.push({l,z:0,gem:l===free})
+  next=.56
+ }
+ for(let a of items){
+  a.z+=dt*speed
+  if(a.z>.851&&a.z<.971&&Math.abs(lane-a.l)<.53){
+   if(a.gem){points+=50;a.z=2;flash=.4}
+   else{
+    record=Math.max(record,Math.floor(points));try{localStorage.neonRaceBest=record}catch{}
+    menu('over');break
+   }
+  }
+ }
+ items=items.filter(a=>a.z<1.17)
+}
+function rect(color,x,y,W,L){c.fillStyle=color;c.fillRect(x,y,W,L)}
+function poly(color,...p){c.fillStyle=color;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
+function gradient(y,end,...colors){let g=c.createLinearGradient(0,y,0,end);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function glow(color,n){c.shadowColor=color;c.shadowBlur=n}
+const cyan='#54ffff',pink='#ff318c'
+function car(x,y,s,player){
+ c.save();c.translate(x,y);c.scale(s,s)
+ let paint=player?cyan:'#ff592d'
+ glow(paint,14);rect(paint,-43,-5,86,4);glow('',0)
+ for(let i of [-48,33])rect('#090720',i,-23,15,24)
+ poly(paint,-50,-15,-50,-34,-36,-40,-25,-57,25,-57,36,-40,50,-34,50,-15,42,-6,-42,-6)
+ poly('#251343',-32,-39,-23,-54,23,-54,32,-39)
+ for(let j=0;j<4;j++)rect('#714494',-23-j*2,-52+j*4,46+j*4,1)
+ rect('#130f30',-47,-31,94,18)
+ glow(pink,10)
+ for(let i of [-44,15]){
+ rect(pink,i,-28,29,9);rect('#fff4d8',i,-26,29,3)}
+ glow('',0);rect('#bdb5ff',-8,-22,16,6)
+ if(player){rect('#261649',-46,-41,92,5);rect(cyan,-46,-42,92,2)}
+ c.restore()
+}
+function draw(){
+ rect(gradient(0,H,'#090926','#271354','#a42799','#ff8664'),0,0,w,H+1)
+ for(let i=1;i<170;i++)rect('#ffffff88',w*(i*.618%1),H*(i*i*.1317%1),i%3?1:2,1.5)
+ let r=Math.min(w*.17,h*.154)
+ c.save();c.beginPath();c.arc(x0,H,r,0,7);c.clip()
+ rect(gradient(H-r,H,'#ffec85','#ff5071'),x0-r,H-r,2*r,r)
+ for(let j=1;j<8;j++)rect('#a72c87',x0-r,H-r+j*r/8,r*2,j*.65)
+ c.restore()
+ for(let i=0;i<w;i+=19){
+ let size=(.025+.13*Math.abs(i-x0)/w+.065*(1+Math.sin(i*42)))*h*Math.min(1,Math.abs(i-x0)/r)
+ rect('#21133f',i,H-size,20,size+1)
+ for(let j=6;j<size;j+=9)rect(j%4?'#8441a9':'#ff7394',i+4,H-j,5,2)
+ }
+ rect('#170e38',0,H,w,h-H)
+ for(let j=-20;j<=20;j++)poly('#642174',x0+j*R*.008,H,x0+j*R*.22,h,x0+j*R*.22+2,h)
+ const y=t=>H+(h-H)*t,B=t=>R*(.04+.96*t)
+ function band(l,width,a,b,color){poly(color,x0+(l-width)*B(a),y(a),x0+(l+width)*B(a),y(a),x0+(l+width)*B(b),y(b),x0+(l-width)*B(b),y(b))}
+ for(let i=0;i<16;i++){let t=((i/16+road)%1)**2;rect('#722478',0,y(t),w,1+t*2)}
+ band(0,1,0,1,gradient(H,h,'#4e2259','#19142f','#0f0d26'))
+ for(let sign of [-1,1]){
+ glow(pink,10);band(sign,.014,0,1,pink);glow('',0)
+ band(sign*.96,.004,0,1,'#ffa9e5')
+ for(let j=0;j<10;j++){
+ let t=(j/10+road)%1
+ band(sign/3,.008,t*t,(t+.05)**2,'#b3a5ef')
+ if(j%2===0){
+ let x=x0+sign*B(t*t)*1.12,L=t*t*R*.33
+ rect('#100d29',x,y(t*t)-L,2+L*.055,L)
+ glow(cyan,10);rect(cyan,x,y(t*t)-L,2+L*.055,L*.63);glow('',0)
+ }}
+ }
+ for(let a of [...items].reverse()){
+ let t=a.z*a.z,x=x0+a.l*B(t)*2/3,Y=y(t),s=B(t)/260
+ if(!a.gem)car(x,Y,s,false)
+ else{
+ glow(cyan,15);poly(cyan,x,Y-63*s,x+21*s,Y-34*s,x,Y-5*s,x-21*s,Y-34*s);glow('',0)
+ poly('#138fea',x,Y-57*s,x+16*s,Y-34*s,x,Y-11*s)
+ poly('white',x,Y-57*s,x,Y-31*s,x-16*s,Y-34*s)
+ }}
+ car(x0+lane*B(.84)*2/3,y(.84),B(.84)/240,true)
+ if(flash>0){c.textAlign='center';c.font='bold 26px Arial';c.fillStyle=cyan;c.fillText('+50',x0+lane*B(.84)*2/3,y(.84)-B(.84)*.27-65*(.4-flash))}
+ $('#score').textContent=String(Math.floor(points)).padStart(6,'0')
+ $('#best').textContent=String(record).padStart(6,'0')
+}
+let last=performance.now()
+function frame(now){
+ let dt=Math.min(.05,(now-last)/1000);last=now
+ if(mode==='run')update(dt)
+ else if(mode==='start')road+=dt*.08
+ draw();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>

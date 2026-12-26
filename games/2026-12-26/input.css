@@ -1,0 +1,15 @@
+.gamepad{position:fixed;inset:0;pointer-events:none;z-index:90;user-select:none;-webkit-user-select:none;--edge:max(10px,env(safe-area-inset-bottom));--gold:#ffcc64}
+.gamepad[hidden]{display:none!important}
+.gamepad>div{position:absolute;display:flex;gap:5px;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}
+.gamepad button{font:700 13px/1 system-ui;letter-spacing:normal;color:#fff;cursor:pointer;background:#0a1a2ed9;border:1px solid #e8f4ff85;border-radius:12px;min-width:41px;min-height:42px;padding:0 10px;margin:0;touch-action:none;transform:none;box-shadow:0 2px 6px #0004}
+.gamepad button.held,.gamepad [data-cmd=Fire],.gamepad [data-cmd=Sword]{color:#102338;background:var(--gold)}
+.gamepad .movePad{width:clamp(98px,27vmin,138px);aspect-ratio:1;left:max(15px,env(safe-area-inset-left));bottom:calc(var(--edge) + 10px);background:#11223f66;border:2px solid #ffffff99;border-radius:50%;box-sizing:border-box}
+.movePad i{width:39%;aspect-ratio:1;background:#e6f4ffbe;border-radius:100%;box-shadow:0 0 0 6px #0002}
+.gamepad .primaryPad,.gamepad .secondPad,.gamepad .thirdPad{right:max(12px,env(safe-area-inset-right));bottom:var(--edge)}
+.gamepad .secondPad{bottom:calc(var(--edge) + 48px)}
+.gamepad .thirdPad{bottom:calc(var(--edge) + 96px)}
+.gamepad .centerPad{bottom:var(--edge);left:50%;transform:translateX(-50%)}
+.gamepad .topPad{top:8px;right:max(10px,env(safe-area-inset-right))}
+.finger canvas{touch-action:none}
+@media(max-width:670px){.gamepad .centerPad{bottom:calc(var(--edge) + 155px)}.gamepad button{font-size:12px;min-width:38px;padding:0 7px}}
+@media(max-height:400px){.gamepad button{min-height:37px}.gamepad .movePad{width:100px}}
