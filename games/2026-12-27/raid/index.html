@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Звёздный рейд</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#06091b;color:#f6f7ff;font-family:Arial,sans-serif;overflow:hidden}
+main{position:relative;height:100dvh;touch-action:none;user-select:none;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;z-index:-1}
+header,footer{position:absolute;display:flex;align-items:center;gap:clamp(14px,4vw,60px);left:5%;right:5%}
+header{top:4%;font:bold clamp(17px,2.1vw,30px) monospace}
+small,footer,aside{display:block;color:#a6badf;font:700 11px Arial;letter-spacing:2px;text-transform:uppercase}
+small{margin-bottom:5px}
+#lives{color:#ff6581;letter-spacing:3px}
+button{color:white;cursor:pointer;font:bold 18px Arial;border:1px solid #ffffff36;background:#121b39cc;border-radius:12px;width:46px;height:46px}
+button:hover{filter:brightness(1.25)}
+button:active{transform:translateY(3px)}
+#pause{margin-left:auto}
+section{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;pointer-events:none}
+aside{color:#67eeff;letter-spacing:5px}
+h1{font:italic 1000 min(12vw,12vh,118px)/.93 Arial,sans-serif;letter-spacing:-.05em;margin:2.6vh 0;text-shadow:0 .06em #394987,0 .11em #11173a;-webkit-text-stroke:.025em}
+b{color:#ffda50;text-shadow:0 .06em #d9692e,0 .11em #451f47}
+p{font-size:clamp(15px,2vw,20px);line-height:1.55;margin:3.5vh auto;max-width:90%;text-shadow:0 2px 6px black}
+#start{pointer-events:auto;background:#ffda50;color:#191634;border:0;box-shadow:0 5px #de792b,0 10px 38px #ffaa002a;width:235px;height:58px;letter-spacing:2px;font-weight:900}
+footer{bottom:4%;justify-content:center;text-align:center;line-height:1.7}
+@media(max-width:550px){small,footer{font-size:9px;letter-spacing:1px}aside{font-size:9px;letter-spacing:3px}button{width:39px;height:39px}}
+@media(max-height:500px){aside,footer{display:none}#start{height:42px}section{top:55%}}
+</style>
+<main>
+<canvas></canvas>
+<header><div><small>Счёт</small><span id="score">0000</span></div><div><small>Рекорд</small><span id="best">0000</span></div><div><small>Жизни</small><span id="lives">♥♥♥</span></div><button id="pause" aria-label="Пауза" style="visibility:hidden">Ⅱ</button></header>
+<section><aside>✦ &nbsp; Космическая аркада &nbsp; ✦</aside><h1>ЗВЁЗДНЫЙ<br><b>РЕЙД</b></h1><p>Собирай звёзды и уклоняйся от астероидов</p><button id="start">▶ &nbsp; ИГРАТЬ</button></section>
+<footer>← → &nbsp; / &nbsp; A D &nbsp; • &nbsp; Мышь или палец &nbsp; • &nbsp; P — пауза</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d'), panel=$('section'), start=$('#start'), pause=$('#pause');
+let W,H,x,y,target,mode='menu',score=0,best=0,hp=3,t=0,time=0,shield=0,rockTimer,starTimer,items=[],sparks=[],keys=new Set(),last=performance.now();
+try{best=Number(localStorage.starRaidBest)||0}catch{}
+function resize(){
+ const old=W||1,d=Math.min(devicePixelRatio,2);
+ W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;c.setTransform(d,0,0,d,0,0);
+ x=x?x*W/old:W/2;target=x;y=H-Math.min(104,H*.16);
+ for(const a of items)a.x*=W/old;
+}
+resize();window.onresize=resize;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const dust=Array.from({length:420},()=>[Math.random(),Math.random(),rand(.3,1.8)]);
+function circle(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function glow(x,y,r,color){
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');circle(x,y,r,g);
+}
+function sky(){
+ c.fillStyle='#070b21';c.fillRect(0,0,W,H);
+ glow(W*.17,H*.78,H*.82,'#302264');glow(W*.86,H*.26,H*.73,'#133768');
+ for(const [u,v,r] of dust){
+ const a=u*W,b=(v*H+t*r*5+travel*r*.15)%H;
+ c.globalAlpha=.54+.32*Math.sin(t*2+u*100);circle(a,b,r,'#c7eaff');
+ if(r>1.72){c.fillRect(a-5,b-.5,10,1);c.fillRect(a-.5,b-5,1,10)}
+ }c.globalAlpha=1;
+ const R=Math.min(W*.115,H*.155);
+ c.save();c.translate(W*.89,H*.24);c.rotate(-.33);
+ glow(0,0,R*1.8,'#ff746644');
+ function ring(a,b){c.beginPath();c.ellipse(0,0,R*1.69,R*.32,0,a,b);c.lineWidth=R*.09;c.strokeStyle='#ffcb85';c.stroke()}
+ ring(Math.PI,2*Math.PI);
+ c.save();circle(0,0,R,'#fa865c');c.clip();
+ for(const [h,s,col] of [[-.85,.22,'#ffc075'],[-.53,.1,'#ffac69'],[-.25,.25,'#ea5858'],[.12,.47,'#d74861'],[.69,.2,'#ac365e']]){
+ c.fillStyle=col;c.fillRect(-R,h*R,2*R,s*R)}
+ const g=c.createLinearGradient(-R,-R,R*.6,R*.35);g.addColorStop(0,'#ffdf95');g.addColorStop(.55,'#ff805000');g.addColorStop(1,'#361451bb');circle(0,0,R,g);c.restore();
+ ring(0,Math.PI);c.restore();
+}
+let travel=0;
+function star(X,Y,r){
+ c.save();c.translate(X,Y);glow(0,0,r*2.35,'#ffc60077');
+ c.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,l=i%2?r*.52:r;c.lineTo(Math.cos(a)*l,Math.sin(a)*l)}
+ c.closePath();c.lineJoin='round';c.lineWidth=r*.19;c.strokeStyle='#ff9226';c.stroke();c.fillStyle='#ffdf43';c.fill();circle(-r*.15,-r*.19,r*.15,'#fffacd');c.restore();
+}
+function rock(X,Y,r,a){
+ c.save();c.translate(X,Y);c.rotate(a);c.scale(r,r);
+ c.beginPath();for(const [u,v] of [[-1,-.18],[-.66,-.8],[.08,-1],[.69,-.74],[1,-.05],[.77,.61],[.21,.97],[-.55,.84],[-.94,.39]])c.lineTo(u,v);
+ c.closePath();c.fillStyle='#504974';c.fill();c.strokeStyle='#aca3cb';c.lineWidth=.065;c.stroke();c.clip();
+ circle(-.28,-.35,1.04,'#817ca4');
+ for(const [u,v,s] of [[-.4,-.36,.27],[.26,.2,.3],[-.4,.42,.13],[.35,-.52,.11]]){
+ circle(u,v+.06,s,'#ada5ca');circle(u,v,s,'#464565');circle(u,v+.05,s*.76,'#625f87')}
+ c.restore();
+}
+function ship(){
+ c.save();c.translate(x,y);
+ if(shield>0){circle(0,0,35,'#50eaff38');if(Math.sin(time*32)>0)c.globalAlpha=.55}
+ glow(0,14,55,'#00cbff77');
+ const sprite=['......w......','.....www.....','.....wcw.....','....wcccw....','....wdbdw....','..c.wdddw.c..','..wwwbbbwww..','.wwcwwwwwcww.','wwcbwwwwwbcww','wcb.bbbbb.bcw','bb..cc.cc..bb'];
+ const colors={w:'#f4faff',b:'#3871cc',d:'#13215a',c:'#46edff'};
+ for(let j=0;j<sprite.length;j++)for(let i=0;i<13;i++){
+ const col=colors[sprite[j][i]];if(col){c.fillStyle=col;c.fillRect(i*4-26,j*4-24,4,4)}}
+ for(let i of [-6,6]){c.fillStyle='#00bfff';c.fillRect(i-4,20,8,13+6*Math.sin(t*41));c.fillStyle='white';c.fillRect(i-2,20,4,8)}
+ c.restore();
+}
+function hud(){
+ $('#score').textContent=String(score).padStart(4,'0');$('#best').textContent=String(best).padStart(4,'0');$('#lives').textContent='♥'.repeat(hp)||'—';
+}
+hud();
+function run(){
+ if(mode==='play')return;
+ if(mode!=='pause'){
+ items=[];sparks=[];time=score=shield=0;hp=3;x=target=W/2;rockTimer=.85;starTimer=.1;hud()}
+ mode='play';panel.hidden=true;pause.style.visibility='visible';start.blur();
+}
+function stop(dead=false){
+ if(mode!=='play')return;
+ keys.clear();mode=dead?'end':'pause';pause.style.visibility='hidden';panel.hidden=false;
+ $('h1').innerHTML=dead?'РЕЙД<br><b>ОКОНЧЕН</b>':'ПАУЗА';
+ $('p').textContent='Счёт '+score+'   •   Рекорд '+best;
+ start.textContent=dead?'ЕЩЁ РАЗ':'ПРОДОЛЖИТЬ';
+}
+start.onclick=run;pause.onclick=()=>stop();
+window.onblur=()=>stop();
+window.onkeydown=e=>{
+ if(e.repeat)return;
+ if(['KeyP','Escape','Space','Enter'].includes(e.code)){
+ e.preventDefault();if(mode==='play')stop();else if(mode==='pause'||['Space','Enter'].includes(e.code))run();return}
+ if(mode==='play')keys.add(e.code)
+};
+window.onkeyup=e=>keys.delete(e.code);
+function aim(e){if(mode==='play'&&!e.target.closest('button'))target=e.clientX}
+window.onpointermove=aim;window.onpointerdown=aim;
+function update(dt){
+ time+=dt;travel+=dt*180;shield-=dt;
+ const speed=Math.max(450,W*.85),level=Math.min(1,time/85);
+ const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+ if(dir)target=x+dir*speed*dt;
+ x=Math.max(26,Math.min(W-26,x+Math.sign(target-x)*Math.min(speed*dt,Math.abs(target-x))));
+ function spawn(good){
+ const r=good?17:rand(19,34),v=H*(.29+level*.24)*(good?1:rand(.9,1.18));
+ let X=rand(r,W-r);
+ if(good)X=Math.max(r,Math.min(W-r,x+rand(-W*.33,W*.33)));
+ items.push({x:X,y:-r,r,v,good,a:rand(0,6)})
+ }
+ if((rockTimer-=dt)<=0){spawn(false);rockTimer=(.67-.36*level)*Math.max(.68,Math.min(1.25,850/W))}
+ if((starTimer-=dt)<=0){spawn(true);starTimer=1.05}
+ for(let i=items.length-1;i>=0;i--){
+ const a=items[i];a.y+=dt*a.v;a.a+=dt;
+ if(a.y>H+a.r){items.splice(i,1);continue}
+ if(Math.hypot(x-a.x,y-a.y)>a.r+(a.good?23:14))continue;
+ items.splice(i,1);
+ if(a.good){score+=10;if(score>best){best=score;try{localStorage.starRaidBest=best}catch{}}}
+ else if(shield<=0){hp--;shield=1.6}
+ for(let j=0;j<18;j++)sparks.push({x:a.x,y:a.y,vx:rand(-145,145),vy:rand(-145,145),life:.4,color:a.good?'#ffda50':'#ff7080'});
+ hud();if(!hp){stop(true);break}
+ }
+ for(const s of sparks){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}
+ sparks=sparks.filter(s=>s.life>0);
+}
+function frame(now){
+ const dt=Math.min(.04,(now-last)/1000);last=now;t+=dt;
+ if(mode==='play')update(dt);
+ sky();
+ if(mode==='menu'){
+ const r=Math.min(W,H);
+ rock(W*.12,H*.35,r*.066,t*.16);rock(W*.81,H*.75,r*.047,-t*.33);
+ star(W*.23,H*.66+6*Math.sin(t),r*.031);star(W*.71,H*.2,r*.022);
+ star(W*.08,H*.8,r*.016);
+ }else{
+ for(const a of items)a.good?star(a.x,a.y,a.r):rock(a.x,a.y,a.r,a.a);
+ for(const s of sparks)circle(s.x,s.y,s.life*8,s.color)
+ }
+ ship();
+ if(mode==='pause'||mode==='end'){c.fillStyle='#040820bf';c.fillRect(0,0,W,H)}
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</html>
+

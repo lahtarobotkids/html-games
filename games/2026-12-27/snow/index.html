@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<title>Тише, Снежок!</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:#100e26;display:grid;place-items:center;color:#fff4db;font-family:"Trebuchet MS",Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+main{width:min(100vw,157.15dvh);position:relative;isolation:isolate}
+svg{display:block;width:100%;overflow:hidden}text{font-family:"Trebuchet MS",Arial,sans-serif;font-weight:bold}
+nav{position:absolute;bottom:3.5%;display:flex;justify-content:center;gap:2%;width:100%}
+button{color:#2e2043;font:900 clamp(14px,min(2vw,3vh),24px) "Trebuchet MS",Arial;border:2px solid #fff9d6;border-radius:20px;background:#ffca74;box-shadow:0 5px #b15e52,0 10px 24px #15102a60;padding:.72em 1.4em;cursor:pointer;touch-action:none}
+button:active,.pressed{translate:0 4px;box-shadow:0 1px #86485b;filter:brightness(.95)}
+#sleep{background:#b4adff;border-color:#ede8ff;box-shadow:0 5px #6958b5,0 10px 24px #15102a60}
+#sleep.on{background:#99ebd2;border-color:#e1fff6;box-shadow:0 5px #438a86}
+button:disabled{opacity:.52;cursor:default}
+kbd{font:700 .65em Arial;background:#ffffff75;border-radius:7px;padding:5px 8px;margin-left:10px}
+#dog{cursor:pointer;transform-origin:580px 526px;transition:transform .28s}
+#quilt{transition:transform .28s}
+.hiddenDog #dog{transform:translateY(172px) scale(.5)}
+.hiddenDog #quilt{transform:translateY(-58px)}
+#closed,#happy,#zzz,.hiddenDog #awake,.petting #dogEyes{display:none}
+.hiddenDog #closed,.hiddenDog #zzz,.petting #happy{display:block}
+#head{transform-origin:579px 425px;animation:breathe 3s ease-in-out infinite}
+.petting #head{animation:tilt .9s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(5px) rotate(2deg)}}
+@keyframes tilt{50%{transform:rotate(-7deg) translateY(3px)}}
+#tail{transform-origin:691px 481px;animation:wag .7s ease-in-out infinite alternate}
+.petting #tail{animation-duration:.16s}
+@keyframes wag{to{transform:rotate(36deg)}}
+#mom{transition:transform .25s;transform:translateX(160px)}
+#door{transform-origin:1033px 300px;transition:transform .32s}
+.visit #door{transform:scaleX(.14)}.visit #mom{transform:none}
+#light{opacity:0;transition:opacity .25s}.visit #light,.warn #light{opacity:1}
+.warn #knock{animation:knock .45s infinite alternate}#knock{opacity:0}
+@keyframes knock{to{opacity:1;transform:translateY(-7px)}}
+#hearts{pointer-events:none}#hand{display:none;pointer-events:none}.petting #hand{display:block;animation:stroke .65s infinite alternate ease-in-out}
+@keyframes stroke{to{transform:translate(-72px,13px) rotate(-5deg);transform-origin:630px 311px}}
+#result{position:absolute;inset:0;background:#110d30ae;text-align:center;place-content:center;backdrop-filter:blur(4px)}
+#result:not([hidden]){display:grid}h1{font-size:clamp(28px,5vw,68px);margin:0;color:#ffdd97}p{font-size:clamp(14px,2vw,24px);max-width:90vw;line-height:1.45}
+#again{justify-self:center}
+@media(max-width:680px){kbd{display:none}button{padding:.75em 1em;border-radius:14px}}
+@media(orientation:portrait){main{width:100vw}nav{bottom:-22%;gap:3%}button{font-size:clamp(13px,3.8vw,22px);padding:.9em .7em}#result{inset:-28% 0}main:before{content:'Тише, Снежок!';position:absolute;top:-23%;font:bold 7vw Georgia;width:100%;text-align:center}main:after{content:'Зажми «Гладить». Когда услышишь шаги, нажми «Спрятаться». Дождись, пока мама уйдёт.';position:absolute;top:129%;left:8%;width:84%;font-size:4vw;text-align:center;line-height:1.4;color:#cec9ed}}
+
+#food{background:#ffb882}#water{background:#89deff;box-shadow:0 5px #397bb2}#pet{background:#ffadcb}
+nav{gap:1.3%}button{padding:.73em 1em}#bowl,.drinking #kibble,.feeding #waterline{display:none}
+.feeding #bowl,.drinking #bowl{display:block}
+.feeding #head,.drinking #head{animation:eat .46s infinite alternate ease-in-out}
+@keyframes eat{from{transform:translateY(7px)}to{transform:translateY(27px) scale(.97)}}
+.warn #badge{animation:alarm .22s infinite alternate}
+@keyframes alarm{to{fill:#fc4c38}}
+@media(max-width:850px){kbd{display:none}nav button{font-size:2.2vw}}
+@media(orientation:portrait){nav{display:grid;grid-template-columns:42% 42%;gap:3vw;top:106%;bottom:auto}nav button{font-size:3.7vw}main:after{top:155%;font-size:3.6vw;content:'Удерживай кнопки по очереди. Не дай шкалам упасть до нуля! При звуке шагов спрячься.'}#result{bottom:-55%}main:has(#result:not([hidden])):after{display:none}}
+
+</style>
+<main>
+<svg viewBox="0 0 1100 700" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#27244f"/><stop offset="1" stop-color="#72588a"/></linearGradient>
+<linearGradient id="night" x2="0" y2="1"><stop stop-color="#121739"/><stop offset="1" stop-color="#586bb5"/></linearGradient>
+<linearGradient id="bed" x2=".2" y2="1"><stop stop-color="#7265bb"/><stop offset="1" stop-color="#342e74"/></linearGradient>
+<linearGradient id="fluff" x2=".15" y2="1"><stop stop-color="#fffef4"/><stop offset=".7" stop-color="#fff2dc"/><stop offset="1" stop-color="#e6c6bd"/></linearGradient>
+<radialGradient id="lamp"><stop stop-color="#ffd88b" stop-opacity=".85"/><stop offset="1" stop-color="#fb9560" stop-opacity="0"/></radialGradient>
+<pattern id="paper" width="38" height="44" patternUnits="userSpaceOnUse"><path d="M19 11l3 8 6 3-6 3-3 8-3-8-6-3 6-3Z" fill="#efe1ff" opacity=".055"/></pattern>
+<pattern id="stars" width="124" height="94" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M20 2l4 14 13 4-13 4-4 14-4-14-13-4 13-4Z" fill="#cfb9ff" opacity=".38"/><circle cx="82" cy="57" r="4" fill="#ffdd96" opacity=".7"/><circle cx="55" cy="10" r="2" fill="#ffe1ed" opacity=".6"/></pattern>
+<clipPath id="opening"><rect x="844" y="130" width="192" height="335"/></clipPath>
+<path id="blanket" d="M-20 447 Q156 482 332 490 Q445 508 517 521 Q600 540 724 502 Q898 469 1120 491V830H-20Z"/>
+</defs>
+<path fill="url(#wall)" d="M0 0h1100v700H0z"/><path fill="url(#paper)" d="M0 0h1100v700H0z"/>
+<path fill="#392846" d="M0 418h1100v200H0z"/><path stroke="#94749e" stroke-width="9" d="M0 416h1100"/>
+<!-- Лунное окно -->
+<rect x="72" y="92" width="241" height="242" rx="10" fill="url(#night)" stroke="#a08ac2" stroke-width="12"/>
+<circle cx="157" cy="168" r="68" fill="url(#lamp)" opacity=".45"/><path d="M165 132a38 38 0 1 0 28 56 34 34 0 0 1-28-56" fill="#ffe9ad"/>
+<g fill="#fff5c3"><circle cx="244" cy="150" r="3"/><circle cx="127" cy="217" r="2"/><circle cx="276" cy="194" r="2"/><circle cx="220" cy="201" r="2"/></g>
+<path fill="#23275a" d="M78 266h48v-29h46v44h38v-31h43v-25h53v104H78Z"/><path stroke="#ffd693" stroke-width="11" stroke-dasharray="8 12" d="M134 257h33m93 9h43m-89 16h26"/>
+<path stroke="#a08ac2" stroke-width="9" d="M201 100v229M77 230h235"/>
+<path fill="#564685" stroke="#8471b3" stroke-width="6" d="M35 86h90q-1 116-47 159l28 105H25Zm244 0h76l7 261h-64l23-105q-40-58-42-156"/>
+<path stroke="#efbc81" stroke-width="11" d="M34 245h55m225 0h47"/>
+<!-- Стол и лампа -->
+<circle id="lampGlow" cx="409" cy="239" r="191" fill="url(#lamp)"/>
+<rect x="333" y="331" width="170" height="122" rx="11" fill="#814966"/><rect x="323" y="324" width="195" height="17" rx="6" fill="#dc8b76"/>
+<path stroke="#ffba72" stroke-width="10" d="M412 244v75"/><ellipse cx="412" cy="319" rx="37" ry="7" fill="#ffd484"/>
+<path fill="#ffca78" stroke="#ffdf97" stroke-width="5" d="M377 191h70l21 71H355Z"/><ellipse cx="412" cy="261" rx="56" ry="8" fill="#fff3b9"/>
+<path d="M446 263v24" stroke="#ffe7ad" stroke-width="2"/><circle cx="446" cy="287" r="4" fill="#ffe7ad"/>
+<g transform="translate(572 132) rotate(-6)"><rect width="124" height="108" rx="7" fill="#efa77b"/><rect x="8" y="8" width="108" height="92" fill="#443e81"/><circle cx="76" cy="37" r="16" fill="#ffc586"/><path fill="#9388ca" d="M8 83l35-39 33 37 20-21 20 24v16H8Z"/></g>
+<!-- Дверь -->
+<rect x="831" y="116" width="216" height="353" rx="6" fill="#382442" stroke="#ae7892" stroke-width="9"/>
+<g clip-path="url(#opening)">
+<rect x="844" y="130" width="192" height="335" fill="#ffcf88"/>
+<g id="mom">
+<path fill="#543047" d="M886 317q-24-128 54-126 77 0 58 130Z"/>
+<path fill="#409e9d" d="M865 474l12-137q4-39 62-39t64 39l14 137"/>
+<path fill="#ffd4ac" d="M917 284h44v30l-22 26-22-26z"/>
+<ellipse cx="939" cy="256" rx="44" ry="51" fill="#ffd4ac"/>
+<path fill="#543047" d="M888 252q8-75 64-55 43 7 37 60-33-10-47-37-15 24-54 32"/>
+<g fill="#39283c"><ellipse cx="921" cy="260" rx="4" ry="6"/><ellipse cx="954" cy="260" rx="4" ry="6"/></g>
+<path fill="none" stroke="#7d4352" stroke-width="3" stroke-linecap="round" d="M912 248q7-6 16-2m19 0q7-4 15 1m-30 34q6 4 12 0"/>
+<path fill="none" stroke="#a4ebcf" stroke-width="6" d="M900 310l39 34 40-34m-40 34v101"/>
+<path stroke="#ffd4ac" stroke-width="22" stroke-linecap="round" d="M890 341l-17-44"/><ellipse fill="#ffd4ac" cx="872" cy="286" rx="15" ry="21"/>
+</g>
+<g id="door"><rect x="841" y="126" width="198" height="348" fill="#754562"/><path fill="#613959" stroke="#935b79" stroke-width="5" d="M865 152h148v133H865Zm0 170h148v119H865Z"/><circle cx="870" cy="303" r="11" fill="#ffc574"/></g></g>
+<path id="light" fill="#ffde8e" d="M843 459h192l65 80H688Z"/><path stroke="#ffdc92" stroke-width="5" d="M846 464h187"/>
+<g id="knock" fill="#ffea98"><path d="M800 232l-41-12 5-13zm1 22-46 6 4 13zm0-42-25-37 14-4z"/></g>
+<!-- Кровать -->
+<path fill="#9277b9" d="M0 419Q201 336 536 388L1100 503V700H0Z"/>
+<path fill="#eee2ff" stroke="#bca7e5" stroke-width="10" d="M5 367q-25-90 59-70 102-23 233-8 124-25 91 61 24 83-6 147L0 506Z"/>
+<path fill="#bf95c9" d="M67 454q129-39 290-7l37 55H61Z"/>
+<path fill="#30233f" d="M102 424q-43-139 106-151 143-16 157 126l-38 83H140Z"/>
+<ellipse cx="226" cy="407" rx="117" ry="96" fill="#ffca9f"/><circle cx="112" cy="411" r="23" fill="#ffbc94"/>
+<path fill="#462940" d="M97 405Q52 274 194 268l-19-20 53 15q116-14 145 96-45 0-84-36 3 19 18 42-69-8-110-47-19 47-100 87"/>
+<g fill="#f28b86" opacity=".55"><ellipse cx="187" cy="437" rx="22" ry="10"/><ellipse cx="320" cy="427" rx="16" ry="9"/></g>
+<g id="awake"><g fill="#342339"><ellipse cx="207" cy="402" rx="12" ry="16"/><ellipse cx="306" cy="396" rx="11" ry="15"/></g><g fill="white"><circle cx="212" cy="397" r="4"/><circle cx="310" cy="391" r="4"/></g><path d="M248 434q14 15 28-2" stroke="#a4525e" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+<g id="closed" fill="none" stroke="#512e42" stroke-width="6" stroke-linecap="round"><path d="M182 403q21 19 43-2m60-5q17 16 34-1"/><ellipse cx="258" cy="437" rx="7" ry="6"/></g>
+<g id="zzz" fill="#fff4c9"><text x="342" y="362" font-size="29">z</text><text x="371" y="332" font-size="39">Z</text><text x="412" y="291" font-size="50">Z</text></g>
+<!-- Снежок -->
+<g id="dog">
+<g id="tail"><path d="M674 477q86-3 74-65" fill="none" stroke="#ffe9cf" stroke-width="24" stroke-linecap="round"/><g id="pom"/></g>
+<g id="bodyFur"/>
+<g id="head"><g id="ears"/><g id="faceFur"/><g id="curls"/>
+<g id="dogEyes"><g fill="#302132" stroke="#b88e7c" stroke-width="3"><circle cx="539" cy="381" r="18"/><circle cx="620" cy="381" r="18"/></g><g fill="white"><circle cx="533" cy="375" r="6"/><circle cx="614" cy="375" r="6"/><circle cx="545" cy="387" r="3"/><circle cx="626" cy="387" r="3"/></g></g>
+<path id="happy" d="M521 386q18-22 36 0m45 0q18-22 36 0" fill="none" stroke="#472b31" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="579" cy="416" rx="55" ry="38" fill="#fffcf0"/>
+<path d="M558 421q21 11 42 0-4 32-22 30-16 0-20-30" fill="#63303f"/><path d="M565 434q14-9 28 0 0 23-14 23t-14-23" fill="#ff8f9e"/>
+<path d="M559 402q2-12 20-11t20 11q-3 14-20 17-17-3-20-17" fill="#2c202a"/><ellipse cx="573" cy="398" rx="7" ry="3" fill="#9b8181"/>
+<path d="M579 416q-10 15-27 4m27-4q11 15 27 4" fill="none" stroke="#553440" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M515 458q58 33 131 1" stroke="#32abbd" stroke-width="14" fill="none"/><circle cx="580" cy="479" r="15" fill="#ffbf4a" stroke="#ffe491" stroke-width="4"/>
+<g id="paws"/>
+</g>
+<g id="quilt"><use href="#blanket" fill="url(#bed)"/><use href="#blanket" fill="url(#stars)"/><path d="M-20 447 Q156 482 332 490 Q445 508 517 521 Q600 540 724 502 Q898 469 1120 491" fill="none" stroke="#bca8ee" stroke-width="24"/><path d="M-20 441 Q156 476 332 484 Q445 502 517 515 Q600 534 724 496 Q898 463 1120 485" fill="none" stroke="#e1d2ff" stroke-width="5"/></g>
+<g id="hand"><path d="M701 360l-55-39q-35-23-50-14l-33 10m64 10-48 1" stroke="#ffc99f" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M700 361l-39-29" stroke="#76c1cd" stroke-width="39" stroke-linecap="round"/></g>
+<g id="bowl" pointer-events="none">
+<path d="M512 461h136q-4 55-68 55t-68-55" fill="#38aac3" stroke="#286286" stroke-width="4"/>
+<ellipse cx="580" cy="461" rx="68" ry="15" fill="#28718a" stroke="#caf9ff" stroke-width="5"/>
+<ellipse id="waterline" cx="580" cy="462" rx="60" ry="11" fill="#84eeff"/>
+<g id="kibble" fill="#b46a36" stroke="#854526" stroke-width="2"><circle cx="533" cy="454" r="8"/><circle cx="547" cy="454" r="8"/><circle cx="561" cy="454" r="8"/><circle cx="575" cy="454" r="8"/><circle cx="589" cy="454" r="8"/><circle cx="603" cy="454" r="8"/><circle cx="617" cy="454" r="8"/><circle cx="631" cy="454" r="8"/><circle cx="529" cy="463" r="8"/><circle cx="543" cy="463" r="8"/><circle cx="557" cy="463" r="8"/><circle cx="571" cy="463" r="8"/><circle cx="585" cy="463" r="8"/><circle cx="599" cy="463" r="8"/><circle cx="613" cy="463" r="8"/><circle cx="627" cy="463" r="8"/></g>
+<text x="580" y="501" fill="white" font-size="24" text-anchor="middle">♥</text></g>
+<g id="hearts"></g>
+<!-- Верхняя панель -->
+<rect x="24" y="18" width="1052" height="70" rx="25" fill="#1e193ded" stroke="#75629c" stroke-width="2"/>
+<g transform="translate(46 0)">
+<text y="49" font-size="21" fill="#fff3e0" id="label0">Сытость</text><rect y="60" width="151" height="12" rx="6" fill="#554568"/><rect id="bar0" y="60" height="12" width="151" rx="6"/></g><g transform="translate(223 0)">
+<text y="49" font-size="21" fill="#fff3e0" id="label1">Вода</text><rect y="60" width="151" height="12" rx="6" fill="#554568"/><rect id="bar1" y="60" height="12" width="151" rx="6"/></g><g transform="translate(400 0)">
+<text y="49" font-size="21" fill="#fff3e0" id="label2">Ласка</text><rect y="60" width="151" height="12" rx="6" fill="#554568"/><rect id="bar2" y="60" height="12" width="151" rx="6"/></g><text x="578" y="60" font-size="20" id="count" fill="#ffdb8b"></text><rect id="badge" x="734" y="30" width="326" height="46" rx="18" fill="#296459"/>
+<text x="897" y="60" font-size="22" fill="white" text-anchor="middle" id="status"></text>
+<text x="550" y="579" fill="#fff6de" stroke="#372765" stroke-width="6" paint-order="stroke" font-size="24" text-anchor="middle" id="hint"></text>
+</svg>
+<nav><button id="food">Кормить<kbd>ПКМ</kbd></button><button id="water">Поить<kbd>Колёсико</kbd></button><button id="pet">Гладить<kbd>ЛКМ</kbd></button><button id="sleep">Спрятаться<kbd>Пробел</kbd></button></nav>
+<section id="result" hidden><h1></h1><p></p><button id="again">Ещё раз</button></section>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),main=$('main'),pet=$('#pet'),sleep=$('#sleep');
+function add(id,tag,attrs){
+ const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const k in attrs)e.setAttribute(k,attrs[k]);$('#'+id).appendChild(e);return e
+}
+function fluff(id,x,y,rx,ry,r,n){
+ for(let pass=0;pass<2;pass++){
+ for(let i=0;i<n;i++){
+ let a=i*6.283/n;
+ add(id,'circle',{cx:x+rx*Math.cos(a),cy:y+ry*Math.sin(a),r:r+Math.sin(i*37)*2+(pass?0:3),fill:pass?'url(#fluff)':'#d6b3ae'})
+ }
+ add(id,'ellipse',{cx:x,cy:y,rx:rx+r*.45,ry:ry+r*.48,fill:'url(#fluff)'})
+ }}
+fluff('pom',748,403,21,21,16,10);fluff('bodyFur',602,491,93,51,23,22);
+for(let x of [477,683])fluff('ears',x,393,29,53,21,15);
+fluff('faceFur',580,378,81,69,24,21);fluff('curls',580,318,66,21,22,14);
+for(let x of [505,656])fluff('paws',x,496,28,12,16,10);
+let phase,elapsed,round,needs,asleep,holding,limit,nextHeart,step,prev=performance.now(),audio;
+function sound(){
+ try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}
+}
+function noise(f,d,v){
+ if(!audio||audio.state!=='running')return;
+ const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+ osc.frequency.setValueAtTime(f,now);osc.frequency.exponentialRampToValueAtTime(f*.46,now+d);
+ gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(v,now+.017);gain.gain.exponentialRampToValueAtTime(.001,now+d);
+ osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+d)
+}
+const buttons=[$('#food'),$('#water'),pet],labels=['Сытость','Вода','Ласка'],colors=['#ffba7d','#75dfff','#ff8ebc'],classes=['feeding','drinking','petting'],keys=['KeyA','KeyS','KeyF'];
+const total=7;
+let source,urgent,wheelTimer;
+function meters(){
+ let low=-1;
+ needs.forEach((v,i)=>{
+ const bar=$('#bar'+i);
+ bar.setAttribute('width',v*1.51);bar.setAttribute('fill',v<=25?'#ff4949':colors[i]);
+ $('#label'+i).textContent=labels[i]+' '+Math.ceil(v)+'%';
+ if(v<=25&&(low<0||v<needs[low]))low=i
+ });
+ if(low!==urgent){urgent=low;hint()}
+}
+function change(p,d=0){
+ phase=p;elapsed=0;limit=d;step=0;
+ main.classList.toggle('visit',p==='visit'||p==='caught');main.classList.toggle('warn',p==='warn');
+ if(p==='steps')noise(155,.2,.26);
+ if(p==='visit')noise(320,.28,.1);
+ refresh()
+}
+function reset(){
+ clearTimeout(wheelTimer);round=0;needs=[76,68,61];asleep=false;holding=-1;nextHeart=0;urgent=-1;$('#result').hidden=true;
+ $('#hearts').replaceChildren();change('ready');meters()
+}
+function hint(){
+ $('#hint').textContent=phase==='ready'?'Погладь Снежка или выбери действие внизу':
+ phase==='visit'||phase==='leaving'?'Тихо… Не просыпайся!':phase==='warn'?(asleep?'Лежи тихо…':'Скорее прячь Снежка!'):
+ asleep?'Можно проснуться!':urgent>=0?['Снежок голоден! Покорми его.','Снежок хочет пить!','Снежку нужна ласка!'][urgent]:
+ holding>=0?['Снежок ест','Снежок пьёт','Снежок доволен!'][holding]:'Следи за шкалами и слушай шаги!';
+}
+function refresh(){
+ const ended=!$('#result').hidden;
+ main.classList.toggle('hiddenDog',asleep);
+ buttons.forEach((el,i)=>{
+ main.classList.toggle(classes[i],holding===i);el.classList.toggle('pressed',holding===i);el.disabled=asleep||ended
+ });
+ sleep.disabled=ended||phase==='ready';sleep.classList.toggle('on',asleep);
+ sleep.innerHTML=(asleep?'Проснуться':'Спрятаться')+'<kbd>Пробел</kbd>';
+ $('#count').textContent='Проверки '+round+' / '+total;
+ let danger=phase==='warn',watch=phase==='visit'||phase==='leaving'||phase==='caught';
+ $('#badge').setAttribute('fill',watch?'#b32e56':danger?'#bc342b':'#296459');
+ $('#status').textContent=phase==='leaving'?'Мама выходит…':watch?'Мама в комнате!':danger?'Мама идёт!':phase==='ready'?'Тише, Снежок!':'Дверь закрыта';
+ hint()
+}
+function finish(p,msg){
+ holding=-1;$('#result').hidden=false;change(p);
+ $('h1').textContent=p==='won'?'Сладких снов!':'Вы проиграли';
+ $('p').textContent=msg
+}
+function start(i,who){
+ if(asleep||!$('#result').hidden)return;
+ sound();holding=i;source=who;nextHeart=0;
+ if(phase==='ready')change('safe',5.3);else refresh()
+}
+function release(who){if(holding>=0&&(who===source||who===undefined)){holding=-1;refresh()}}
+function hide(){
+ if(!$('#result').hidden||phase==='ready')return;
+ sound();holding=-1;asleep=!asleep;
+ if(!asleep&&(phase==='visit'||phase==='leaving')){finish('caught','Ты проснулся, пока мама ещё была в комнате.');return}
+ refresh()
+}
+const field=$('svg');
+field.onmousedown=e=>{
+ if(e.button<0||e.button>2)return;
+ e.preventDefault();
+ start([2,1,0][e.button],'mouse'+e.button)
+};
+window.onmouseup=e=>release('mouse'+e.button);
+field.oncontextmenu=field.onauxclick=e=>e.preventDefault();
+field.addEventListener('wheel',e=>{
+ e.preventDefault();
+ if(!e.deltaY||asleep||!$('#result').hidden||source==='mouse1'&&holding===1)return;
+ start(1,'wheel');
+ clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>release('wheel'),350)
+},{passive:false});
+[...buttons,$('#dog')].forEach((el,i)=>el.onpointerdown=e=>{
+ if(e.pointerType==='mouse'&&(i===3||e.button!==0))return;
+ e.preventDefault();el.setPointerCapture(e.pointerId);start(Math.min(i,2),e.pointerId)
+});
+window.onpointerup=window.onpointercancel=e=>release(e.pointerId);
+sleep.onclick=hide;$('#again').onclick=reset;
+window.onkeydown=e=>{
+ if(![...keys,'Space','Enter'].includes(e.code))return;
+ e.preventDefault();if(e.repeat)return;
+ if(!$('#result').hidden){if(e.code==='Enter')reset();return}
+ if(keys.includes(e.code))start(keys.indexOf(e.code),e.code);else hide()
+};
+window.onkeyup=e=>release(e.code);
+window.onblur=()=>release();
+function heart(){
+ const x=505+Math.random()*160,h=add('hearts','text',{x,y:297,fill:'#ff95ae','font-size':32+Math.random()*13});
+ h.textContent='♥';let a=h.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-108px)',opacity:0}],{duration:1150});a.onfinish=()=>h.remove()
+}
+function update(dt){
+ elapsed+=dt;
+ for(let i=0;i<3;i++){
+ const drain=[2.45,2.95,3.2][i]*(1+round*.043);
+ needs[i]=Math.max(0,Math.min(100,needs[i]+dt*((holding===i?21:0)-drain)));
+ if(needs[i]===0){
+ meters();finish('lost',['Снежок умер от голода. Не забывай его кормить.','Снежок умер от жажды. Не забывай давать ему воду.','Снежку не хватило ласки. Гладь его чаще.'][i]);return
+ }}
+ meters();
+ if(holding===2){
+ nextHeart-=dt;if(nextHeart<=0){heart();nextHeart=.33}
+ }
+ if(phase==='steps'&&elapsed>.36*(step+1)){step++;noise(150-step*7,.21,.29)}
+ if(elapsed<limit)return;
+ if(phase==='safe')change('steps',.86+Math.random()*.37);
+ else if(phase==='steps'){noise(122,.23,.35);change('warn',1.45-round*.05)}
+ else if(phase==='warn'){
+ if(!asleep)finish('caught','Мама заметила Снежка. Не забудь спрятаться!');
+ else change('visit',1.8+Math.random()*1.25)
+ }else if(phase==='visit')change('leaving',.42);
+ else if(++round===total)finish('won','Ты позаботился о Снежке и прошёл все семь проверок!');
+ else change('safe',4.15+Math.random()*1.85-round*.12)
+}
+function tick(now){
+ const dt=Math.min(.08,(now-prev)/1000);prev=now;
+ if(!document.hidden&&$('#result').hidden&&phase!=='ready')update(dt);
+ requestAnimationFrame(tick)
+}
+reset();requestAnimationFrame(tick)
+</script>
+</html>
+

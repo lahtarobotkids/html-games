@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Навстречу тебе ♥</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 45%,#422352,transparent 74%),#160f28;color:#fff4df;font:16px 'Segoe UI',sans-serif;min-height:100svh;display:grid;place-items:center;user-select:none}
+main{width:min(94vw,1060px,137vh);text-align:center;padding:16px 0}
+h1{font:bold clamp(28px,5.3vw,62px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0;text-shadow:0 4px #7f395c}
+i{font:normal .55em Arial;color:#ff88a4;vertical-align:middle}
+p{margin:10px 0 20px;color:#e3cce4;font-size:clamp(14px,1.8vw,18px)}
+section{position:relative;overflow:hidden;border:3px solid #ad739c;border-radius:20px;box-shadow:0 7px #502d56,0 20px 60px #0f071b88}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
+header,footer,.group{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{position:absolute;inset:4% 2.4% auto;pointer-events:none}
+header span,button{background:#291b40ec;border:1px solid #ffffff40;border-radius:12px;padding:.52em .85em;color:#fff6e8;font:bold clamp(12px,1.8vw,18px) 'Segoe UI',sans-serif}
+button{cursor:pointer;pointer-events:auto;touch-action:none}
+button:hover,button:active{background:#733d70}
+#score{color:#ff7498;letter-spacing:.13em}
+footer{margin-top:22px;color:#d9bfdc;font-size:14px}
+kbd{display:inline-block;padding:6px 11px;background:#39284c;border-radius:7px;box-shadow:0 3px #604368;color:white;font:bold 15px Arial}
+#touch{display:none}#touch button{font-size:23px;min-width:60px}
+#end{position:absolute;inset:0;background:#241636b8;display:grid;place-content:center;backdrop-filter:blur(3px)}
+#end[hidden]{display:none}h2{font:bold clamp(21px,4vw,46px) Georgia;margin:0}
+#next{background:#a73360;justify-self:center}
+@media(pointer:coarse),(max-width:680px){footer{display:none}#touch{display:flex;margin-top:18px}main{width:96vw}section{border-radius:12px}header span,header button{padding:.32em .6em}p{margin:7px 0 12px}}
+@media(max-height:500px){h1,main>p{display:none}main{padding:4px 0;width:min(96vw,150vh)}#touch{margin-top:8px}#touch button{padding:5px 16px}}
+</style>
+<main>
+<h1><i>♥</i> Навстречу тебе <i>♥</i></h1>
+<p id="hint">Собери пять сердечек и доберись до любимого зайчика.</p>
+<section>
+<canvas width="480" height="250" aria-label="Игра про двух зайчиков"></canvas>
+<header><span id="level"></span><div class="group"><span id="score"></span><button id="restart" title="Начать уровень заново" aria-label="Начать уровень заново">↻</button></div></header>
+<div id="end" hidden><h2></h2><p id="note"></p><button id="next"></button></div>
+</section>
+<footer><div class="group"><kbd>←</kbd><kbd>→</kbd> Движение</div><div class="group"><kbd>Пробел</kbd> Прыжок</div><div class="group"><kbd>R</kbd> Заново</div></footer>
+<footer id="touch"><div class="group"><button data-k="l">←</button><button data-k="r">→</button></div><button data-k="j">↑ Прыжок</button></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),bg=document.createElement('canvas')
+bg.width=480;bg.height=250
+let g=bg.getContext('2d'),seed=2,t=0,n=0,p,land,hearts,fx,keys={},jump=0,won=false
+const rand=()=> (seed=seed*16807%2147483647)/2147483647
+function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function disk(x,y,r,color){for(let j=-r;j<=r;j++){let w=Math.round(Math.sqrt(r*r-j*j));box(x-w,y+j,2*w+1,1,color)}}
+function star(x,y,a){box(x-a,y,a*2+1,1,'#fff4cd');box(x,y-a,1,a*2+1,'#fff4cd')}
+const maps=[
+[[0,105,217],[122,66,182],[209,60,145],[290,66,181],[375,105,217]],
+[[0,84,219],[104,55,176],[183,46,133],[254,50,175],[323,48,129],[392,88,174]],
+[[0,72,221],[96,45,177],[165,42,132],[230,42,87],[296,43,145],[365,39,190],[420,60,148]]]
+function scenery(){
+g=bg.getContext('2d');seed=33+n
+let grad=g.createLinearGradient(0,0,0,185)
+;[['#65459b','#e980ac','#ffd590'],['#374481','#a872c2','#ffab89'],['#211e56','#674897','#e98db2']][n].forEach((a,i)=>grad.addColorStop(i*.5,a))
+box(0,0,480,250,grad)
+for(let i=0;i<95;i++)star(rand()*480,rand()*125,rand()<.16?2:0)
+let mx=[324,137,374][n],my=[86,76,80][n]
+for(let r=44;r>23;r-=5)disk(mx,my,r,'#ffecb312')
+disk(mx,my,23,'#fff4c9')
+for(let i=0;i<16;i++){
+let x=rand()*520-40,y=48+rand()*99
+for(let j=0;j<7;j++)box(x+rand()*38,y+rand()*5,10+Math.floor(rand()*32),2,'#ffc4c635')
+}
+for(let k=0;k<3;k++)for(let x=0;x<480;x+=2){
+let y=136+k*16+12*Math.sin(x/34+k*4)+7*Math.cos(x/17+k)+rand()*3
+box(x,y,2,200-y,['#96538988','#794681','#59376e'][k])
+}
+box(0,181,480,69,'#a35990')
+for(let i=0;i<520;i++){
+let x=rand()*480,y=181+rand()*69
+box(x,y,2+Math.floor(rand()*15),1,Math.abs(x-mx)<rand()*55?'#ffd3a0':'#65397c55')
+}
+for(let side of [0,1]){
+let X=x=>side?478-x:x
+for(let i=0;i<30;i++)box(X(16+6*Math.sin(i/8)),55+i*6,7,7,'#44254f')
+for(let i=0;i<85;i++){
+let x=rand()*100,y=rand()*55-x*.45
+disk(X(x),y,8+Math.floor(rand()*15),['#633267','#80386d','#ac4779','#cf5986'][i%4])
+}
+for(let i=0;i<60;i++)box(X(rand()*82),rand()*75,2,2,'#ff98af')
+}
+for(let [x,w,y] of land){
+box(x,y,w,11,'#492449')
+for(let j=0;j<w;j+=3){
+let h=8+Math.floor(rand()*7)+Math.floor(Math.sin(j/w*Math.PI)*6)
+box(x+j,y+3,3,h,'#44234a');box(x+j,y+4,3,h-5,rand()<.4?'#713960':'#583055')
+box(x+j,y,3,4+Math.floor(rand()*4),'#b84d79');box(x+j,y-1,3,3,'#ff96aa')
+if(rand()<.38)box(x+j,y-3,1,3,'#ffc4b4')
+if(rand()<.1){box(x+j,y-6,1,5,'#83ba9e');star(x+j,y-6,1)}
+}}
+g=c
+}
+const heart=['01100110','12211221','13222221','12222221','01222210','00122100','00011000']
+const bun=['00110001100','01221012210','01231013210','01231013210','01221112210','01222222210','12222222221','12224222241','12552224221','01222222210','00166666100','01662222210','11222212210','12122212210','01111111110']
+function sprite(rows,x,y,palette,flip=false){rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(+v)box(x+2*(flip?row.length-1-i:i),y+j*2,2,2,palette[v])}))}
+function bunny(x,y,dark,flip){
+let bob=Math.sin(t*4)>0?1:0
+sprite(bun,x-11,y-30+bob,['','#321e40',dark?'#736080':'#fff6df','#ff9aa7',dark?'#fff5cd':'#351d37','#ff8a99',dark?'#88efd9':'#ee385e'],flip)
+if(dark){box(x+3,y-26,4,5,'#ff7398');box(x+9,y-26,4,5,'#ff7398');box(x+7,y-25,2,3,'#fff3ce')}
+}
+function spawn(){p={x:32,y:land[0][2],v:0,ground:true,left:false};jump=0}
+function refresh(){
+let a=hearts.filter(h=>h.got).length
+$('#score').textContent='♥'.repeat(a)+'♡'.repeat(5-a)
+$('#hint').textContent=a===5?'Все сердечки собраны! Прыгай к зайчику справа.':'Собери пять сердечек и доберись до любимого зайчика.'
+}
+function start(i){
+n=i;land=maps[i];won=false;fx=[];keys={};spawn()
+hearts=land.slice(0,5).map(([x,w,y],j)=>({x:j?x+w/2:58,y:y-32,got:false}))
+if(i===0)hearts[4].x=420
+$('#end').hidden=true;$('#level').textContent=['1 / 3  ·  Закат','2 / 3  ·  Сумерки','3 / 3  ·  Звёздная ночь'][i]
+refresh();scenery()
+}
+function burst(x,y){for(let i=0;i<16;i++)fx.push({x,y,vx:Math.random()*100-50,vy:-Math.random()*100,life:.6})}
+function step(dt){
+if(won)return
+let dir=+!!keys.r-!!keys.l
+if(dir)p.left=dir<0
+p.x=Math.max(10,Math.min(470,p.x+dir*132*dt))
+if(jump>0&&p.ground){p.v=-290;jump=0}
+jump-=dt
+let prev=p.y;p.v+=620*dt;p.y+=p.v*dt;p.ground=false
+for(let [x,w,y] of land)if(p.x>x-6&&p.x<x+w+6&&prev<=y&&p.y>=y&&p.v>=0){p.y=y;p.v=0;p.ground=true;break}
+if(p.y>286)spawn()
+for(let h of hearts)if(!h.got&&Math.abs(h.x-p.x)<16&&Math.abs(h.y-p.y+15)<24){h.got=true;burst(h.x,h.y);refresh()}
+if(p.x>=425&&p.ground&&p.y===land.at(-1)[2]&&hearts.every(h=>h.got)){
+won=true;burst(438,p.y-32)
+$('h2').textContent=['Первая встреча ♥','Вместе до темноты ♥','Наконец-то вместе! ♥'][n]
+$('#note').textContent=['«Я так ждал тебя. Пойдём смотреть на звёзды?»','«С тобой даже самые высокие прыжки мне по плечу!»','15 сердечек собраны. «Мой дом там, где ты».'][n]
+$('#next').textContent=n===2?'Сыграть ещё раз':'Дальше →'
+$('#end').hidden=false
+}}
+function draw(dt){
+c.drawImage(bg,0,0)
+for(let i=0;i<32;i++)box((i*97+t*9)%480,(i*43+t*13)%250,2,1,'#ffd2db')
+for(let h of hearts)if(!h.got){
+let y=h.y+Math.sin(t*3+h.x)*3
+disk(h.x,y,12,'#ffdaaf40')
+sprite(heart,h.x-8,y-7,['','#9b1647','#ff305d','#fff3df'])
+star(h.x+9,y-8,1)}
+bunny(448,land.at(-1)[2],true,true)
+bunny(p.x,p.y,false,p.left)
+for(let f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=160*dt;f.life-=dt;star(f.x,f.y,1)}
+fx=fx.filter(f=>f.life>0)
+}
+let last=0
+function frame(ms){let dt=Math.min(.05,(ms-last)/1000);last=ms;t+=dt
+for(let i=0;i<5;i++)step(dt/5)
+draw(dt);requestAnimationFrame(frame)}
+function press(k,on){if(k==='j'&&on&&!keys.j)jump=.13;keys[k]=on}
+const controls={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j'}
+onkeydown=e=>{if(e.code==='KeyR')start(n)
+if(won&&e.code==='Enter'&&!e.repeat){e.preventDefault();start((n+1)%3);return}
+if(controls[e.code]){e.preventDefault();press(controls[e.code],true)}}
+onkeyup=e=>press(controls[e.code],false)
+onblur=()=>{keys={};jump=0}
+document.querySelectorAll('[data-k]').forEach(b=>{
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.k,true)}
+b.onlostpointercapture=()=>press(b.dataset.k,false)})
+$('#restart').onclick=()=>start(n)
+$('#next').onclick=()=>start((n+1)%3)
+start(0);requestAnimationFrame(frame)
+</script></html>
+

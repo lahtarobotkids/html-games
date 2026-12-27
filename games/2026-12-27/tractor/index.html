@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Трактор — Большой урожай</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#324827;color:#fff9dd;font-family:Arial,sans-serif;overflow:hidden}
+main{position:relative;height:100dvh;touch-action:none;user-select:none;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;z-index:-1}
+header,footer{position:absolute;display:flex;align-items:center;gap:clamp(10px,4vw,60px);left:5%;right:5%}
+header{top:2%;font:bold clamp(17px,2.1vw,30px) monospace}
+small,footer,aside{display:block;color:#fff2c9;font:700 11px Arial;letter-spacing:2px;text-transform:uppercase}
+small{margin-bottom:5px}
+#lives{color:#beef76;letter-spacing:3px}
+button{color:white;cursor:pointer;font:bold 18px Arial;border:1px solid #ffffff36;background:#23361dcc;border-radius:12px;width:46px;height:46px}
+button:hover{filter:brightness(1.25)}
+button:active{transform:translateY(3px)}
+#pause{margin-left:auto}
+section{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;pointer-events:none}
+aside{color:#ffdc67;letter-spacing:5px}
+h1{font:italic 1000 min(12vw,12vh,118px)/.93 Arial,sans-serif;letter-spacing:-.05em;margin:2.6vh 0;text-shadow:0 .06em #97471e,0 .11em #512b1a;-webkit-text-stroke:.025em}
+b{color:#ffda50;text-shadow:0 .06em #d9692e,0 .11em #451f47}
+p{font-size:clamp(15px,2vw,20px);line-height:1.55;margin:3.5vh auto;max-width:90%;text-shadow:0 2px 6px black}
+#start{pointer-events:auto;background:#ffda50;color:#191634;border:0;box-shadow:0 5px #de792b,0 10px 38px #ffaa002a;width:235px;height:58px;letter-spacing:2px;font-weight:900}
+footer{bottom:2%;justify-content:center;text-align:center;line-height:1.7}
+@media(max-width:550px){small,footer{font-size:9px;letter-spacing:1px}aside{font-size:9px;letter-spacing:3px}button{width:39px;height:39px}}
+@media(max-height:500px){aside,footer{display:none}#start{height:42px}section{top:55%}}
+</style>
+<main>
+<canvas></canvas>
+<header><div><small>Тюки</small><span id="score">0000</span></div><div><small>Рекорд</small><span id="best">0000</span></div><div><small>Топливо</small><span id="lives">100%</span></div><button id="pause" aria-label="Пауза" style="visibility:hidden">Ⅱ</button></header>
+<section><aside>✦ &nbsp; Большой урожай &nbsp; ✦</aside><h1>ТРАКТОР</h1><p>Собирай тюки сена и красные канистры.<br>Объезжай камни!</p><button id="start">▶ &nbsp; ПОЕХАЛИ</button></section>
+<footer>← → &nbsp; / &nbsp; A D &nbsp; • &nbsp; Мышь или палец &nbsp; • &nbsp; P — пауза</footer>
+</main>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),panel=$('section'),start=$('#start'),pause=$('#pause');
+let w,h,left,width,x,y,goal,state='menu',score=0,best=0,fuel=100,dist=0,time=0,next=0,flash=0,items=[],keys=new Set(),last=performance.now(),row=0;
+try{best=Number(localStorage.tractorBest)||0}catch{}
+function resize(){
+ let d=Math.min(devicePixelRatio,2),old=width||1,offset=left||0;
+ w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;c.setTransform(d,0,0,d,0,0);
+ width=Math.min(900,w*.93);left=(w-width)/2;
+ x=goal=x?left+(x-offset)*width/old:w/2;y=h-Math.min(128,h*.19);
+ for(let o of items)o.x=left+(o.x-offset)*width/old;
+}
+resize();window.onresize=resize;
+function rect(a,b,u,v,color,r=0){
+ c.fillStyle=color;if(!r)c.fillRect(a,b,u,v);else{c.beginPath();c.roundRect(a,b,u,v,r);c.fill()}
+}
+function dot(a,b,r,color){c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,7);c.fill()}
+function field(){
+ rect(0,0,w,h,'#719436');
+ const n=Math.max(4,Math.round(width/92)),step=width/n;
+ for(let i=0;i<n;i++){
+ let a=left+i*step;
+ rect(a,0,step+1,h,i%2?'#c08c4b':'#ca9855');
+ for(let k=0;k<4;k++)rect(a+k*step/4,0,4,h,'#81502e38');
+ for(let j=-1;j<h/74;j++){
+ let b=j*74+dist%74;
+ for(let k=0;k<6;k++)rect(a+(k*31+i*23)%Math.floor(step),b+k*12,4+k,3,k%2?'#edb965':'#ab743c',1)
+ }
+ }
+ for(const side of [-1,1]){
+ c.save();c.translate(side<0?left:left+width,0);c.scale(side,1);
+ rect(-5,0,10,h,'#64452a55');rect(5,0,7,h,'#edc879');
+ for(let j=-1;j<h/90;j++){
+ let b=j*90+dist%90;
+ rect(2,b,14,16,'#85552b',2);rect(2,b,13,11,'#ffe19a',2);
+ for(let i=28;i<left+40;i+=76){
+ dot(i+7,b+12,32,'#476b2d');dot(i,b,31,'#598329');dot(i-4,b-6,25,'#89ae36');dot(i+6,b-10,13,'#a4bf41');
+ dot(i+12,b+39,4,'#fff7cc');dot(i+18,b+44,3,'#ffcc42')
+ }
+ }c.restore()
+ }
+}
+function tractor(){
+ c.save();c.translate(x,y);let scale=Math.min(1,h/550);c.scale(scale,scale);
+ rect(-33,-36,74,96,'#532f2166',16);
+ rect(-24,-32,48,70,'#253034',6);
+ for(let s of [-1,1]){
+ for(let [a,b,u,v] of [[s*24,-28,14,30],[s*29,23,20,47]]){
+ rect(a-u/2,b-v/2,u,v,'#1f2725',5);
+ for(let i=0;i<v-4;i+=8)rect(a-u/2,b-v/2+i+dist%8*.5,u,4,'#434946',1)
+ }
+ }
+ rect(-17,-49,34,54,'#28552c',6);rect(-15,-47,30,50,'#73bc30',5);
+ rect(-12,-44,24,5,'#ffdd52',2);rect(-9,-36,18,24,'#96d347',3);
+ for(let i=0;i<4;i++)rect(-6,-32+i*4,12,2,'#478535');
+ rect(13,-34,6,22,'#202824',2);dot(16,-33,4,'#626455');
+ for(let s of [-1,1]){
+ rect(s*24-6,0,12,41,'#579324',3);rect(s*24-5,33,10,6,'#ff4221',2)
+ }
+ rect(-22,-9,44,47,'#25373a',5);rect(-19,-6,38,40,'#91dce3',4);
+ rect(-23,3,46,28,'#38721d',5);rect(-22,2,44,25,'#87cc38',4);rect(-17,5,34,17,'#ace258',3);
+ dot(-17,8,5,'#d86711');dot(-17,7,3,'#ffce38');
+ rect(-9,38,18,7,'#35352a',2);
+ c.restore()
+}
+function draw(kind,a,b){
+ c.save();c.translate(a,b);rect(-20,-12,45,35,'#62381866',10);
+ if(kind==='hay'){
+ rect(-23,-17,46,35,'#a65d14',6);rect(-22,-17,44,30,'#ffbf2f',5);
+ for(let i=0;i<6;i++)rect(-20+i%3,-14+i*5,37,2,i%2?'#ed9321':'#ffe679',1);
+ for(let s of [-13,10])rect(s,-17,4,34,'#85451d',2)
+ }else if(kind==='gas'){
+ rect(-12,-23,18,12,'#932412',3);rect(-8,-20,11,5,'#ffbb77');rect(7,-22,9,10,'#333b31');
+ rect(-17,-15,34,35,'#98251a',5);rect(-16,-15,32,31,'#f03822',4);
+ rect(-3,-10,6,21,'#fff7c5');rect(-10,-3,20,6,'#fff7c5')
+ }else{
+ dot(0,0,23,'#49433e');dot(-2,-3,20,'#777471');dot(-6,-9,13,'#aba8a0');dot(13,9,12,'#55504a');dot(12,6,9,'#88857d')
+ }
+ c.restore()
+}
+function hud(){
+ $('#score').textContent=score;$('#best').textContent=best;$('#lives').textContent=Math.ceil(fuel)+'%';$('#lives').style.color=fuel<25?'#ff8e72':'#bef480'
+}
+hud();
+function play(){
+ if(state==='play')return;
+ if(state!=='pause'){x=goal=w/2;time=score=dist=next=flash=row=0;fuel=100;items=[];hud()}
+ state='play';panel.hidden=true;pause.style.visibility='visible';start.blur()
+}
+function stop(end=false){
+ if(state!=='play')return;
+ state=end?'end':'pause';keys.clear();panel.hidden=false;pause.style.visibility='hidden';
+ $('aside').textContent=end?'Топливо закончилось':'Большой урожай';
+ $('h1').textContent=end?'ФИНИШ':'ПАУЗА';
+ $('p').textContent='Собрано тюков — '+score+'   •   Рекорд — '+best;
+ start.textContent=end?'ЕЩЁ РАЗ':'ПРОДОЛЖИТЬ'
+}
+start.onclick=play;pause.onclick=()=>stop();window.onblur=()=>stop();
+window.onkeydown=e=>{
+ if(e.repeat)return;
+ if(['Space','Enter','Escape','KeyP'].includes(e.code)){
+ e.preventDefault();if(state==='play')stop();else if(state==='pause'||['Space','Enter'].includes(e.code))play();return
+ }
+ if(state==='play')keys.add(e.code)
+};
+window.onkeyup=e=>keys.delete(e.code);
+function aim(e){if(state==='play'&&!e.target.closest('button'))goal=e.clientX}
+window.onpointermove=window.onpointerdown=aim;
+function update(dt){
+ time+=dt;flash=Math.max(0,flash-dt);
+ const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+ const move=Math.max(360,width*1.1)*dt;
+ if(dir)goal=x+dir*move;
+ x=Math.max(left+36,Math.min(left+width-36,x+Math.sign(goal-x)*Math.min(move,Math.abs(goal-x))));
+ const step=Math.min(530,Math.max(160,h*.3)+time*3)*dt;
+ dist+=step;next-=step;fuel=Math.max(0,fuel-dt*3.6);
+ if(next<=0){
+ const count=Math.max(3,Math.floor(width/110)),lane=Math.floor(Math.random()*count);
+ function add(kind,i){items.push({kind,x:left+width*(i+.5)/count,y:-35})}
+ add(++row%6?'hay':'gas',lane);
+ const other=(lane+1+Math.floor(Math.random()*(count-1)))%count;
+ if(row>1)add('stone',other);
+ if(time>25&&count>=4)add('stone',(other+1)%count===lane?(other+2)%count:(other+1)%count);
+ next=Math.max(160,h*.29)
+ }
+ for(let i=items.length-1;i>=0;i--){
+ let o=items[i];o.y+=step;
+ if(o.y>h+35){items.splice(i,1);continue}
+ if(Math.abs(x-o.x)>19+32*Math.min(1,h/550)||Math.abs(y-o.y)>13+40*Math.min(1,h/550))continue;
+ items.splice(i,1);
+ if(o.kind==='hay'){score++;if(score>best){best=score;try{localStorage.tractorBest=best}catch{}}}
+ else if(o.kind==='gas')fuel=Math.min(100,fuel+28);
+ else{fuel=Math.max(0,fuel-20);flash=.28}
+ }
+ hud();if(fuel<=0)stop(true)
+}
+function frame(now){
+ let dt=Math.min(.04,(now-last)/1000);last=now;
+ if(state==='play')update(dt);
+ field();
+ for(let o of items)draw(o.kind,o.x,o.y);
+ 
+ if(state!=='menu')tractor();
+ if(flash>0)rect(0,0,w,h,'#ff230040');
+ if(state!=='play'){
+ rect(0,0,w,h,'#15240955');
+ let g=c.createRadialGradient(w/2,h*.45,0,w/2,h*.45,Math.max(290,Math.min(w,h)*.58));
+ g.addColorStop(0,'#1c2712e8');g.addColorStop(1,'#19260a00');rect(0,0,w,h,g)
+ }
+ if(state==='menu'){tractor();draw('hay',w/2-width*.34,h*.72);draw('gas',w/2+width*.34,h*.72)}
+ rect(0,0,w,Math.max(66,h*.115),'#182d18ee');
+ if(h>500)rect(0,h-46,w,46,'#182d18ee');
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</html>
+

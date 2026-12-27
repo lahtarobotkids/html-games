@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Неон Драйв</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}
+body{margin:0;background:#100b27;color:white;font:700 16px Arial,sans-serif;overflow:hidden}
+canvas,main{position:absolute;inset:0;width:100%;height:100%}
+main{pointer-events:none;text-align:center}
+header{display:flex;align-items:center;text-align:left;gap:clamp(20px,5vw,70px);padding:3vh 4vw}
+small{display:block;color:#a49ed6;letter-spacing:2px;font-size:10px;margin-bottom:4px}
+b{font:italic 900 clamp(19px,3.3vh,34px) Arial;font-variant-numeric:tabular-nums}
+#best{color:#ffdc68}
+button{pointer-events:auto;cursor:pointer;color:white;background:#231b45cc;border:1px solid #ffffff47;border-radius:12px;font:900 20px Arial}
+button:active{transform:translateY(3px)}
+#pause{margin-left:auto;width:46px;height:46px}
+[hidden]{display:none!important}
+h1{position:absolute;top:13%;width:100%;margin:0;transform:skew(-12deg) rotate(-4deg);font:1000 min(11vh,18vw)/.82 Arial;letter-spacing:-.06em;text-shadow:0 .05em #7470ff,0 .1em #24154f}
+em{display:block;font-style:normal;color:#ff4e97;text-shadow:0 .05em #aa186a,0 .1em #24154f}
+#start{position:absolute;top:56%;left:50%;translate:-50% 0;padding:0 32px;height:clamp(40px,7vh,62px);white-space:nowrap;background:#ffe365;color:#200d39;border:0;box-shadow:0 5px #ee8645,0 8px 32px #170c37;font-size:clamp(15px,2.4vh,24px);font-style:italic}
+#start:hover{background:#fff094}
+footer{position:absolute;bottom:2.5%;width:100%;font-size:clamp(11px,1.8vh,16px);text-shadow:0 2px 6px black}
+.turn{position:absolute;bottom:8%;width:64px;height:64px;font-size:32px}
+#left{left:4%}#right{right:4%}
+@media(pointer:fine){.turn{display:none}}
+@media(max-height:500px){footer{display:none}header{padding-top:6px}#pause{height:35px}h1{top:16%}}
+main{overflow:hidden}
+</style>
+<canvas></canvas>
+<main>
+<header><div><small>СЧЁТ</small><b id="score">00000</b></div><div><small>РЕКОРД</small><b id="best">00000</b></div><button id="pause" aria-label="Пауза" hidden>Ⅱ</button></header>
+<section><h1>НЕОН<em>ДРАЙВ</em></h1><button id="start">▶ &nbsp; СТАРТ</button></section>
+<button class="turn" id="left" aria-label="Влево">←</button><button class="turn" id="right" aria-label="Вправо">→</button>
+<footer></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d'), bg=document.createElement('canvas'),g=bg.getContext('2d')
+let w,h,Y,S,D,mode='menu',lane=0,x=0,time=0,dist=0,points=0,best=0,next=0,items=[],flash=0
+try{best=Number(localStorage.neonDriveBest)||0}catch{}
+const fmt=n=>String(Math.floor(n)).padStart(5,'0')
+$('#best').textContent=fmt(best)
+const touch=matchMedia('(pointer:coarse)').matches
+$('footer').textContent=touch?'Стрелки для поворота • Собирай монеты':'←   →   или   A   D    —    сменить полосу　　　 Пробел    —    пауза'
+function poly(ctx,color,...a){
+ ctx.fillStyle=color;ctx.beginPath()
+ for(let i=0;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1])
+ ctx.closePath();ctx.fill()
+}
+function rect(ctx,color,...a){ctx.fillStyle=color;ctx.fillRect(...a)}
+function circle(ctx,color,x,y,r){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function resize(){
+ w=innerWidth;h=innerHeight;Y=h*.48;S=Math.min(w*.49,h*.68);D=Math.min(devicePixelRatio,2)
+ for(let ctx of [g,c]){ctx.canvas.width=w*D;ctx.canvas.height=h*D;ctx.setTransform(D,0,0,D,0,0)}
+ let seed=437,rand=()=> (seed=seed*16807%2147483647)/2147483647
+ let sky=g.createLinearGradient(0,0,0,Y)
+ ;['#0b0925','#251455','#74297f','#ed4984','#ff9b56'].forEach((v,i)=>sky.addColorStop(i/4,v))
+ rect(g,sky,0,0,w,Y+1)
+ for(let i=0;i<w*.16;i++)rect(g,'#ffffff90',w*rand(),rand()*Y*.75,rand()*2,1.5)
+ let r=h*.125,cy=Y-r*.61,sun=g.createLinearGradient(0,cy-r,0,cy+r)
+ sun.addColorStop(0,'#fff37c');sun.addColorStop(1,'#ff4960')
+ g.save();g.shadowBlur=65;g.shadowColor='#ff9933';circle(g,sun,w/2,cy,r);g.restore()
+ g.save();g.clip()
+ for(let i=0;i<8;i++)rect(g,'#f15675',0,cy+r*(i*.115-.18),w,r*(.012+i*.008))
+ g.restore()
+ for(let j=0;j<2;j++){
+ let step=h*.075
+ for(let a=-step;a<w;a+=step){
+ let height=(.04+rand()*.16)*h*Math.min(1,Math.abs(a-w/2)/S)
+ poly(g,j?'#381854':'#883271',a-step*2,Y,a,Y-height,a+step*2,Y)
+ }}
+ for(let a=0;a<w;){
+ let width=7+rand()*22,top=Y-h*(.015+rand()*.12)*Math.min(1,Math.abs(a-w/2)/S*2)
+ rect(g,'#20133f',a,top,width,Y-top+1)
+ for(let u=a+3;u<a+width-2;u+=5)for(let v=top+4;v<Y;v+=6)if(rand()<.24)rect(g,rand()<.5?'#ff697d':'#ac73ed',u,v,2,2)
+ a+=width-1}
+ rect(g,'#170f32',0,Y,w,h)
+ for(let i=-40;i<=40;i++)poly(g,'#672465',w/2,Y,w/2+i*S*.27,h,w/2+i*S*.27+2,h)
+ for(let side of [-1,1])for(let i=1;i<=5;i++){
+ g.save();g.translate(w/2+side*S*(.25+i*.23),Y+i*i*h*.006);let scale=Math.min(h,w*1.35)*(.00035+i*.00048);g.scale(side*scale,scale)
+ const ink='#110b29'
+ poly(g,ink,-4,0,2,-65,15,-131,19,-130,10,-65,6,0)
+ g.translate(17,-130)
+ for(let angle of [-1.4,-.92,-.38,.22,.85,1.48,2.2]){
+ g.save();g.rotate(angle);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(42,-30,65,21);g.lineTo(42,5);g.lineTo(40,-2);g.lineTo(39,4);g.quadraticCurveTo(24,-4,0,0);g.fillStyle=ink;g.fill();g.restore()}
+ g.restore()}
+}
+resize();onresize=resize
+const spread=p=>S*(.045+p),yy=p=>Y+p*(h-Y)
+function strip(color,a,b,p,q){
+ poly(c,color,w/2+spread(p)*a,yy(p),w/2+spread(p)*b,yy(p),w/2+spread(q)*b,yy(q),w/2+spread(q)*a,yy(q))
+}
+function car(cx,base,size,color,player){
+ c.save();c.translate(cx,base);c.scale(size/100,size/100)
+ const box=(...a)=>rect(c,...a),shape=(...a)=>poly(c,...a)
+ box('#08071b',-49,-18,98,19)
+ box('#09091e',-43,-24,86,28)
+ shape(color,-50,-12,-50,-29,-38,-34,-29,-51,29,-51,38,-34,50,-29,50,-12,44,-6,-44,-6)
+ shape('#190f33',-34,-34,-26,-48,26,-48,34,-34)
+ for(let i=0;i<4;i++)box('#584075',-25-i*2,-46+i*3,50+i*4,1)
+ box('#fffcdf99',-47,-30,94,2);box('#170e27',-46,-26,92,14)
+ for(let a of [-43,15]){
+ c.shadowBlur=player?13:0;c.shadowColor='#ff214d';box('#ff234e',a,-24,28,8);box('#ffcd98',a,-23,28,3);c.shadowBlur=0
+ for(let k=1;k<4;k++)box('#6f173a',a+7*k,-24,1,8)}
+ box('#ffdf9a',-9,-19,18,6);box('#402146',-44,-8,88,4)
+ if(player){box('#160d2b',-44,-36,88,5);box('#ff87ac',-44,-37,88,1);box('#ff3764',-36,-3,72,2)}
+ c.restore()
+}
+function draw(){
+ c.drawImage(bg,0,0,w,h)
+ for(let i=0;i<16;i++){let p=((i+dist%1)/16)**2;rect(c,'#71236b',0,yy(p),w,1+p)}
+ strip('#201935',-1,1,0,1)
+ for(let s of [-1,1]){
+ strip('#ff398a',s,s*1.045,0,1)
+ strip('#864587',s*.94,s*.95,0,1)
+ for(let i=-1;i<13;i++){
+ let p=Math.max(0,(i+dist%1)/12),q=(i+dist%1+.5)/12
+ if(q<=0)continue
+ strip('#ffdccf',s,s*1.045,p*p,q*q)
+ strip('#bda4e2',s*.324,s*.342,p*p,q*q)
+ }}
+ for(let o of items){
+ let p=o.z**2,cx=w/2+o.l*spread(p)*2/3,y=yy(p),sz=spread(p)*.41
+ if(o.coin){
+ let r=sz*.21;y-=r*1.45;c.shadowColor='#ffa928';c.shadowBlur=12
+ circle(c,'#ffe876',cx,y,r);c.shadowBlur=0;circle(c,'#ff961c',cx,y,r*.76)
+ poly(c,'#fff59c',cx,y-r*.63,cx+r*.39,y,cx,y+r*.63,cx-r*.39,y)
+ }else car(cx,y,sz,o.color,false)
+ }
+ let cx=w/2+x*spread(.76)*2/3,sz=spread(.76)*.44
+ c.shadowBlur=28;c.shadowColor='#ff215f';rect(c,'#ff215f',cx-sz*.35,yy(.76)-5,sz*.7,6);c.shadowBlur=0
+ car(cx,yy(.76),sz,'#ff2856',true)
+ if(flash>0){c.globalAlpha=flash;rect(c,'#ff4360',0,0,w,h);c.globalAlpha=1}
+}
+function state(m){
+ mode=m;$('section').hidden=m==='run';$('#pause').hidden=m!=='run'
+ if(m==='run')return
+ $('h1').innerHTML=m==='pause'?'ПАУЗА':'ФИНИШ<em>'+fmt(points)+'</em>'
+ $('#start').textContent=m==='pause'?'▶  ПРОДОЛЖИТЬ':'↻  ЕЩЁ РАЗ'
+}
+function toggle(){
+ if(mode==='run')return state('pause')
+ if(mode!=='pause'){time=dist=points=x=lane=next=flash=0;items=[]}
+ state('run')
+}
+$('#start').onclick=$('#pause').onclick=toggle
+function move(d){if(mode==='run')lane=Math.max(-1,Math.min(1,lane+d))}
+$('#left').onpointerdown=()=>move(-1);$('#right').onpointerdown=()=>move(1)
+onkeydown=e=>{
+ if(e.repeat)return
+ if(['Space','Enter','Escape','KeyP'].includes(e.code)){e.preventDefault();if(mode==='run'||mode==='pause'||['Space','Enter'].includes(e.code))toggle()}
+ if(['ArrowLeft','KeyA'].includes(e.code))move(-1)
+ if(['ArrowRight','KeyD'].includes(e.code))move(1)
+}
+onblur=()=>{if(mode==='run')state('pause')}
+document.onvisibilitychange=()=>{if(document.hidden&&mode==='run')state('pause')}
+function update(dt){
+ time+=dt;points+=dt*10
+ let speed=.36+Math.min(.36,time*.006)
+ dist+=dt*speed*12;next-=dt*speed
+ if(next<=0){
+ let lanes=[-1,0,1],pick=()=>lanes.splice(Math.floor(Math.random()*lanes.length),1)[0]
+ let n=time>12&&Math.random()<.48?2:1
+ for(let i=0;i<n;i++)items.unshift({z:0,l:pick(),color:['#48defc','#a471ff','#ffae38'][Math.floor(Math.random()*3)]})
+ items.unshift({z:0,l:pick(),coin:true});next=.52
+ }
+ x+=Math.sign(lane-x)*Math.min(dt*7,Math.abs(lane-x))
+ for(let o of items){
+ o.z+=dt*speed
+ if(o.z>.8&&o.z<.95&&Math.abs(o.l-x)<(o.coin?.52:.55)){
+ if(o.coin){points+=50;o.z=2}else{flash=.4;state('over');break}
+ }}
+ items=items.filter(o=>o.z<1.2)
+ $('#score').textContent=fmt(points)
+ if(points>=best+1){best=Math.floor(points);$('#best').textContent=fmt(best);try{localStorage.neonDriveBest=best}catch{}}
+}
+let last=performance.now()
+function frame(now){
+ let dt=Math.min(.04,(now-last)/1000);last=now
+ if(mode==='run')update(dt)
+ if(mode==='run'||flash>0||dirty)draw()
+ flash=Math.max(0,flash-dt*2);dirty=false
+ requestAnimationFrame(frame)
+}
+let dirty=true
+onresize=()=>{resize();dirty=true}
+requestAnimationFrame(frame)
+</script>
+</html>

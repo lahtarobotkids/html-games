@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Побег из тюрьмы</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:manipulation}
+body{margin:0;background:#0b101e;color:#eef6ff;font:600 16px system-ui;min-height:100svh;display:grid;place-items:center}
+main{width:min(96vw,108vh,950px);padding:10px 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:1000 italic clamp(18px,4.2vmin,38px) Arial;margin:0;letter-spacing:-.04em}
+span{color:#ff994c}
+button{color:#eaf4ff;background:#222f49;border:1px solid #435471;border-radius:10px;font:bold 20px system-ui;min-width:40px;height:40px;cursor:pointer;touch-action:none}
+button:active{background:#415679}
+.row{margin:12px 0;font-size:clamp(11px,2vmin,16px)}
+#level{color:#7deacf}
+#goal{color:#ffd75a}
+#field{border-radius:12px;overflow:hidden;position:relative;box-shadow:0 12px 48px #0005}
+canvas{width:100%;display:block;image-rendering:pixelated}
+#modal{position:absolute;inset:0;background:#080e20ca;display:grid;place-content:center;text-align:center;justify-items:center;gap:12px}
+#modal[hidden],#pad{display:none}
+h2{font-size:clamp(21px,5vmin,44px);margin:0}
+#action{background:#75ebc4;color:#102637;border:none;padding:0 26px;font-size:17px}
+footer{color:#a7bad5;font-size:clamp(11px,1.9vmin,15px);margin-top:12px}
+#alert{color:#ff786c}
+#meter{height:5px;background:#29334b;margin-top:8px;border-radius:5px}
+#fill{height:100%;width:0;background:#ff6357;border-radius:5px}
+@media(pointer:coarse),(max-width:650px){
+#pad{display:grid;grid-template-columns:repeat(3,56px);gap:5px;justify-content:center;margin-top:12px}
+#pad button{height:48px}
+#pad button:first-child{grid-column:2}
+#pad button:nth-child(2){grid-column:1}
+#keys{display:none}
+}
+@media(pointer:coarse) and (orientation:landscape){
+main{margin-right:190px;width:min(calc(97vw - 190px),109vh)}
+#pad{position:fixed;right:5px;top:30%}
+}
+@media(pointer:coarse) and (orientation:landscape){main{padding:4px 0;width:min(calc(97vw - 190px),99svh)}footer{margin-top:5px}}
+</style>
+<main>
+<header><h1>ПОБЕГ <span>ИЗ ТЮРЬМЫ</span></h1><div>
+<button id="restart" title="Заново (R)" aria-label="Заново">↻</button>
+<button id="pause" title="Пауза (пробел)" aria-label="Пауза">Ⅱ</button>
+</div></header>
+<div class="row"><div id="level"></div><div id="goal"></div></div>
+<div id="field"><canvas width="544" height="352"></canvas>
+<div id="modal" hidden><h2></h2><div id="info"></div><button id="action"></button></div></div>
+<div id="meter"><div id="fill"></div></div>
+<footer><div id="alert"></div><div id="keys">WASD / стрелки · Пробел — пауза</div></footer>
+<div id="pad"><button data-d="3">↑</button><button data-d="2">←</button><button data-d="1">↓</button><button data-d="0">→</button></div>
+</main>
+<script>
+const maps=[
+['Блок А',[
+'#################',
+'#S...#.....#...E#',
+'#.##.#.###.#.##.#',
+'#...............#',
+'###.####.####.#.#',
+'#...#.......#...#',
+'#.#.#.#####.###.#',
+'#...............#',
+'#.###.####.####.#',
+'#K..#...........#',
+'#################'],[[4,3,13,3],[12,7,3,7]]],
+['Склад',[
+'#################',
+'#K....#....#...S#',
+'###.#.#.##.#.##.#',
+'#...#...#..#....#',
+'#.#.###.#.###.#.#',
+'#...............#',
+'#.###.#.###.###.#',
+'#...#.#...#.....#',
+'#.#.#.###.#.###.#',
+'#E#.....#...#...#',
+'#################'],[[3,5,13,5],[5,9,5,5],[15,7,15,2]]],
+['Внутренний двор',[
+'#################',
+'#S..#.....#....K#',
+'#.#.#.###.#.###.#',
+'#.#...........#.#',
+'#.###.##.##.###.#',
+'#.....#...#.....#',
+'##.##.#.#.#.##.##',
+'#...............#',
+'#.###.#####.###.#',
+'#.....#..E..#...#',
+'#################'],[[3,3,13,3],[14,7,2,7],[11,1,11,8],[5,8,5,2]]]
+]
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d')
+const dirs=[[1,0],[0,1],[-1,0],[0,-1]]
+let level=0,map,player,guards,key,door,hasKey,mode,alarm,elapsed,caught=0,held=[],cool,queue,stamp=0
+function load(){
+ map=maps[level][1]
+ map.forEach((s,y)=>[...s].forEach((a,x)=>{
+ if(a==='S')player={x,y,px:x,py:y,d:0}
+ if(a==='K')key={x,y}
+ if(a==='E')door={x,y}
+ }))
+ guards=maps[level][2].map(([x,y,a,b])=>({x,y,a,b,sx:x,sy:y,d:0}))
+ guards.forEach(orient)
+ hasKey=false;alarm=elapsed=cool=0;held=[];queue=null;mode='ready'
+ $('#modal').hidden=true
+ $('#level').textContent=(level+1)+' / 3  ·  '+maps[level][0]
+ $('#goal').textContent='Найди золотой ключ'
+ $('#goal').style.color='#ffd75a'
+ message('Ты в оранжевом. Двигайся, чтобы начать.')
+}
+function message(s){$('#alert').textContent=s;$('#alert').style.color=alarm>0?'#ff837a':'#a7bad5'}
+function modal(m,title,info,label){
+ mode=m;held=[];queue=null
+ $('#modal').hidden=false;$('h2').textContent=title;$('#info').textContent=info;$('#action').textContent=label
+}
+function pause(){
+ if(mode==='play')modal('paused','Пауза','Патруль остановлен','Продолжить')
+ else if(mode==='paused')action()
+}
+function action(){
+ if(mode==='paused'){mode='play';$('#modal').hidden=true}
+ else if(mode==='caught')load()
+ else if(mode==='next'){level++;load()}
+ else if(mode==='win'){level=caught=0;load()}
+}
+function orient(g){g.d=g.a>g.x?0:g.a<g.x?2:g.b>g.y?1:3}
+function wall(x,y){return map[Math.floor(y+.5)]?.[Math.floor(x+.5)]==='#'}
+function visible(g,x,y){
+ let dx=x-g.x,dy=y-g.y,[u,v]=dirs[g.d],along=dx*u+dy*v
+ if(along<0||along>3.65||Math.abs(dx*v-dy*u)>along*.53+.16)return false
+ for(let i=1;i<=24;i++)if(wall(g.x+dx*i/24,g.y+dy*i/24))return false
+ return true
+}
+function press(d){
+ if(mode==='ready')mode='play'
+ if(mode!=='play')return
+ held=held.filter(a=>a!==d);held.push(d);queue=d
+}
+function release(d){held=held.filter(a=>a!==d)}
+function update(dt){
+ if(mode!=='play')return
+ elapsed+=dt;cool-=dt
+ let p=player,d=queue??held.at(-1)
+ if(cool<=0.000001&&d!=null){
+ queue=null;p.d=d
+ let x=p.x+dirs[d][0],y=p.y+dirs[d][1]
+ if(!wall(x,y)){p.x=x;p.y=y;cool=.15}
+ }
+ for(let a of ['x','y']){
+ let delta=p[a]-p['p'+a]
+ p['p'+a]+=Math.sign(delta)*Math.min(Math.abs(delta),dt*8)
+ }
+ let seen=false,touch=false
+ for(let g of guards){
+ let step=dt*(1.12+.14*level),dist=Math.hypot(g.a-g.x,g.b-g.y)
+ if(dist<=step){
+ g.x=g.a;g.y=g.b;[g.a,g.sx]=[g.sx,g.a];[g.b,g.sy]=[g.sy,g.b];orient(g)
+ }else{g.x+=dirs[g.d][0]*step;g.y+=dirs[g.d][1]*step}
+ if(visible(g,p.px,p.py))seen=true
+ if(Math.hypot(p.px-g.x,p.py-g.y)<.64)touch=true
+ }
+ alarm=touch?1:Math.max(0,Math.min(1,alarm+dt*(seen?1.35:-1.9)))
+ if(alarm>=1){caught++;modal('caught','Тебя поймали!',touch?'Не подходи вплотную к охране.':'Выходи из луча, пока шкала не заполнилась.','Повторить');return}
+ if(Math.hypot(p.px-key.x,p.py-key.y)<.3){
+ hasKey=true;$('#goal').textContent='Ключ у тебя! Иди к выходу';$('#goal').style.color='#75ebc4'
+ }
+ let exit=Math.hypot(p.px-door.x,p.py-door.y)<.3
+ if(exit&&hasKey){
+ if(level===2)modal('win','Ты на свободе!','Пройдено 3 уровня. Поимок — '+caught,'Сыграть снова')
+ else modal('next','Дверь открыта!','Впереди — '+maps[level+1][0].toLowerCase(),'Дальше')
+ }
+ message(seen?'Тебя заметили! Уходи из луча!':exit?'Дверь заперта. Найди ключ.':'Избегай охраны и лучей фонарей.')
+}
+function box(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function tile(x,y){
+ let a=x*32,b=y*32
+ if(wall(x,y)){
+ box('#11192b',a,b,32,32)
+ box('#344661',a+1,b+3,30,28)
+ box('#526887',a+1,b+1,30,23)
+ box('#7487a2',a+1,b+1,30,2)
+ box('#405574',a+1,b+12,30,2)
+ box('#405574',a+9,b+2,2,11);box('#405574',a+22,b+13,2,11)
+ if(y===0||y===10){
+ if(x%4===0){
+ ctx.shadowColor='#69dafa';ctx.shadowBlur=10;box('#a6edff',a+7,b+11,18,4);ctx.shadowBlur=0
+ }}
+ }else{
+ box((x+y)%2?'#223045':'#253348',a,b,31,31)
+ if(wall(x,y-1))box('#101a2b77',a,b,32,6)
+ if((x*13+y*7)%5===0){box('#384b5c',a+5,b+9,4,2);box('#384b5c',a+12,b+14,2,2)}
+ }
+}
+function person(x,y,guard,d,t){
+ ctx.save();ctx.translate(Math.round(x*32+16),Math.round(y*32+16))
+ let suit=guard?'#498bdf':'#ff8838',dark='#0c1424',skin='#ffbe87',step=Math.sin(t*13)>0?2:0
+ box('#0b112499',-12,9,24,6)
+ box(dark,-9,6,7,7+step);box(dark,2,6,7,9-step)
+ box(dark,-12,-4,24,13);box(suit,-10,-3,20,10)
+ box(skin,-11,5,4,4);box(skin,7,5,4,4)
+ box(guard?'#ffda60':'#fff3dc',1,0,5,3)
+ box(dark,-10,-14,20,14);box(skin,-8,-11,16,10)
+ let offset=d===0?2:d===2?-2:0
+ box(dark,offset-5,-7,3,4);box(dark,offset+3,-7,3,4)
+ if(guard){
+ box('#182442',-11,-15,22,6);box('#568de3',-10,-16,20,5);box('#ffe477',-2,-15,4,4)
+ box('#131b2f',-9+offset,-11,18,3)
+ let [u,v]=dirs[d];box('#ffe895',u*12-3,v*12-3,6,6)
+ }else{
+ box('#62372b',-8,-14,16,5);box('#62372b',-8,-10,3,4)
+ box('#ae582b',-6,-14,10,2);box('#ffebc5',-8,5,16,2)
+ }
+ ctx.restore()
+}
+function beam(g){
+ let a=g.x*32+16,b=g.y*32+16
+ ctx.beginPath();ctx.moveTo(a,b)
+ for(let i=-25;i<=25;i++){
+ let angle=g.d*Math.PI/2+i*.02,u=Math.cos(angle),v=Math.sin(angle),r=0
+ while(r<3.65/Math.cos(i*.02)&&!wall(g.x+u*r,g.y+v*r))r+=.04
+ ctx.lineTo(a+u*r*32,b+v*r*32)
+ }
+ ctx.closePath();ctx.fillStyle=visible(g,player.px,player.py)?'#ff655876':'#ffe58255';ctx.fill()
+}
+function draw(t){
+ box('#1a2336',0,0,544,352)
+ for(let y=0;y<11;y++)for(let x=0;x<17;x++)tile(x,y)
+ let a=door.x*32,b=door.y*32,glow=hasKey?'#62ffd1':'#ec6873'
+ box('#101829',a,b,32,32);box(glow,a+3,b+2,26,28);box('#18263b',a+6,b+5,20,25)
+ if(!hasKey){
+ for(let i=8;i<26;i+=6)box('#75839a',a+i,b+5,2,24)
+ box(glow,a+10,b+14,12,9);box('#28192a',a+15,b+16,3,5)
+ a=key.x*32+16;b=key.y*32+Math.round(15+2*Math.sin(t*4))
+ ctx.shadowColor='#ffbf2c';ctx.shadowBlur=9
+ box('#ffdb4a',a-12,b-6,12,12);box('#ffdb4a',a,b-2,13,4);box('#ffdb4a',a+9,b,4,7);box('#ffdb4a',a+3,b,3,5)
+ ctx.shadowBlur=0;box('#815327',a-8,b-2,4,4)
+ }else{
+ box(glow,a+14,b+11,4,15)
+ for(let i=0;i<5;i++)box(glow,a+14-2*i,b+8+2*i,4+4*i,2)
+ }
+ guards.forEach(beam)
+ for(let g of guards)person(g.x,g.y,true,g.d,elapsed)
+ person(player.px,player.py,false,player.d,cool>0?elapsed:0)
+ if(mode==='ready'){
+ let x=player.x*32+16,y=player.y*32-8+Math.round(Math.sin(t*5)*2)
+ for(let i=0;i<4;i++)box('#ff994c',x-8+i*2,y+2*i,16-i*4,2)
+ }
+ $('#fill').style.width=alarm*100+'%'
+}
+const codes=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyD','KeyS','KeyA','KeyW']
+onkeydown=e=>{
+ let i=codes.indexOf(e.code)
+ if(i>=0||e.code==='Space'||e.code==='Enter')e.preventDefault()
+ if(e.repeat)return
+ if(i>=0)press(i%4)
+ else if(e.code==='KeyR')load()
+ else if(e.code==='Escape')pause()
+ else if(e.code==='Space'||e.code==='Enter'){if(mode==='play')pause();else action()}
+}
+onkeyup=e=>{let i=codes.indexOf(e.code);if(i>=0)release(i%4)}
+for(let b of document.querySelectorAll('[data-d]')){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(+b.dataset.d)}
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>release(+b.dataset.d)
+ b.oncontextmenu=e=>e.preventDefault()
+}
+$('#pause').onclick=pause;$('#restart').onclick=load;$('#action').onclick=action
+onblur=()=>{if(mode==='play')pause()}
+document.onvisibilitychange=()=>{if(document.hidden)onblur()}
+function frame(now){
+ update(Math.min(.05,(now-stamp)/1000));stamp=now
+ draw(mode==='ready'?now/1000:elapsed);requestAnimationFrame(frame)
+}
+load();requestAnimationFrame(frame)
+</script></html>
+

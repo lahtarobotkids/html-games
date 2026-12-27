@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Завёл кота, пока Олек не видит</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:manipulation}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(#393351,#17172c);font:700 16px system-ui;color:#fff4d7}
+main{width:min(97vw,100svh,850px);text-align:center;padding:8px 0}
+h1{font-size:clamp(17px,4vmin,36px);margin:0 0 1.5vh;letter-spacing:-.04em}
+span{color:#ffbf62}
+svg{display:block;width:100%;border-radius:22px;box-shadow:0 8px 25px #0e0c2344}
+text{font-family:system-ui;font-weight:800;text-anchor:middle;stroke:none}
+button{border:none;border-radius:16px;background:#ffbc53;color:#382538;font:bold clamp(16px,2.7vmin,23px) system-ui;padding:12px 24px;min-width:60%;box-shadow:0 5px #c36941;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+button:active,.down{transform:translateY(4px);box-shadow:0 1px #c36941}
+p{margin:1.5vh 0;font-size:clamp(13px,2.1vmin,18px)}
+#cat{transition:transform .12s ease-out;transform:translateY(249px)}
+.show #cat,.intro #cat{transform:none}
+#face,#alert,#fish,#pat,#heart{display:none}
+.look #face,.warn #alert,.show #heart,.show.food #fish,.show.pet #pat{display:block}
+.look #back,.show #eyes{display:none}
+#heart{animation:float 1s infinite ease-out}
+#pat{animation:rub .45s infinite alternate}
+@keyframes float{to{transform:translateY(-46px);opacity:0}}
+@keyframes rub{to{transform:translateX(32px)}}
+@media(max-height:500px){main{padding:0;width:min(95vw,96svh)}}
+</style>
+<main>
+<h1>Завёл кота, <span>пока Олек не видит</span></h1>
+<svg viewBox="0 0 800 575" class="intro" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#ffe4ab"/><stop offset="1" stop-color="#efac78"/></linearGradient>
+<linearGradient id="board" x2="1" y2="1"><stop stop-color="#24615a"/><stop offset="1" stop-color="#173f45"/></linearGradient>
+<clipPath id="hide"><path d="M0 0H800V463H0Z"/></clipPath>
+</defs>
+<path fill="url(#wall)" d="M0 0H800V575H0Z"/>
+<g stroke="#97553f" stroke-width="5" stroke-linejoin="round">
+<rect x="-20" y="46" width="160" height="250" rx="6" fill="#fffae5"/>
+<path fill="#8ad6ec" stroke="none" d="M0 58H128V282H0Z"/>
+<circle cx="35" cy="127" r="31" fill="#fff5a9" stroke="none"/>
+<path fill="#75ba86" stroke="none" d="M0 210Q32 163 66 217Q95 170 128 191V282H0"/>
+<path stroke="#fff9df" stroke-width="11" d="M75 53V285M0 164H133"/>
+<rect x="177" y="44" width="585" height="242" rx="8" fill="#c67b4e"/>
+<rect x="189" y="56" width="561" height="216" rx="4" fill="url(#board)"/>
+<path d="M172 280H767" stroke="#fdc280" stroke-width="12"/>
+<path d="M355 269h39" stroke="white" stroke-width="6"/>
+</g>
+<g fill="#e1f4d8" opacity=".8" transform="rotate(-3 330 173)">
+<text x="332" y="149" font-size="33">2 + 2 = 4</text>
+<text x="351" y="204" font-size="34">x² + y² = ?</text>
+<path stroke="#e1f4d8" stroke-width="3" fill="none" d="M240 222q92 -8 214 1M515 218l40 -72 48 72zM530 218v-10h-8"/>
+</g>
+<g stroke="#4f3440" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#68ad73" d="M68 328Q-30 248 35 260Q58 264 65 298Q46 213 85 228Q109 240 80 300Q122 238 132 278Q130 306 68 328Z"/>
+<path fill="#e57550" d="M28 306H117L104 373H45Z"/>
+<path fill="#fc9563" d="M23 303H122V320H23Z"/>
+<path fill="#ae6351" d="M0 350H800V443H0Z"/>
+<path fill="#7283ba" d="M582 393V298Q586 241 655 241Q725 239 733 301L742 397Z"/>
+<g id="back">
+<path fill="#7283ba" d="M609 272Q561 264 534 225L502 249Q525 311 590 323"/>
+<path fill="#ffca95" d="M509 247Q470 215 489 200Q506 188 526 229Z"/>
+<path stroke="#fff" stroke-width="8" d="M482 194l15 18"/>
+<path fill="#fff3cd" d="M612 245Q643 280 690 246L685 230H612Z"/>
+<rect x="596" y="127" width="118" height="119" rx="49" fill="#ffca95"/>
+<path fill="#634145" d="M597 209Q565 171 588 137Q562 105 618 115Q648 79 678 110Q740 106 723 166L713 211L693 205L684 226L661 217L638 228L617 207Z"/>
+<path fill="none" stroke="#94605a" stroke-width="8" d="M612 145q21 -22 43 -16"/>
+</g>
+<g id="face">
+<path fill="#fff5da" d="M604 251L633 294L654 266L678 294L702 250"/>
+<path fill="#e96b57" d="M654 266L640 280L648 292L635 348H675L660 292L669 280Z"/>
+<rect x="589" y="120" width="132" height="139" rx="56" fill="#ffca95"/>
+<path fill="#634145" d="M588 189Q551 97 620 112Q662 78 690 111Q743 116 721 192L696 150Q645 178 603 160Z"/>
+<g fill="#fff9e6"><circle cx="621" cy="198" r="26"/><circle cx="687" cy="198" r="26"/></g>
+<path d="M647 196h14M598 166l39 13M670 178l38 -12M642 237q12 -10 26 0" fill="none"/>
+<circle cx="615" cy="204" r="6"/><circle cx="681" cy="204" r="6"/>
+</g>
+<g id="alert"><path fill="#ffce53" d="M549 158Q488 105 530 89Q570 80 549 158Z"/><circle fill="#ffce53" cx="551" cy="177" r="9"/></g>
+<path fill="#ec9c5e" d="M0 373H800V580H0Z"/>
+<path stroke="#c6754c" stroke-width="3" d="M0 407H800M0 516H800M76 376L5 575M666 376L727 575"/>
+<g transform="rotate(-12 105 465)">
+<rect x="15" y="417" width="177" height="110" rx="7" fill="#457499"/>
+<rect x="15" y="404" width="177" height="110" rx="7" fill="#87cfd1"/>
+<path stroke="#fff4d9" stroke-width="17" d="M57 438H153"/>
+<path d="M34 406v107"/>
+</g>
+<path fill="#ffc853" d="M662 483l96 -67 12 16 -96 67 -29 7Z"/>
+<ellipse cx="400" cy="541" rx="218" ry="20" fill="#b76346" stroke="none"/>
+<rect x="240" y="399" width="320" height="111" rx="24" fill="#694340"/>
+<g clip-path="url(#hide)">
+<g id="cat">
+<path fill="#f69739" d="M309 486Q290 366 401 371Q513 380 493 486Z"/>
+<path fill="#ffab46" d="M283 353L288 239Q291 224 306 234L360 270Q400 258 440 270L495 233Q511 222 513 245L518 356Q533 434 400 434Q267 434 283 353Z"/>
+<path fill="#ff9381" stroke="none" d="M302 303L306 252L343 280ZM460 280L496 252L499 305Z"/>
+<path fill="#d9682b" stroke="none" d="M365 272l16 -4 -3 32ZM390 266h20l-10 42ZM420 268l15 4 -12 28ZM285 345l30 9 -30 6ZM516 345l-30 9 30 6Z"/>
+<ellipse cx="400" cy="394" rx="78" ry="37" fill="#fff1cd" stroke="none"/>
+<path d="M329 350q15 -17 29 0M442 350q15 -17 29 0M378 385q11 14 22 -2q11 16 22 2M312 370l-50 -7M314 383l-45 9M487 370l50 -7M487 383l46 9" fill="none"/>
+<g id="eyes" fill="#402937" stroke="none">
+<ellipse cx="345" cy="345" rx="14" ry="19"/><ellipse cx="455" cy="345" rx="14" ry="19"/>
+<circle cx="350" cy="338" r="5" fill="white"/><circle cx="460" cy="338" r="5" fill="white"/>
+</g>
+<path fill="#e97575" d="M391 373h18l-9 10Z"/>
+<path stroke="#f57e62" stroke-width="10" d="M322 366h17M462 366h17"/>
+<g id="fish" fill="#77c7da"><path d="M402 403Q453 357 497 401L537 375V429L497 408Q450 445 402 403Z"/><circle cx="431" cy="400" r="4"/></g>
+<path id="pat" fill="#ffd299" d="M353 215Q348 202 365 198L418 201Q434 207 435 224L450 254Q453 276 429 260Q427 283 407 268Q395 288 381 269Q363 280 358 261Z"/>
+<path id="heart" fill="#ff5573" d="M255 303Q202 267 227 250Q241 242 255 259Q269 242 283 252Q303 272 255 303Z"/>
+</g></g>
+<path fill="#d2864f" d="M231 457H568L553 544H250Z"/>
+<path fill="#ffbe74" d="M230 456H570L603 493H199Z"/>
+<path fill="#ffe5ab" d="M373 457H426L436 493H365Z"/>
+</g>
+<rect x="17" y="14" width="766" height="61" rx="20" fill="#302639"/>
+<text id="clock" x="85" y="54" font-size="27" fill="#fff3df">30 с</text>
+<rect x="156" y="34" width="304" height="21" rx="10" fill="#594459"/>
+<rect id="bar" x="156" y="34" width="0" height="21" rx="10" fill="#ff7089"/>
+<text id="percent" x="508" y="52" font-size="21" fill="#ff91a1">0%</text>
+<text id="status" x="661" y="52" font-size="20" fill="#89efbd">Олек пишет</text>
+</svg>
+<p id="hint" aria-live="polite">Заполни шкалу за 30 секунд. Увидишь «!» — сразу отпускай!</p>
+<button id="play">Начать урок</button>
+</main>
+<script>
+const get=id=>document.getElementById(id),scene=document.querySelector('svg'),btn=get('play')
+let mode='intro',held=false,phase,until,remaining,love,last,task
+function show(cat){
+ held=cat
+ scene.classList.toggle('show',cat)
+ btn.classList.toggle('down',cat)
+}
+function change(p){
+ phase=p
+ scene.classList.toggle('warn',p==='warn')
+ scene.classList.toggle('look',p==='look')
+ until=p==='write'?2.1+Math.random()*1.9:p==='warn'?1:1.3+Math.random()*1.4
+ get('status').textContent=p==='write'?'Олек пишет':p==='warn'?'Обернётся!':'Олек смотрит'
+ get('status').setAttribute('fill',p==='write'?'#89efbd':p==='warn'?'#ffcc54':'#ff8294')
+ if(p==='write'){
+ task=task==='food'?'pet':'food'
+ scene.classList.toggle('food',task==='food')
+ scene.classList.toggle('pet',task==='pet')
+ }
+ instructions()
+}
+function instructions(){
+ btn.textContent=phase==='write'?(task==='food'?'Кормить кота':'Гладить кота'):'Спрячь кота!'
+ get('hint').textContent=phase==='write'?'Держи пробел или кнопку. При «!» сразу отпускай.':phase==='warn'?'Отпусти! Олек оборачивается!':'Подожди, пока Олек снова начнёт писать.'
+}
+function meters(){
+ get('clock').textContent=Math.ceil(remaining)+' с'
+ get('bar').setAttribute('width',love*3.04)
+ get('percent').textContent=Math.floor(love)+'%'
+}
+function finish(msg,win=false){
+ mode='end';show(false);scene.classList.remove('warn','food','pet')
+ scene.classList.toggle('intro',win)
+ get('status').textContent=win?'Мур-р-р!':'Конец урока'
+ get('hint').textContent=msg
+ btn.textContent='Ещё раз'
+}
+function press(){
+ if(mode==='play'){show(true);if(phase==='look')finish('Олек заметил кота! Дождись, пока он отвернётся.');return}
+ if(mode==='pause'){mode='play';last=performance.now();instructions();return}
+ scene.setAttribute('class','');remaining=30;love=0;task='food';mode='play';last=performance.now();change('write');meters();show(true)
+}
+function pause(){
+ if(mode!=='play')return
+ show(false);mode='pause';btn.textContent='Продолжить';get('hint').textContent='Пауза'
+}
+btn.onpointerdown=e=>{if(e.isPrimary&&e.button===0){btn.setPointerCapture(e.pointerId);press()}}
+btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=()=>show(false)
+btn.oncontextmenu=e=>e.preventDefault()
+onkeydown=e=>{
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}
+ if(e.code==='Escape')pause()
+}
+onkeyup=e=>{if(e.code==='Space')show(false)}
+onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
+function tick(now){
+ if(mode==='play'){
+ let dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+ remaining=Math.max(0,remaining-dt);until-=dt
+ if(held&&phase==='write')love=Math.min(100,love+dt*8)
+ meters()
+ if(love>=100)finish('Ты завёл кота! Он сыт, доволен и тихонько мурчит.',true)
+ else if(!remaining)finish('Прозвенел звонок! Кот хочет ещё немного внимания.')
+ else if(until<=0){
+ change(phase==='write'?'warn':phase==='warn'?'look':'write')
+ if(phase==='look'&&held)finish('Олек заметил кота! Отпускай кнопку, когда появится «!».')
+ }
+ }
+ requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script></html>
+
