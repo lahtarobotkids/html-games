@@ -79,13 +79,33 @@ header,.bar{top:6px}
 #dialogButtons{gap:9px;margin-top:12px}
 #dialogButtons button{font-size:16px;min-height:2.35em}
 }
+
+#back3D{position:absolute;z-index:5;left:max(15px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;gap:7px;min-height:max(40px,var(--but));padding:0 15px;border:3px solid #14132f;border-radius:11px;background:#ffcf56;color:#171634;text-decoration:none;font:700 clamp(16px,2.4vh,20px) Round,Arial,sans-serif;line-height:1;box-shadow:0 3px #10142f,inset 0 3px #ffec98,inset 0 -4px #f19036;cursor:pointer}
+#back3D svg{width:17px;height:17px;fill:currentColor}
+#back3D:hover{filter:brightness(1.11)}
+#back3D:focus-visible{outline:3px solid white;outline-offset:3px}
+#back3D{width:106px;min-height:max(36px,var(--but));padding:0 6px}
+#level{left:calc(max(15px,env(safe-area-inset-left)) + 117px)}
+#dialogButtons,#dialogButtons button,.panel p,#copy{touch-action:pan-y}
+@media(max-width:980px){#nameLong{display:none}#nameShort{display:inline}}
+#dialogButtons .go3D{background:#ffcf56;color:#171634}
+@media(max-width:780px),(pointer:coarse){
+ #back3D{left:max(9px,env(safe-area-inset-left));width:82px;padding:0 4px;font-size:16px;gap:5px}
+ #level{left:calc(max(9px,env(safe-area-inset-left)) + 90px)}
+}
+@media(max-height:500px){
+ #back3D{top:6px;min-height:34px;padding:0 9px;font-size:15px}
+ #dialogButtons{margin-top:12px;gap:8px}
+}
+@media(max-width:470px){#level canvas{display:none}#level,#clock{padding:0 6px;font-size:14px;gap:3px}#level{left:calc(max(9px,env(safe-area-inset-left)) + 88px)}}
+@media(max-width:380px){header{gap:4px;right:5px}.square{width:34px;height:36px}#back3D{left:5px;width:70px;font-size:14px;gap:3px}#level{left:80px}}
 </style>
 </head>
 <body>
 <main id="root">
 <canvas id="scene" aria-label="Игровое поле"></canvas>
 <section id="home" class="layer">
-<div id="brand"><canvas id="titleArt" width="207" height="32" aria-label="Hide and Seek"></canvas><div class="ru">ПРЯТКИ</div></div>
+<div id="brand"><canvas id="titleArt" width="207" height="32" aria-label="Hide and Seek"></canvas><div class="ru">ПРЯТКИ В 2D</div></div>
 <div id="choices"><button id="hide" class="btn">Прятаться</button><button id="seek" class="btn teal">Искать</button></div>
 </section>
 <section id="hud" class="layer" hidden>
@@ -94,7 +114,8 @@ header,.bar{top:6px}
 <div id="hint" role="status"></div>
 <button id="ability" class="action"></button>
 </section>
-<header><button class="square" title="В дом" onclick="location.href='index.html'"><svg viewBox="0 0 16 16"><path d="M1 7L8 1 15 7V8H13V15H9V10H7V15H3V8H1Z"/></svg></button><button class="square" id="audio" aria-label="Звук"></button><button class="square" id="help" aria-label="Как играть"></button><button hidden class="square" id="pause" aria-label="Пауза"></button></header>
+<a href="index.html" id="back3D" aria-label="Вернуться в 3D" title="Вернуться в 3D"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v3L6 7h9v3H6l3 3v2H6L0 8.5z"/></svg>В 3D</a>
+<header><button class="square" id="audio" aria-label="Звук"></button><button class="square" id="help" aria-label="Как играть"></button><button hidden class="square" id="pause" aria-label="Пауза"></button></header>
 <section class="layer" id="modal" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="heading"><canvas id="medal" width="52" height="36"></canvas><h1 id="heading"></h1><div id="copy"></div><div id="dialogButtons"></div></div></section>
 </main>
 <script>
@@ -120,7 +141,7 @@ audioUI();
 function fx(freq=430,len=.09,end=240,vol=.04,type='square'){
  if(!sound)return;
  try{
- ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  let o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;
  o.type=type;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,t+len);
  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+len);
@@ -422,7 +443,7 @@ function makeWorld(){
  makeArt();resize();
 }
 function layout(){
- let top=($('clock').getBoundingClientRect().bottom+10)*H/innerHeight;
+ let top=(Math.max($('clock').getBoundingClientRect().bottom,$('back3D').getBoundingClientRect().bottom)+10)*H/innerHeight;
  let bottom=($('ability').getBoundingClientRect().top-9)*H/innerHeight;
  scale=min((W-20)/(nx*T),(bottom-top)/(ny*T));ox=R((W-nx*T*scale)*.5);oy=R((top+bottom-ny*T*scale)*.5);
 }
@@ -663,6 +684,10 @@ function refreshHud(){
  if(powerBtn.dataset.time!==txt){powerBtn.dataset.time=txt;powerBtn.innerHTML=icon(mode==='hide'?'dash':'seek')+txt+'<kbd>Пробел</kbd>';powerBtn.disabled=cd>0}
 }
 function clearInput(){held.clear();pointer=stick=null;auto=[]}
+function backTo3D(){
+ clearInput();
+ location.assign($('back3D').href)
+}
 function showMenu(){
  playing=paused=false;mode='menu';clearInput();$('home').hidden=$('help').hidden=false;
  $('hud').hidden=$('pause').hidden=$('modal').hidden=true;resize()
@@ -685,11 +710,11 @@ function dialog(title,description,buttons,face=mode){
  if(face==='menu'){cat(13,33,.8);bot(39,33,.8,-1)}
  else{(face==='hide'?cat:bot)(26,34,.91);star(5,14,'#ffdb56',2);star(45,8,'#fffec7',2)}
  });
- $('dialogButtons').replaceChildren();
- for(let [text,fn,style] of buttons){let b=document.createElement('button');b.className='btn '+(style||'');b.textContent=text;b.onclick=()=>{fx();fn()};$('dialogButtons').appendChild(b)}
+ $('dialogButtons').textContent='';
+ for(let [text,fn,style] of [...buttons,['Вернуться в 3D',backTo3D,'go3D']]){let b=document.createElement('button');b.className='btn '+(style||'');b.textContent=text;b.onclick=()=>{fx();fn()};$('dialogButtons').appendChild(b)}
  $('dialogButtons').firstChild.focus({preventScroll:true})
 }
-const instructions='<p>Ходи с помощью <b>WASD</b> или <b>стрелок</b>. Можно нажать на место на карте или вести пальцем по экрану.</p><p><b>Пробел</b> включает способность. <b>Esc</b> ставит игру на паузу.</p>';
+const instructions='<p>Ходи с помощью <b>WASD</b> или <b>стрелок</b>. Можно нажать на место на карте или вести пальцем по экрану.</p><p><b>Пробел</b> включает способность. <b>Esc</b> ставит игру на паузу. В меню 2D эта клавиша возвращает в 3D.</p>';
 function help(){
  dialog('Как играть','<p><b>Прятаться.</b> Играй за котёнка. Продержись до конца раунда. Заходи в яркие кусты и уходи до того, как они зашуршат. Рывок поможет ускользнуть.</p><p><b>Искать.</b> Играй за робота. Включай сканер, иди по следам и коснись котёнка до конца раунда.</p>'+instructions,[['Понятно',showMenu]])
 }
@@ -698,7 +723,7 @@ function pause(){
  if(!playing)return;
  if(paused){resume();return}
  paused=true;
- dialog('Пауза','<p><b>'+names[level]+'</b> · '+(level+1)+' из 3</p>'+instructions,[['Продолжить',resume],['Заново',()=>launch(mode,level),'teal'],['В меню',showMenu,'dim']])
+ dialog('Пауза','<p><b>'+names[level]+'</b> · '+(level+1)+' из 3</p>'+instructions,[['Продолжить',resume],['Заново',()=>launch(mode,level),'teal'],['В меню 2D',showMenu,'dim']])
 }
 function finish(success){
  playing=false;won=success;refreshHud();fx(success?350:280,.45,success?1100:75,.055,'triangle');
@@ -706,11 +731,14 @@ function finish(success){
  let title=end?'Все карты пройдены!':success?mode==='hide'?'Ты ускользнул!':'Котёнок пойман!':mode==='hide'?'Тебя поймали!':'Время вышло!';
  let text=success?(end?'Ты выиграл три раунда. Попробуй другую роль!':'Дальше — '+names[level+1].toLowerCase()+'.'):(mode==='hide'?'Спрячься за ящиком, пока робот проверяет кусты.':'Ищи шевелящиеся кусты. Сканер покажет, куда идти.');
  let buttons=end?[['Сменить роль',()=>launch(mode==='hide'?'seek':'hide')]]:success?[['Следующая карта',()=>launch(mode,level+1)]]:[['Ещё раз',()=>launch(mode,level)]];
- buttons.push(['В меню',showMenu,'dim']);
+ buttons.push(['В меню 2D',showMenu,'dim']);
  dialog(title,'<p>'+text+'</p>',buttons,success?mode:(mode==='hide'?'seek':'hide'))
 }
 $('hide').onclick=()=>launch('hide');$('seek').onclick=()=>launch('seek');$('pause').onclick=pause;$('help').onclick=help;$('ability').onclick=power;
 document.addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&!e.repeat&&mode==='menu'&&$('modal').hidden){
+  e.preventDefault();backTo3D();return
+ }
  if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat){if(playing)pause();else if(!$('modal').hidden)showMenu()}return}
  if(!playing||paused)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)power();return}
